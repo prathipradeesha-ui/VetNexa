@@ -43,8 +43,9 @@ Everything on this page works without signing in.
 | **First-aid guides**               | Short guides for wounds, poisoning, heatstroke, seizures, snake bites, breathing problems, bloat and more.                        |
 | **First steps**                    | What to do in the first minutes: stay safe, press on bleeding, keep the animal calm, call ahead.                                  |
 
-Your location is only used on your phone to sort clinics, and only after you press
-**Find the nearest**.
+Your location is only asked for after you press **Find the nearest**. It is never sent to
+VetNexa: your phone sorts the list, and a Google map shows every vet clinic around you, wherever
+you are in Sri Lanka.
 
 ### Without internet
 
@@ -190,7 +191,9 @@ are saved privately and can be deleted with **Clear conversation**.
 numbers and hours come from each clinic's own website; phone ahead to check before you go.
 Search by name or town, filter by city,
 service, emergency care or **Open now**, and switch between **List** and **Map**.
-**Near me** sorts by distance from where you are.
+**Near me** sorts by distance from where you are and adds a Google map of **all vet clinics
+near you**, including ones not listed in VetNexa. Tap a pin for its phone number and directions,
+or **Open in Google Maps**.
 
 ![Clinic directory](images/guide/clinics.jpg)
 

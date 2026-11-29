@@ -18,7 +18,8 @@ VetNexa is built for **dogs and cats only**. It connects their owners, veterinar
 - **Emergency mode without an account**: nearest emergency clinics, camera wound check (not
   stored) and rescue reports
 - Veterinary portal and consultations
-- Clinic discovery with Google Maps, "near me" sorting, directions and call buttons, reviews
+- Clinic discovery with Google Maps: real Sri Lankan clinics, "near me" sorting plus a map of
+  every vet clinic around the user, directions and call buttons, reviews
 - Rescue reporting with a privacy-safe map, and adoption
 - AI pet-care assistant, on its own page and as a floating chat in the corner of every page
 - Admin dashboard
@@ -91,7 +92,9 @@ reports as pins, info windows and your location), create a browser API key:
    root `.env` as `GOOGLE_MAPS_API_KEY=…` for Docker, and rebuild the web app.
 
 The user's own location is only requested when they press "Near me" or "Use my current
-location", and it is never sent to the server except as part of a rescue report.
+location", and it is never sent to the server except as part of a rescue report. With "Near me",
+the browser also shows a keyless Google map searching for every vet clinic around that position,
+so people far from the listed clinics still see the real nearest ones.
 
 ## Installing the app on a phone
 
