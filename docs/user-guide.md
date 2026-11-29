@@ -188,7 +188,8 @@ are saved privately and can be deleted with **Clear conversation**.
 ## 6. Finding a clinic
 
 **Find a clinic** lists real veterinary clinics across Sri Lanka. Their names, addresses, phone
-numbers and hours come from each clinic's own website; phone ahead to check before you go.
+numbers and hours come from each clinic's own website or its Google Maps listing; phone ahead
+to check before you go.
 Search by name or town, filter by city,
 service, emergency care or **Open now**, and switch between **List** and **Map**.
 **Near me** sorts by distance from where you are and adds a Google map of **all vet clinics
