@@ -33,17 +33,23 @@ export const clinicPhoneSchema = z
   .trim()
   .regex(/^(?:\+94|0)\d{9}$/, 'Enter a valid phone number, for example 0112574410');
 
-/** "08:30-20:00" or "Closed". */
-const hoursPattern = /^(Closed|([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-3]):[0-5]\d)$/;
+/** "08:30-20:00", up to three sessions for clinics that close for a break, or "Closed". */
+const session = String.raw`([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-3]):[0-5]\d`;
+const hoursPattern = new RegExp(`^(Closed|${session}(, ?${session}){0,2})$`);
 
 const hoursField = z
   .string()
   .trim()
-  .regex(hoursPattern, 'Use HH:MM-HH:MM, for example 08:30-20:00, or "Closed"')
-  .refine(
-    (value) => value === 'Closed' || value.slice(0, 5) < value.slice(6),
-    'Closing time must be after opening time',
-  );
+  .regex(
+    hoursPattern,
+    'Use HH:MM-HH:MM, for example 08:30-20:00 or 09:00-13:00, 16:00-20:00, or "Closed"',
+  )
+  .refine((value) => {
+    if (value === 'Closed') return true;
+    // Each session must close after it opens and start after the previous one closes.
+    const times = value.split(',').flatMap((part) => part.trim().split('-'));
+    return times.every((time, i) => i === 0 || times[i - 1]! < time);
+  }, 'Each closing time must be after its opening time, and sessions must be in order');
 
 const optionalUrl = z
   .string()

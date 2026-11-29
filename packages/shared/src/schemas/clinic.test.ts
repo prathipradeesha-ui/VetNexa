@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   clinicLocalTime,
   clinicSearchSchema,
+  formatHours,
   isClinicOpen,
   parseHours,
+  parseSessions,
   reviewSchema,
 } from './clinic';
 
@@ -43,6 +45,21 @@ describe('opening hours', () => {
     ['2026-11-22T10:00:00', false, 'on Sunday'],
   ])('at %s the clinic is open: %s (%s)', (time, expected) => {
     expect(isClinicOpen(weekdayHours, false, colombo(time))).toBe(expected);
+  });
+
+  it('handles clinics that close for a break in the day', () => {
+    const split = { ...weekdayHours, fri: '09:30-13:30, 17:30-21:30' };
+    expect(parseSessions(split.fri)).toEqual([
+      { opens: 570, closes: 810 },
+      { opens: 1050, closes: 1290 },
+    ]);
+    expect(parseSessions('Closed')).toEqual([]);
+    expect(parseSessions('09:00-13:00, later')).toEqual([]);
+    expect(formatHours(split.fri)).toBe('09:30 – 13:30, 17:30 – 21:30');
+    expect(formatHours('Closed')).toBe('Closed');
+    expect(isClinicOpen(split, false, colombo('2026-11-20T10:00:00'))).toBe(true);
+    expect(isClinicOpen(split, false, colombo('2026-11-20T15:00:00'))).toBe(false);
+    expect(isClinicOpen(split, false, colombo('2026-11-20T18:00:00'))).toBe(true);
   });
 
   it('treats 24-hour clinics as always open', () => {

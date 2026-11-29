@@ -82,12 +82,34 @@ export function parseHours(value: string | undefined) {
 }
 
 /**
+ * Parses a day's hours, which may have a break: "09:00-13:00, 16:00-20:00" gives two sessions.
+ * "Closed", empty or malformed values give no sessions.
+ */
+export function parseSessions(value: string | undefined) {
+  if (!value || value === 'Closed') return [];
+  const sessions = value.split(',').map((part) => parseHours(part.trim()));
+  return sessions.every((session) => session !== null)
+    ? (sessions as { opens: number; closes: number }[])
+    : [];
+}
+
+/** "09:00-13:00, 16:00-20:00" → "09:00 – 13:00, 16:00 – 20:00" for display. */
+export function formatHours(value: string | undefined) {
+  if (!value || value === 'Closed') return 'Closed';
+  return value
+    .split(',')
+    .map((part) => part.trim().replace('-', ' – '))
+    .join(', ');
+}
+
+/**
  * Whether a clinic is open at the given moment.
- * Clinics marked as open 24 hours are always open; otherwise the day's hours are used.
+ * Clinics marked as open 24 hours are always open; otherwise the day's sessions are used.
  */
 export function isClinicOpen(hours: OpeningHours, isOpen24Hours: boolean, at = new Date()) {
   if (isOpen24Hours) return true;
   const { day, minutes } = clinicLocalTime(at);
-  const today = parseHours(hours[day]);
-  return today !== null && minutes >= today.opens && minutes < today.closes;
+  return parseSessions(hours[day]).some(
+    (session) => minutes >= session.opens && minutes < session.closes,
+  );
 }

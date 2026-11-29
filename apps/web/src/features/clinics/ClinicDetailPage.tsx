@@ -1,4 +1,4 @@
-import { clinicLocalTime, WEEK_DAY_LABELS, WEEK_DAYS } from '@vetnexa/shared';
+import { clinicLocalTime, formatHours, WEEK_DAY_LABELS, WEEK_DAYS } from '@vetnexa/shared';
 import {
   ArrowLeft,
   ExternalLink,
@@ -209,7 +209,7 @@ function ClinicProfile({ clinic }: { clinic: ClinicDetail }) {
                           {WEEK_DAY_LABELS[day]}
                           {day === today && <span className="sr-only"> (today)</span>}
                         </th>
-                        <td>{value === 'Closed' ? 'Closed' : value.replace('-', ' – ')}</td>
+                        <td>{formatHours(value)}</td>
                       </tr>
                     );
                   })}

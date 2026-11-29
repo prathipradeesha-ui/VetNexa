@@ -205,7 +205,10 @@ export function ClinicFormPage() {
 
         <fieldset className="hours-grid">
           <legend className="field__label">Opening hours</legend>
-          <p className="field__hint">Use HH:MM-HH:MM (24-hour clock) or "Closed".</p>
+          <p className="field__hint">
+            Use HH:MM-HH:MM (24-hour clock), two times with a comma for a break (09:00-13:00,
+            16:00-20:00), or "Closed".
+          </p>
           {WEEK_DAYS.map((day) => (
             <TextField
               key={day}

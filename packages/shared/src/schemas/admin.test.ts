@@ -38,6 +38,24 @@ describe('clinicFormSchema', () => {
     });
   });
 
+  it('accepts hours with a break in the day', () => {
+    const openingHours = {
+      ...hours,
+      mon: '09:30-13:30, 17:30-21:30',
+      tue: '09:00-12:00,15:00-19:00',
+    };
+    expect(clinicFormSchema.safeParse({ ...valid, openingHours }).success).toBe(true);
+  });
+
+  it('rejects break hours that overlap or are out of order', () => {
+    const result = clinicFormSchema.safeParse({
+      ...valid,
+      openingHours: { ...hours, mon: '09:00-14:00, 13:00-18:00', tue: '16:00-20:00, 09:00-12:00' },
+    });
+    const fields = result.error?.issues.map((issue) => issue.path.join('.'));
+    expect(fields).toEqual(['openingHours.mon', 'openingHours.tue']);
+  });
+
   it('rejects bad hours, phone numbers, websites and coordinates outside Sri Lanka', () => {
     const result = clinicFormSchema.safeParse({
       ...valid,
