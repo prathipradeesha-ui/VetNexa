@@ -306,6 +306,16 @@ function ClinicCard({
       : `${clinic.name}, ${clinic.addressLine}, ${clinic.city}, Sri Lanka`;
   return (
     <article className={`card clinic-card${selected ? ' clinic-card--selected' : ''}`}>
+      {clinic.imageUrl && (
+        <img
+          className="clinic-card__photo"
+          src={clinic.imageUrl}
+          alt=""
+          loading="lazy"
+          width={1200}
+          height={800}
+        />
+      )}
       <div className="clinic-card__badges">
         <OpenBadge clinic={clinic} />
         {(clinic.hasEmergency || clinic.isOpen24Hours) && (

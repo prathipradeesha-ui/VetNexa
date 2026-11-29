@@ -59,6 +59,7 @@ const clinicsData = [
   {
     name: 'Harbourview Animal Hospital',
     slug: 'harbourview-animal-hospital-colombo',
+    imageUrl: '/clinic-photos/harbourview-animal-hospital-colombo.webp',
     description:
       'A full-service small animal hospital with in-house laboratory, digital X-ray and a dedicated intensive care ward. Open around the clock for emergencies.',
     addressLine: '214 Galle Road, Kollupitiya',
@@ -76,6 +77,7 @@ const clinicsData = [
   {
     name: 'Green Paws Veterinary Clinic',
     slug: 'green-paws-veterinary-clinic-nugegoda',
+    imageUrl: '/clinic-photos/green-paws-veterinary-clinic-nugegoda.webp',
     description:
       'Friendly neighbourhood clinic focused on preventive care, vaccinations and nutrition advice for dogs and cats.',
     addressLine: '38 Stanley Thilakaratne Mawatha',
@@ -93,6 +95,7 @@ const clinicsData = [
   {
     name: 'Hillside Pet Care Centre',
     slug: 'hillside-pet-care-centre-kandy',
+    imageUrl: '/clinic-photos/hillside-pet-care-centre-kandy.webp',
     description:
       'Serving Kandy pet owners for over fifteen years with surgery, dermatology and senior pet care.',
     addressLine: '72 Peradeniya Road',
@@ -110,6 +113,7 @@ const clinicsData = [
   {
     name: 'Southern Coast Veterinary Hospital',
     slug: 'southern-coast-veterinary-hospital-galle',
+    imageUrl: '/clinic-photos/southern-coast-veterinary-hospital-galle.webp',
     description:
       'Modern veterinary hospital near Galle Fort offering orthopaedic surgery, ultrasound and boarding.',
     addressLine: '15 Wakwella Road',
@@ -127,6 +131,7 @@ const clinicsData = [
   {
     name: 'Lagoon Side Animal Clinic',
     slug: 'lagoon-side-animal-clinic-negombo',
+    imageUrl: '/clinic-photos/lagoon-side-animal-clinic-negombo.webp',
     description:
       'Compact, well-equipped clinic for routine care, vaccinations and minor procedures.',
     addressLine: '9 Lewis Place',
@@ -144,6 +149,7 @@ const clinicsData = [
   {
     name: 'Northern Star Veterinary Centre',
     slug: 'northern-star-veterinary-centre-jaffna',
+    imageUrl: '/clinic-photos/northern-star-veterinary-centre-jaffna.webp',
     description:
       'Veterinary centre caring for pets and working animals in the Northern Province, with mobile visits on request.',
     addressLine: '120 Hospital Road',
@@ -161,6 +167,7 @@ const clinicsData = [
   {
     name: 'Wayamba Pet Hospital',
     slug: 'wayamba-pet-hospital-kurunegala',
+    imageUrl: '/clinic-photos/wayamba-pet-hospital-kurunegala.webp',
     description: 'Pet hospital with laboratory testing, X-ray and an inpatient ward.',
     addressLine: '45 Colombo Road',
     city: 'Kurunegala',
@@ -177,6 +184,7 @@ const clinicsData = [
   {
     name: 'Kelani Cat & Dog Clinic',
     slug: 'kelani-cat-dog-clinic-kiribathgoda',
+    imageUrl: '/clinic-photos/kelani-cat-dog-clinic-kiribathgoda.webp',
     description:
       'Cat-friendly certified clinic with separate waiting areas for cats and dogs to reduce stress.',
     addressLine: '301 Kandy Road',
