@@ -14,6 +14,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Alert } from '../../components/ui/Alert';
 import { MapView, type MapPlace } from '../../components/maps/MapView';
+import { NearbyVetsMap } from '../../components/maps/NearbyVetsMap';
 import { StarRating } from '../../components/ui/Stars';
 import { directionsUrl, distanceKm, formatDistance, useGeolocation } from '../../lib/maps';
 import { useClinicSearch, type ClinicFilters, type ClinicSummary } from './useClinics';
@@ -199,6 +200,7 @@ export function ClinicsPage() {
           </div>
 
           {geo.state.status === 'error' && <Alert tone="info">{geo.state.message}</Alert>}
+          {me && <NearbyVetsMap position={me} />}
 
           <div className="clinic-view-toggle" role="group" aria-label="Show results as">
             <button
@@ -223,7 +225,7 @@ export function ClinicsPage() {
             {search.isSuccess && (
               <p>
                 {search.data.total} clinic{search.data.total === 1 ? '' : 's'} found
-                {me && ', nearest first'}
+                {me && ' in VetNexa, nearest first'}
                 {hasFilters && (
                   <button type="button" className="link-button" onClick={clearAll}>
                     <X size={14} aria-hidden="true" /> Clear filters

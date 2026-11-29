@@ -74,6 +74,7 @@ describe('emergency page without an account', () => {
     mockApi(baseApi);
     vi.stubGlobal('navigator', {
       ...navigator,
+      onLine: true,
       geolocation: {
         getCurrentPosition: (ok: PositionCallback) =>
           ok({ coords: { latitude: 6.9, longitude: 79.85 } } as GeolocationPosition),
@@ -92,6 +93,9 @@ describe('emergency page without an account', () => {
     const list = section.querySelector('.emergency-clinic-list')!;
     const names = [...list.querySelectorAll('strong')].map((item) => item.textContent);
     expect(names).toEqual(['Colombo 24h Animal Hospital', 'Kandy Night Vet']);
+    expect(
+      within(section).getByTitle('Google Maps: vet clinics near you').getAttribute('src'),
+    ).toContain('ll=6.9,79.85');
   });
 
   it('checks a wound without an account and says nothing was saved', async () => {

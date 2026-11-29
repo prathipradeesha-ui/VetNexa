@@ -49,6 +49,19 @@ export function embedUrl(at: LatLng | string, zoom = 15) {
   return `https://maps.google.com/maps?q=${encodeURIComponent(query)}&z=${zoom}&output=embed`;
 }
 
+/** What Google Maps searches for when showing every vet clinic around someone. */
+export const NEARBY_VET_QUERY = 'veterinary clinic';
+
+/** Keyless Google Maps embed searching for vet clinics around a position. */
+export function nearbyVetsEmbedUrl(at: LatLng, zoom = 14) {
+  return `https://maps.google.com/maps?q=${encodeURIComponent(NEARBY_VET_QUERY)}&ll=${at.lat},${at.lng}&z=${zoom}&output=embed`;
+}
+
+/** The same search in Google Maps itself (opens the Maps app on phones). */
+export function nearbyVetsUrl(at: LatLng, zoom = 14) {
+  return `https://www.google.com/maps/search/${encodeURIComponent(NEARBY_VET_QUERY)}/@${at.lat},${at.lng},${zoom}z`;
+}
+
 export type GeoState =
   | { status: 'idle' }
   | { status: 'locating' }

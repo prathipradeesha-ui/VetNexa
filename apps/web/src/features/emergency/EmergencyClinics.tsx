@@ -2,6 +2,7 @@ import { Crosshair, Navigation, Phone, Siren } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { MapView, type MapPlace } from '../../components/maps/MapView';
+import { NearbyVetsMap } from '../../components/maps/NearbyVetsMap';
 import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
 import { directionsUrl, distanceKm, formatDistance, useGeolocation } from '../../lib/maps';
@@ -71,6 +72,7 @@ export function EmergencyClinics() {
             highlight: true,
           }));
   const nearest = clinics[0]?.clinic;
+  const nearestKm = clinics[0]?.distance ?? null;
 
   return (
     <section className="card emergency-section" aria-labelledby="emergency-clinics-title">
@@ -90,12 +92,14 @@ export function EmergencyClinics() {
         {me && nearest && (
           <a href={`tel:${nearest.phone}`} className="btn btn--primary emergency-call">
             <Phone size={18} aria-hidden="true" /> Call {nearest.name}
+            {nearestKm !== null && ` (${formatDistance(nearestKm).replace(' away', '')})`}
           </a>
         )}
       </div>
       {geo.state.status === 'error' && <Alert tone="info">{geo.state.message}</Alert>}
       <p className="field__hint">
-        Your location stays on your device; it is only used to sort clinics by distance.
+        Your location is never sent to VetNexa. It sorts the list on your device, and Google Maps
+        uses it to show every vet clinic around you.
       </p>
 
       {saved && (
@@ -117,6 +121,7 @@ export function EmergencyClinics() {
           No emergency clinics are listed yet. <Link to="/clinics">See all clinics</Link>.
         </p>
       )}
+      {me && online && <NearbyVetsMap position={me} height={300} headingLevel="h3" />}
       {places.length > 0 && (
         <MapView
           label="Map of emergency clinics"

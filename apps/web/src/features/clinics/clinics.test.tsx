@@ -226,6 +226,16 @@ describe('clinic map and near me', () => {
     );
     expect(screen.getAllByText(/km away/)[0]).toHaveTextContent('3.5 km away');
 
+    // Every real vet clinic around the user, not only the ones listed in VetNexa.
+    expect(screen.getByRole('heading', { name: 'All vet clinics near you' })).toBeInTheDocument();
+    expect(screen.getByTitle('Google Maps: vet clinics near you').getAttribute('src')).toContain(
+      'q=veterinary%20clinic&ll=6.9,79.85',
+    );
+    expect(screen.getByRole('link', { name: /Open in Google Maps/ })).toHaveAttribute(
+      'href',
+      'https://www.google.com/maps/search/veterinary%20clinic/@6.9,79.85,14z',
+    );
+
     await userEvent.click(screen.getByRole('button', { name: 'Map' }));
     const map = screen.getByTitle(/Map of veterinary clinics/);
     expect(map.getAttribute('src')).toContain('6.93%2C79.84');
