@@ -137,8 +137,8 @@ describe('clinic page', () => {
     expect(screen.queryByRole('heading', { name: 'Write a review' })).not.toBeInTheDocument();
   });
 
-  it('shows the clinic photo with its credit', async () => {
-    const photo = '/clinic-photos/green-paws-veterinary-clinic-nugegoda.webp';
+  it('shows the clinic photo when the clinic has shared one', async () => {
+    const photo = '/clinic-photos/green-paws.webp';
     mockApi({
       'GET /api/auth/me': signedOut,
       'GET /api/clinics/green-paws': {
@@ -148,13 +148,8 @@ describe('clinic page', () => {
     });
     renderRoute('/clinics/green-paws');
 
-    const image = await screen.findByRole('img', { name: /Consultation room/ });
+    const image = await screen.findByRole('img', { name: `Photo of ${detail.name}` });
     expect(image).toHaveAttribute('src', photo);
-    expect(screen.getByText(/Example photo of a veterinary clinic/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ktkvtsh' })).toHaveAttribute(
-      'href',
-      'https://commons.wikimedia.org/wiki/File:Delta_Animal_Hospital_02.jpg',
-    );
   });
 
   it('lets a signed-in owner post a review', async () => {

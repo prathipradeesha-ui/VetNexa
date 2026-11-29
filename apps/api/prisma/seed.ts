@@ -1,9 +1,10 @@
 /**
  * Development seed data for VetNexa.
  *
- * Creates a realistic set of users, pets, clinics, health records, consultations, reviews,
+ * Creates a realistic set of users, pets, clinics, health records, consultations,
  * rescue reports and adoption listings so every dashboard has meaningful content.
- * All people, clinics and animals are fictional.
+ * All people and animals are fictional. The clinics are real Sri Lankan veterinary clinics,
+ * listed with their public details only: no demo vets, consultations or reviews are linked to them.
  *
  * Run with: npm run db:seed -w @vetnexa/api   (wipes existing data first)
  *
@@ -55,147 +56,132 @@ const weekdayHours = (open: string, close: string, saturday?: string, sunday?: s
 });
 const allDay = weekdayHours('00:00', '23:59', '00:00-23:59', '00:00-23:59');
 
+// Real Sri Lankan veterinary clinics that treat dogs and cats. Names, addresses, phone numbers,
+// hours and services are copied from each clinic's own website (checked 29 November 2026); map
+// positions come from Google Maps. Hours that a clinic does not publish are not guessed. No
+// reviews or vets are attached to these clinics: the demo people are fictional.
 const clinicsData = [
   {
-    name: 'Harbourview Animal Hospital',
-    slug: 'harbourview-animal-hospital-colombo',
-    imageUrl: '/clinic-photos/harbourview-animal-hospital-colombo.webp',
+    name: 'Rover Veterinary Hospital',
+    slug: 'rover-veterinary-hospital-battaramulla',
     description:
-      'A full-service small animal hospital with in-house laboratory, digital X-ray and a dedicated intensive care ward. Open around the clock for emergencies.',
-    addressLine: '214 Galle Road, Kollupitiya',
-    city: 'Colombo',
+      'Veterinary hospital with separate floors for dogs and cats, appointment-based consultations and a 24-hour emergency and critical care unit with an on-site veterinarian.',
+    addressLine: '123/4 Pannipitiya Road',
+    city: 'Battaramulla',
     district: 'Colombo',
-    latitude: 6.9108,
-    longitude: 79.8507,
-    phone: '0112574410',
-    email: 'care@harbourview.lk',
-    services: ['Emergency care', 'Surgery', 'Vaccination', 'Diagnostics', 'Dental care', 'ICU'],
+    latitude: 6.898844,
+    longitude: 79.92333,
+    phone: '0112076070',
+    email: 'info@rovervet.lk',
+    website: 'https://rovervet.lk',
+    services: [
+      'Emergency care',
+      'ICU',
+      'Surgery',
+      'Diagnostics',
+      'Laboratory',
+      'Vaccination',
+      'Grooming',
+      'Boarding',
+    ],
+    openingHours: weekdayHours('08:00', '22:00', '08:00-22:00', '08:00-22:00'),
+    hasEmergency: true,
+    isOpen24Hours: false,
+  },
+  {
+    name: 'Pet Pulse Animal Hospital',
+    slug: 'pet-pulse-animal-hospital-battaramulla',
+    description:
+      'Animal hospital for dogs, cats and other pets, with 24/7 emergency and telephone support and a pick-up and drop-off service for small animals.',
+    addressLine: '952 1/1 TC Gardens Road, Battaramulla - Pannipitiya Road',
+    city: 'Battaramulla',
+    district: 'Colombo',
+    latitude: 6.899948,
+    longitude: 79.921964,
+    phone: '0112879494',
+    email: 'welcome@petpulseanimalhospital.com',
+    website: 'https://petpulseanimalhospital.com',
+    services: [
+      'Emergency care',
+      'Vaccination',
+      'Diagnostics',
+      'Surgery',
+      'Dental care',
+      'Spay and neuter',
+      'Senior pet care',
+      'Microchipping',
+    ],
+    openingHours: weekdayHours('08:30', '21:00', '08:30-21:00', '08:30-21:00'),
+    hasEmergency: true,
+    isOpen24Hours: false,
+  },
+  {
+    name: 'Royalpets Animal Hospital',
+    slug: 'royalpets-animal-hospital-kandy',
+    description:
+      'Animal hospital for dogs and cats in Kandy, open 24/7 for emergency and critical care, with surgery, an ICU, X-ray, ultrasound and an in-house laboratory.',
+    addressLine: '117/17/1/1 Anagarika Dharmapala Mawatha',
+    city: 'Kandy',
+    district: 'Kandy',
+    latitude: 7.292727,
+    longitude: 80.648812,
+    phone: '0768873874',
+    email: 'royalpetsclinic@gmail.com',
+    website: 'https://royalpetsanimalhospital.com',
+    services: [
+      'Emergency care',
+      'ICU',
+      'Surgery',
+      'Diagnostics',
+      'Laboratory',
+      'Vaccination',
+      'Grooming',
+      'Boarding',
+    ],
     openingHours: allDay,
     hasEmergency: true,
     isOpen24Hours: true,
   },
   {
-    name: 'Green Paws Veterinary Clinic',
-    slug: 'green-paws-veterinary-clinic-nugegoda',
-    imageUrl: '/clinic-photos/green-paws-veterinary-clinic-nugegoda.webp',
+    name: 'Veterinary Teaching Hospital, University of Peradeniya',
+    slug: 'veterinary-teaching-hospital-peradeniya',
     description:
-      'Friendly neighbourhood clinic focused on preventive care, vaccinations and nutrition advice for dogs and cats.',
-    addressLine: '38 Stanley Thilakaratne Mawatha',
-    city: 'Nugegoda',
-    district: 'Colombo',
-    latitude: 6.8721,
-    longitude: 79.8897,
-    phone: '0112812236',
-    email: 'hello@greenpaws.lk',
-    services: ['Vaccination', 'General check-up', 'Nutrition advice', 'Microchipping', 'Grooming'],
-    openingHours: weekdayHours('08:30', '20:00', '09:00-17:00'),
-    hasEmergency: false,
-    isOpen24Hours: false,
-  },
-  {
-    name: 'Hillside Pet Care Centre',
-    slug: 'hillside-pet-care-centre-kandy',
-    imageUrl: '/clinic-photos/hillside-pet-care-centre-kandy.webp',
-    description:
-      'Serving Kandy pet owners for over fifteen years with surgery, dermatology and senior pet care.',
-    addressLine: '72 Peradeniya Road',
-    city: 'Kandy',
+      'Teaching hospital of the Faculty of Veterinary Medicine and Animal Science, with a 24-hour emergency and critical care service. Appointments are made through a referring veterinarian; please call before going.',
+    addressLine: 'Faculty of Veterinary Medicine and Animal Science, University of Peradeniya',
+    city: 'Peradeniya',
     district: 'Kandy',
-    latitude: 7.2843,
-    longitude: 80.6271,
-    phone: '0812234567',
-    email: 'info@hillsidepetcare.lk',
-    services: ['Surgery', 'Dermatology', 'Vaccination', 'Senior pet care', 'Diagnostics'],
-    openingHours: weekdayHours('08:00', '19:00', '08:00-14:00'),
+    latitude: 7.263562,
+    longitude: 80.595433,
+    phone: '0812388664',
+    email: 'head-vcs@vet.pdn.ac.lk',
+    website: 'https://vet.pdn.ac.lk/vth/services.php',
+    services: ['Emergency care', 'ICU', 'Surgery', 'Diagnostics', 'Laboratory', 'Vaccination'],
+    openingHours: weekdayHours('08:00', '20:00', '08:00-20:00', '08:00-12:00'),
     hasEmergency: true,
     isOpen24Hours: false,
   },
   {
-    name: 'Southern Coast Veterinary Hospital',
-    slug: 'southern-coast-veterinary-hospital-galle',
-    imageUrl: '/clinic-photos/southern-coast-veterinary-hospital-galle.webp',
+    name: 'The Veterinary Hospital Kurunegala (TVH)',
+    slug: 'the-veterinary-hospital-kurunegala',
     description:
-      'Modern veterinary hospital near Galle Fort offering orthopaedic surgery, ultrasound and boarding.',
-    addressLine: '15 Wakwella Road',
-    city: 'Galle',
-    district: 'Galle',
-    latitude: 6.0412,
-    longitude: 80.2178,
-    phone: '0912245890',
-    email: 'contact@southerncoastvet.lk',
-    services: ['Orthopaedic surgery', 'Ultrasound', 'Vaccination', 'Boarding', 'Dental care'],
-    openingHours: weekdayHours('08:00', '20:00', '08:00-18:00', '09:00-13:00'),
-    hasEmergency: true,
-    isOpen24Hours: false,
-  },
-  {
-    name: 'Lagoon Side Animal Clinic',
-    slug: 'lagoon-side-animal-clinic-negombo',
-    imageUrl: '/clinic-photos/lagoon-side-animal-clinic-negombo.webp',
-    description:
-      'Compact, well-equipped clinic for routine care, vaccinations and minor procedures.',
-    addressLine: '9 Lewis Place',
-    city: 'Negombo',
-    district: 'Gampaha',
-    latitude: 7.2195,
-    longitude: 79.8436,
-    phone: '0312238471',
-    email: null,
-    services: ['Vaccination', 'General check-up', 'Minor surgery', 'Deworming'],
-    openingHours: weekdayHours('09:00', '18:00', '09:00-13:00'),
-    hasEmergency: false,
-    isOpen24Hours: false,
-  },
-  {
-    name: 'Northern Star Veterinary Centre',
-    slug: 'northern-star-veterinary-centre-jaffna',
-    imageUrl: '/clinic-photos/northern-star-veterinary-centre-jaffna.webp',
-    description:
-      'Veterinary centre caring for pets and working animals in the Northern Province, with mobile visits on request.',
-    addressLine: '120 Hospital Road',
-    city: 'Jaffna',
-    district: 'Jaffna',
-    latitude: 9.6643,
-    longitude: 80.0122,
-    phone: '0212223344',
-    email: 'northernstarvet@gmail.com',
-    services: ['Vaccination', 'General check-up', 'Mobile visits', 'Surgery'],
-    openingHours: weekdayHours('08:00', '17:30', '08:00-12:30'),
-    hasEmergency: false,
-    isOpen24Hours: false,
-  },
-  {
-    name: 'Wayamba Pet Hospital',
-    slug: 'wayamba-pet-hospital-kurunegala',
-    imageUrl: '/clinic-photos/wayamba-pet-hospital-kurunegala.webp',
-    description: 'Pet hospital with laboratory testing, X-ray and an inpatient ward.',
-    addressLine: '45 Colombo Road',
+      'Veterinary hospital with an on-site laboratory, digital X-ray and ultrasound, and home visits. New cases are admitted until 9:00 PM.',
+    addressLine: '114 Bauddhaloka Mawatha',
     city: 'Kurunegala',
     district: 'Kurunegala',
-    latitude: 7.4818,
-    longitude: 80.3609,
-    phone: '0372221198',
-    email: 'wayambapet@outlook.com',
-    services: ['Diagnostics', 'X-ray', 'Vaccination', 'Inpatient care', 'Surgery'],
-    openingHours: weekdayHours('08:00', '20:00', '08:00-20:00', '09:00-14:00'),
-    hasEmergency: true,
-    isOpen24Hours: false,
-  },
-  {
-    name: 'Kelani Cat & Dog Clinic',
-    slug: 'kelani-cat-dog-clinic-kiribathgoda',
-    imageUrl: '/clinic-photos/kelani-cat-dog-clinic-kiribathgoda.webp',
-    description:
-      'Cat-friendly certified clinic with separate waiting areas for cats and dogs to reduce stress.',
-    addressLine: '301 Kandy Road',
-    city: 'Kiribathgoda',
-    district: 'Gampaha',
-    latitude: 6.9806,
-    longitude: 79.9294,
-    phone: '0112911425',
-    email: 'appointments@kelanipets.lk',
-    services: ['Feline medicine', 'Vaccination', 'Dental care', 'Spay and neuter'],
-    openingHours: weekdayHours('09:00', '19:00', '09:00-15:00'),
+    latitude: 7.482845,
+    longitude: 80.356431,
+    phone: '0372223435',
+    website: 'https://www.theveterinaryhospital.com',
+    services: [
+      'Surgery',
+      'Diagnostics',
+      'Laboratory',
+      'Vaccination',
+      'Dental care',
+      'Home visits',
+      'Grooming',
+    ],
+    openingHours: weekdayHours('08:00', '22:00', '08:00-22:00', '08:00-22:00'),
     hasEmergency: false,
     isOpen24Hours: false,
   },
@@ -208,13 +194,7 @@ async function main() {
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 12);
 
   // ── Clinics ──
-  const clinics = await Promise.all(
-    clinicsData.map((clinic) => prisma.clinic.create({ data: clinic })),
-  );
-  const clinicBySlug = Object.fromEntries(clinics.map((c) => [c.slug, c]));
-  const harbourview = clinicBySlug['harbourview-animal-hospital-colombo']!;
-  const greenPaws = clinicBySlug['green-paws-veterinary-clinic-nugegoda']!;
-  const hillside = clinicBySlug['hillside-pet-care-centre-kandy']!;
+  await Promise.all(clinicsData.map((clinic) => prisma.clinic.create({ data: clinic })));
 
   // ── Users ──
   const admin = await prisma.user.create({
@@ -272,7 +252,6 @@ async function main() {
       specialization: string;
       yearsExperience: number;
       bio: string;
-      clinicId: string;
       isVerified: boolean;
     },
   ) =>
@@ -301,7 +280,6 @@ async function main() {
       specialization: 'Small animal surgery',
       yearsExperience: 11,
       bio: 'Graduate of the University of Peradeniya Faculty of Veterinary Medicine with a special interest in soft-tissue surgery and wound management.',
-      clinicId: harbourview.id,
       isVerified: true,
     },
   );
@@ -316,7 +294,6 @@ async function main() {
       specialization: 'Preventive care and nutrition',
       yearsExperience: 8,
       bio: 'Focuses on vaccination programmes, nutrition and long-term wellness plans for dogs and cats.',
-      clinicId: greenPaws.id,
       isVerified: true,
     },
   );
@@ -324,8 +301,7 @@ async function main() {
     licenseNumber: 'SLVC-2023-1290',
     specialization: 'Dermatology',
     yearsExperience: 2,
-    bio: 'Recently joined Hillside Pet Care Centre. Interested in skin and allergy conditions.',
-    clinicId: hillside.id,
+    bio: 'Recently qualified veterinarian with an interest in skin and allergy conditions.',
     isVerified: false, // waiting for admin verification – shows up in the admin queue
   });
 
@@ -433,7 +409,7 @@ async function main() {
         recordDate: daysFromNow(-340),
         nextDueDate: daysFromNow(25),
         vetName: 'Dr. Ruwan Senanayake',
-        clinicName: greenPaws.name,
+        clinicName: 'Neighbourhood vet clinic',
         createdById: drRuwan.id,
       },
       {
@@ -443,7 +419,7 @@ async function main() {
         recordDate: daysFromNow(-200),
         nextDueDate: daysFromNow(165),
         vetName: 'Dr. Ruwan Senanayake',
-        clinicName: greenPaws.name,
+        clinicName: 'Neighbourhood vet clinic',
         createdById: drRuwan.id,
       },
       {
@@ -472,7 +448,7 @@ async function main() {
           'Small cut on left front pad from broken glass. Cleaned, dressed, antibiotics for 5 days. Healed well.',
         recordDate: daysFromNow(-45),
         vetName: 'Dr. Anjali Wickramasinghe',
-        clinicName: harbourview.name,
+        clinicName: 'Neighbourhood vet clinic',
         createdById: drAnjali.id,
       },
       {
@@ -482,7 +458,7 @@ async function main() {
         recordDate: daysFromNow(-355),
         nextDueDate: daysFromNow(10),
         vetName: 'Dr. Ruwan Senanayake',
-        clinicName: greenPaws.name,
+        clinicName: 'Neighbourhood vet clinic',
         createdById: drRuwan.id,
       },
       {
@@ -492,7 +468,7 @@ async function main() {
         description: 'Routine ovariohysterectomy, uneventful recovery.',
         recordDate: daysFromNow(-600),
         vetName: 'Dr. Anjali Wickramasinghe',
-        clinicName: harbourview.name,
+        clinicName: 'Neighbourhood vet clinic',
         createdById: drAnjali.id,
       },
       {
@@ -501,7 +477,7 @@ async function main() {
         title: 'Anti-rabies vaccine',
         recordDate: daysFromNow(-390),
         nextDueDate: daysFromNow(-25),
-        clinicName: hillside.name,
+        clinicName: 'Family vet in Kandy',
         createdById: kasun.id,
       },
       {
@@ -510,7 +486,7 @@ async function main() {
         title: 'Annual health check',
         description: 'Healthy weight. Mild tartar on back teeth – dental cleaning suggested.',
         recordDate: daysFromNow(-120),
-        clinicName: hillside.name,
+        clinicName: 'Family vet in Kandy',
         createdById: kasun.id,
       },
       {
@@ -520,7 +496,7 @@ async function main() {
         description: 'Kidney values slightly elevated. Recheck in 6 months, renal diet started.',
         recordDate: daysFromNow(-160),
         nextDueDate: daysFromNow(20),
-        clinicName: hillside.name,
+        clinicName: 'Family vet in Kandy',
         createdById: kasun.id,
       },
       {
@@ -529,7 +505,7 @@ async function main() {
         title: 'Puppy vaccination – final dose',
         recordDate: daysFromNow(-300),
         nextDueDate: daysFromNow(65),
-        clinicName: 'Lagoon Side Animal Clinic',
+        clinicName: 'Family vet in Negombo',
         createdById: tharushi.id,
       },
       {
@@ -551,7 +527,6 @@ async function main() {
         petId: bruno.id,
         ownerId: nimali.id,
         vetId: drRuwan.id,
-        clinicId: greenPaws.id,
         status: 'CONFIRMED',
         scheduledAt: daysFromNow(3, 16),
         reason: 'Annual vaccination booster and general check-up.',
@@ -560,7 +535,6 @@ async function main() {
         petId: luna.id,
         ownerId: nimali.id,
         vetId: drRuwan.id,
-        clinicId: greenPaws.id,
         type: 'VIDEO',
         status: 'REQUESTED',
         scheduledAt: daysFromNow(6, 18),
@@ -570,7 +544,6 @@ async function main() {
         petId: bruno.id,
         ownerId: nimali.id,
         vetId: drAnjali.id,
-        clinicId: harbourview.id,
         status: 'COMPLETED',
         scheduledAt: daysFromNow(-45, 11),
         reason: 'Bleeding cut on front paw after a walk.',
@@ -583,7 +556,6 @@ async function main() {
         petId: max.id,
         ownerId: tharushi.id,
         vetId: drAnjali.id,
-        clinicId: harbourview.id,
         status: 'CONFIRMED',
         scheduledAt: daysFromNow(1, 9),
         reason: 'Limping on right hind leg after playing.',
@@ -592,7 +564,6 @@ async function main() {
         petId: rocky.id,
         ownerId: kasun.id,
         vetId: drAnjali.id,
-        clinicId: harbourview.id,
         status: 'CANCELLED',
         scheduledAt: daysFromNow(-10, 14),
         reason: 'Dental cleaning consultation.',
@@ -602,63 +573,7 @@ async function main() {
 
   // No AI wound assessments are seeded: every stored result must come from the model.
 
-  // ── Reviews (and cached rating totals on each clinic) ──
-  const reviews = [
-    {
-      clinicId: harbourview.id,
-      authorId: nimali.id,
-      rating: 5,
-      title: 'Calm and caring at midnight',
-      comment:
-        'Brought Bruno in late at night with a bleeding paw. Dr. Anjali explained everything clearly and the bill was itemised. Highly recommend.',
-    },
-    {
-      clinicId: harbourview.id,
-      authorId: tharushi.id,
-      rating: 4,
-      title: 'Excellent but busy',
-      comment: 'Very professional team. Waiting time on a Saturday was about 45 minutes.',
-    },
-    {
-      clinicId: greenPaws.id,
-      authorId: nimali.id,
-      rating: 5,
-      title: 'Our regular clinic',
-      comment:
-        'Dr. Ruwan always remembers our pets and sends vaccination reminders. Clean and friendly.',
-    },
-    {
-      clinicId: greenPaws.id,
-      authorId: kasun.id,
-      rating: 4,
-      comment: 'Good advice on diet for my senior cat. Parking is limited.',
-    },
-    {
-      clinicId: hillside.id,
-      authorId: kasun.id,
-      rating: 5,
-      title: 'Fifteen years of trust',
-      comment: 'They have looked after Rocky since we rescued him. Reasonable prices.',
-    },
-    {
-      clinicId: clinicBySlug['lagoon-side-animal-clinic-negombo']!.id,
-      authorId: tharushi.id,
-      rating: 3,
-      comment: 'Fine for vaccinations. Limited opening hours on weekends.',
-    },
-  ];
-  await prisma.review.createMany({ data: reviews });
-  for (const clinic of clinics) {
-    const stats = await prisma.review.aggregate({
-      where: { clinicId: clinic.id, status: 'APPROVED' },
-      _avg: { rating: true },
-      _count: true,
-    });
-    await prisma.clinic.update({
-      where: { id: clinic.id },
-      data: { averageRating: stats._avg.rating ?? 0, reviewCount: stats._count },
-    });
-  }
+  // No reviews are seeded: the clinics are real, so only real visitors should review them.
 
   // ── Rescue reports ──
   await prisma.rescueReport.createMany({

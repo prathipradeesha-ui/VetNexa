@@ -414,8 +414,3 @@
   border-radius: var(--radius-lg);
   background: var(--color-surface);
 }
-.clinic-photo figcaption {
-  margin-top: var(--space-2);
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-}

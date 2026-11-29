@@ -18,7 +18,6 @@ import { directionsUrl } from '../../lib/maps';
 import { OpenBadge } from './ClinicsPage';
 import { ReviewSection } from './ReviewSection';
 import { useClinic, type ClinicDetail } from './useClinics';
-import { CLINIC_PHOTO_CREDITS } from './clinicPhotoCredits';
 import './clinics.css';
 
 export function ClinicDetailPage() {
@@ -49,7 +48,7 @@ function ClinicProfile({ clinic }: { clinic: ClinicDetail }) {
 
   return (
     <>
-      {clinic.imageUrl && <ClinicPhoto src={clinic.imageUrl} />}
+      {clinic.imageUrl && <ClinicPhoto src={clinic.imageUrl} name={clinic.name} />}
       <header className="clinic-header">
         <div className="clinic-card__badges">
           <OpenBadge clinic={clinic} />
@@ -225,21 +224,11 @@ function ClinicProfile({ clinic }: { clinic: ClinicDetail }) {
   );
 }
 
-/** Banner photo with its credit. Demo clinics show an example photo of a real clinic room. */
-function ClinicPhoto({ src }: { src: string }) {
-  const credit = CLINIC_PHOTO_CREDITS[src];
+/** Banner photo, shown only when the clinic has shared a photo of its own. */
+function ClinicPhoto({ src, name }: { src: string; name: string }) {
   return (
     <figure className="clinic-photo">
-      <img src={src} alt={credit?.alt ?? ''} width={1200} height={800} />
-      {credit && (
-        <figcaption>
-          Example photo of a veterinary clinic. Photo:{' '}
-          <a href={credit.page} target="_blank" rel="noreferrer">
-            {credit.author}
-          </a>
-          , {credit.licence}, via Wikimedia Commons
-        </figcaption>
-      )}
+      <img src={src} alt={`Photo of ${name}`} width={1200} height={800} />
     </figure>
   );
 }
