@@ -2,11 +2,18 @@ import { Crosshair, Navigation, Phone, Siren } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { MapView, type MapPlace } from '../../components/maps/MapView';
-import { LiveLocationNote } from '../../components/maps/LiveLocationNote';
-import { NearbyVetsMap } from '../../components/maps/NearbyVetsMap';
+import { LocationPanel } from '../../components/maps/LocationPanel';
+import { LiveMap } from '../../components/maps/LiveMap';
 import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
-import { directionsUrl, distanceKm, formatDistance, useLiveLocation } from '../../lib/maps';
+import {
+  currentAccuracyM,
+  currentPosition,
+  directionsUrl,
+  distanceKm,
+  formatDistance,
+  useLiveLocation,
+} from '../../lib/maps';
 import { useOnlineStatus } from '../../pwa/useOnlineStatus';
 import { useClinicSearch } from '../clinics/useClinics';
 import { EMERGENCY_FILTERS, loadSavedClinics, saveClinics, type SavedClinic } from './savedClinics';
@@ -23,8 +30,11 @@ const savedDate = (iso: string) =>
 export function EmergencyClinics() {
   const search = useClinicSearch(EMERGENCY_FILTERS);
   const online = useOnlineStatus();
-  const tracker = useLiveLocation();
-  const me = tracker.state.status === 'live' ? tracker.state.position : null;
+  // In an emergency every second counts, so the nearest clinic is found as the page opens.
+  const tracker = useLiveLocation({ auto: true });
+  // Live GPS, or the place the user chose (computers without GPS, location turned off).
+  const me = currentPosition(tracker.state);
+  const following = tracker.state.status === 'live';
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -82,13 +92,13 @@ export function EmergencyClinics() {
       </h2>
       <div className="emergency-clinics__actions">
         <Button
-          onClick={me ? tracker.stop : tracker.start}
+          onClick={following ? tracker.stop : tracker.start}
           loading={tracker.state.status === 'locating'}
           loadingText="Finding you…"
-          variant={me ? 'secondary' : 'primary'}
+          variant={following ? 'secondary' : 'primary'}
         >
           <Crosshair size={18} aria-hidden="true" />{' '}
-          {me ? 'Stop live location' : 'Find the nearest'}
+          {following ? 'Stop live location' : 'Find the nearest'}
         </Button>
         {me && nearest && (
           <a href={`tel:${nearest.phone}`} className="btn btn--primary emergency-call">
@@ -97,8 +107,7 @@ export function EmergencyClinics() {
           </a>
         )}
       </div>
-      {tracker.state.status === 'error' && <Alert tone="info">{tracker.state.message}</Alert>}
-      {tracker.state.status === 'live' && <LiveLocationNote accuracyM={tracker.state.accuracyM} />}
+      <LocationPanel location={tracker} />
       <p className="field__hint">
         Your location is never sent to VetNexa. It sorts the list on your device, and Google Maps
         uses it to show every vet clinic around you.
@@ -123,8 +132,24 @@ export function EmergencyClinics() {
           No emergency clinics are listed yet. <Link to="/clinics">See all clinics</Link>.
         </p>
       )}
-      {me && online && <NearbyVetsMap position={me} height={300} headingLevel="h3" />}
-      {places.length > 0 && (
+      {me && places.length > 0 && (
+        <LiveMap
+          position={me}
+          accuracyM={currentAccuracyM(tracker.state)}
+          clinics={clinics
+            .filter(({ clinic }) => clinic.latitude !== null && clinic.longitude !== null)
+            .map(({ clinic, distance }) => ({
+              id: clinic.id,
+              name: clinic.name,
+              position: { lat: clinic.latitude!, lng: clinic.longitude! },
+              phone: clinic.phone,
+              href: `/clinics/${clinic.slug}`,
+              distanceKm: distance,
+            }))}
+          height={300}
+        />
+      )}
+      {!me && places.length > 0 && (
         <MapView
           label="Map of emergency clinics"
           places={places}

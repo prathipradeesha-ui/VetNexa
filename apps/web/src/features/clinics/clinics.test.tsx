@@ -3,6 +3,22 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { demoOwner, mockApi, renderRoute, signedOut } from '../../test/render';
 
+// Leaflet draws on a real screen, which the test browser does not have. The live map's input
+// (the user's position and the clinics) is checked here; the drawing is checked in a browser.
+vi.mock('../../components/maps/LiveMap', () => ({
+  LiveMap: ({
+    position,
+    clinics,
+  }: {
+    position: { lat: number; lng: number };
+    clinics: { name: string }[];
+  }) => (
+    <div data-testid="live-map">
+      {position.lat},{position.lng}: {clinics.map((c) => c.name).join(', ')}
+    </div>
+  ),
+}));
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -203,46 +219,84 @@ describe('clinic map and near me', () => {
   const kandy = located('k', 'Hillside Pet Care Centre', 7.29, 80.63);
   const colombo = located('c', 'Harbourview Animal Hospital', 6.93, 79.84);
 
-  it('sorts by distance, shows how far each clinic is and maps the selected one', async () => {
-    mockApi({
-      'GET /api/auth/me': signedOut,
-      'GET /api/clinics': { status: 200, body: { clinics: [kandy, colombo], total: 2, facets } },
-    });
+  /** A phone that reports the given position as soon as location is asked for. */
+  const phoneAt = (latitude: number, longitude: number, accuracy = 12) => {
+    const watch = { move: (() => {}) as PositionCallback, clearWatch: vi.fn() };
+    const at = (lat: number, lng: number, acc = accuracy) =>
+      ({ coords: { latitude: lat, longitude: lng, accuracy: acc } }) as GeolocationPosition;
     vi.stubGlobal('navigator', {
       ...navigator,
       geolocation: {
         watchPosition: (ok: PositionCallback) => {
-          ok({ coords: { latitude: 6.9, longitude: 79.85, accuracy: 12 } } as GeolocationPosition);
-          return 1;
+          watch.move = ok;
+          ok(at(latitude, longitude));
+          return 7;
         },
-        clearWatch: vi.fn(),
+        clearWatch: watch.clearWatch,
       },
     });
+    // `move` is looked up when called: the page only hands it over once it starts watching.
+    return { move: (to: GeolocationPosition) => watch.move(to), clearWatch: watch.clearWatch, at };
+  };
+  const bothClinics = () =>
+    mockApi({
+      'GET /api/auth/me': signedOut,
+      'GET /api/clinics': { status: 200, body: { clinics: [kandy, colombo], total: 2, facets } },
+    });
+
+  it('finds the user and the nearest clinic as soon as the page opens', async () => {
+    bothClinics();
+    phoneAt(6.9, 79.85); // in Colombo, 3.5 km from Harbourview and about 90 km from Kandy
     renderRoute('/clinics');
 
-    await screen.findByRole('heading', { name: 'Hillside Pet Care Centre' });
-    await userEvent.click(screen.getByRole('button', { name: 'Near me' }));
-    expect(await screen.findByText(/nearest first/)).toBeInTheDocument();
-    const names = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    expect(names.indexOf('Harbourview Animal Hospital')).toBeLessThan(
-      names.indexOf('Hillside Pet Care Centre'),
-    );
-    expect(screen.getAllByText(/km away/)[0]).toHaveTextContent('3.5 km away');
-    expect(screen.getByText(/accurate to about 12 m/)).toBeInTheDocument();
-
-    // Every real vet clinic around the user, not only the ones listed in VetNexa.
-    expect(screen.getByRole('heading', { name: 'All vet clinics near you' })).toBeInTheDocument();
-    expect(screen.getByTitle('Google Maps: vet clinics near you').getAttribute('src')).toContain(
-      'q=veterinary%20clinic&ll=6.9,79.85',
-    );
-    expect(screen.getByRole('link', { name: /Open in Google Maps/ })).toHaveAttribute(
+    // Nothing to press: the nearest clinic, the live note and both maps appear by themselves.
+    const nearest = await screen.findByRole('region', { name: /Nearest to you/ });
+    expect(
+      within(nearest).getByRole('link', { name: 'Harbourview Animal Hospital' }),
+    ).toBeVisible();
+    expect(within(nearest).getByText('3.5 km away')).toBeInTheDocument();
+    expect(within(nearest).getByRole('link', { name: /Call/ })).toHaveAttribute(
       'href',
-      'https://www.google.com/maps/search/veterinary%20clinic/@6.9,79.85,14z',
+      `tel:${colombo.phone}`,
+    );
+    expect(screen.getByText(/accurate to about 12 m/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Live location on' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    // One map: the user and the vet clinics around them (checked in LiveMap.test.tsx).
+    expect(
+      screen.getByRole('heading', { name: 'You and the vet clinics around you' }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('live-map')).toHaveTextContent('6.9,79.85');
+  });
+
+  it('lists only the clinics inside the chosen radius, nearest first', async () => {
+    bothClinics();
+    phoneAt(6.9, 79.85);
+    renderRoute('/clinics');
+
+    // 10 km by default: Kandy is far outside it.
+    expect(await screen.findByText('1 VetNexa clinic within 10 km, nearest first')).toBeVisible();
+    expect(screen.getByTestId('live-map')).toHaveTextContent('Harbourview Animal Hospital');
+    expect(screen.getByTestId('live-map')).not.toHaveTextContent('Hillside');
+
+    // Nothing within 2 km: say so, name the nearest one, and offer every distance.
+    await userEvent.click(screen.getByRole('button', { name: '2 km' }));
+    expect(screen.getByText(/No VetNexa clinic is within 2 km of you/)).toHaveTextContent(
+      'The nearest is Harbourview Animal Hospital, 3.5 km away',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Show all distances' }));
+    expect(screen.getByText('2 VetNexa clinics found, nearest first')).toBeVisible();
+    const names = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    expect(names.lastIndexOf('Harbourview Animal Hospital')).toBeLessThan(
+      names.indexOf('Hillside Pet Care Centre'),
     );
 
     await userEvent.click(screen.getByRole('button', { name: 'Map' }));
-    const map = screen.getByTitle(/Map of veterinary clinics/);
-    expect(map.getAttribute('src')).toContain('6.93%2C79.84');
+    expect(screen.getByTitle(/Map of veterinary clinics/).getAttribute('src')).toContain(
+      '6.93%2C79.84',
+    );
     await userEvent.click(screen.getAllByRole('button', { name: 'Show on map' })[1]!);
     expect(screen.getByTitle(/Map of veterinary clinics/).getAttribute('src')).toContain(
       '7.29%2C80.63',
@@ -254,48 +308,215 @@ describe('clinic map and near me', () => {
   });
 
   it('keeps the nearest clinic up to date while the user moves, until they turn it off', async () => {
-    mockApi({
-      'GET /api/auth/me': signedOut,
-      'GET /api/clinics': { status: 200, body: { clinics: [kandy, colombo], total: 2, facets } },
-    });
-    let move: PositionCallback = () => {};
-    const clearWatch = vi.fn();
-    const at = (latitude: number, longitude: number) =>
-      ({ coords: { latitude, longitude, accuracy: 15 } }) as GeolocationPosition;
-    vi.stubGlobal('navigator', {
-      ...navigator,
-      geolocation: {
-        watchPosition: (ok: PositionCallback) => {
-          move = ok;
-          ok(at(6.9, 79.85)); // in Colombo
-          return 7;
-        },
-        clearWatch,
-      },
-    });
+    bothClinics();
+    const phone = phoneAt(6.9, 79.85, 15); // in Colombo
     renderRoute('/clinics');
-    await screen.findByRole('heading', { name: 'Hillside Pet Care Centre' });
-    await userEvent.click(screen.getByRole('button', { name: 'Near me' }));
 
-    const firstClinic = () =>
-      screen
-        .getAllByRole('heading', { level: 2 })
-        .find((h) => /Hospital|Centre/.test(h.textContent!))?.textContent;
+    const nearestName = () =>
+      within(screen.getByRole('region', { name: /Nearest to you/ })).getByRole('link', {
+        name: /Hospital|Centre/,
+      }).textContent;
     expect(await screen.findByText(/Live location on\./)).toBeInTheDocument();
-    expect(firstClinic()).toBe('Harbourview Animal Hospital');
+    expect(nearestName()).toBe('Harbourview Animal Hospital');
 
     // A few metres of GPS wobble changes nothing; driving to Kandy changes the nearest clinic.
-    act(() => move(at(6.90005, 79.85005)));
-    expect(firstClinic()).toBe('Harbourview Animal Hospital');
-    act(() => move(at(7.28, 80.62)));
-    expect(firstClinic()).toBe('Hillside Pet Care Centre');
+    act(() => phone.move(phone.at(6.90005, 79.85005)));
+    expect(nearestName()).toBe('Harbourview Animal Hospital');
+    act(() => phone.move(phone.at(7.28, 80.62)));
+    expect(nearestName()).toBe('Hillside Pet Care Centre');
+    expect(screen.getByTestId('live-map')).toHaveTextContent('7.28,80.62');
 
     await userEvent.click(screen.getByRole('button', { name: 'Live location on' }));
-    expect(clearWatch).toHaveBeenCalledWith(7);
+    expect(phone.clearWatch).toHaveBeenCalledWith(7);
     expect(screen.getByRole('button', { name: 'Near me' })).toHaveAttribute(
       'aria-pressed',
       'false',
     );
     expect(screen.queryByText(/Live location on\./)).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /Nearest to you/ })).not.toBeInTheDocument();
+  });
+
+  it('offers the nearest open clinic when the nearest one is closed', async () => {
+    const closedNear = { ...colombo, isOpenNow: false, isOpen24Hours: false };
+    const openFar = { ...located('n', 'Night Owl Vets', 6.95, 79.86), isOpenNow: true };
+    mockApi({
+      'GET /api/auth/me': signedOut,
+      'GET /api/clinics': {
+        status: 200,
+        body: { clinics: [openFar, closedNear], total: 2, facets },
+      },
+    });
+    phoneAt(6.9, 79.85);
+    renderRoute('/clinics');
+
+    const nearest = await screen.findByRole('region', { name: /Nearest to you/ });
+    expect(within(nearest).getByText('Closed now')).toBeInTheDocument();
+    expect(within(nearest).getByText(/Open now:/).parentElement).toHaveTextContent(
+      'Open now: Night Owl Vets, 5.7 km away',
+    );
+  });
+
+  it('shows clinics near the estimated town on a computer without GPS, with no typing', async () => {
+    mockApi({
+      'GET /api/auth/me': signedOut,
+      'GET /api/clinics': { status: 200, body: { clinics: [kandy, colombo], total: 2, facets } },
+      'GET https://ipwho.is/': {
+        status: 200,
+        body: {
+          success: true,
+          country_code: 'LK',
+          city: 'Colombo',
+          latitude: 6.93,
+          longitude: 79.85,
+        },
+      },
+    });
+    // The computer cannot find itself.
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      geolocation: {
+        watchPosition: (_ok: PositionCallback, fail: PositionErrorCallback) => {
+          fail({ code: 2, PERMISSION_DENIED: 1 } as GeolocationPositionError);
+          return 4;
+        },
+        clearWatch: vi.fn(),
+      },
+    });
+    renderRoute('/clinics');
+
+    expect(await screen.findByText(/Showing clinics near Colombo\./)).toBeInTheDocument();
+    expect(screen.getByText(/estimated from your internet connection/)).toBeInTheDocument();
+    const nearest = screen.getByRole('region', { name: /Nearest to you/ });
+    expect(
+      within(nearest).getByRole('link', { name: 'Harbourview Animal Hospital' }),
+    ).toBeVisible();
+    expect(screen.getByTestId('live-map')).toHaveTextContent('6.93,79.85');
+    // Typing a place is offered, not required.
+    expect(screen.queryByLabelText(/Choose your location/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Choose your place/ })).toBeInTheDocument();
+  });
+
+  it('lets people on a computer choose their location when the device cannot give one', async () => {
+    const fetchMock = mockApi({
+      'GET /api/auth/me': signedOut,
+      'GET /api/clinics': { status: 200, body: { clinics: [kandy, colombo], total: 2, facets } },
+      'GET https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=lk&limit=5&q=Mattakkuliya':
+        {
+          status: 200,
+          body: [
+            {
+              display_name: 'Mattakkuliya, Colombo, Western Province, Sri Lanka',
+              lat: '6.9737',
+              lon: '79.8706',
+            },
+          ],
+        },
+    });
+    // A laptop without GPS: the browser gives up.
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      geolocation: {
+        watchPosition: (_ok: PositionCallback, fail: PositionErrorCallback) => {
+          fail({ code: 3, PERMISSION_DENIED: 1, TIMEOUT: 3 } as GeolocationPositionError);
+          return 3;
+        },
+        clearWatch: vi.fn(),
+      },
+    });
+    renderRoute('/clinics');
+
+    await userEvent.type(await screen.findByLabelText(/Choose your location/), 'Mattakkuliya');
+    await userEvent.click(screen.getByRole('button', { name: 'Find place' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Mattakkuliya, Colombo, Western Province' }),
+    );
+
+    expect(screen.getByText(/the place you chose/)).toHaveTextContent(
+      'Showing clinics near Mattakkuliya, Colombo, Western Province',
+    );
+    const nearest = screen.getByRole('region', { name: /Nearest to you/ });
+    expect(
+      within(nearest).getByRole('link', { name: 'Harbourview Animal Hospital' }),
+    ).toBeVisible();
+    expect(screen.getByTestId('live-map')).toHaveTextContent('6.9737,79.8706');
+    // Only the typed words went to the place search, never a position.
+    const placeSearch = fetchMock.mock.calls.find(([url]) => String(url).includes('nominatim'));
+    expect(String(placeSearch?.[0])).toMatch(/q=Mattakkuliya$/);
+    expect(screen.getByRole('button', { name: /Try my exact location/ })).toBeInTheDocument();
+  });
+
+  it('says what to do when the location takes long, and asks again from a tap', async () => {
+    bothClinics();
+    const watchPosition = vi.fn(() => 5); // the browser never answers
+    const getCurrentPosition = vi.fn();
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      geolocation: { watchPosition, getCurrentPosition, clearWatch: vi.fn() },
+    });
+    renderRoute('/clinics');
+
+    expect(
+      await screen.findByText(/Still waiting for your location/, {}, { timeout: 6000 }),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Use my live location' }));
+    expect(watchPosition).toHaveBeenCalledTimes(2);
+    expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+  }, 10_000);
+
+  it('explains that live location needs a secure link when opened over http', async () => {
+    bothClinics();
+    vi.stubGlobal('isSecureContext', false);
+    const watchPosition = vi.fn();
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      geolocation: { watchPosition, clearWatch: vi.fn() },
+    });
+    renderRoute('/clinics');
+
+    expect(await screen.findByText(/Live location needs a secure link/)).toBeInTheDocument();
+    expect(watchPosition).not.toHaveBeenCalled();
+  });
+
+  it('points to the Google map, not a far-away clinic, where VetNexa lists none nearby', async () => {
+    bothClinics();
+    phoneAt(6.0329, 80.2168); // Galle: Harbourview is about 100 km away
+    renderRoute('/clinics');
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'See the vet clinics around you on the map below',
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /Nearest to you/ })).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /Open nearby clinics in Google Maps/ }),
+    ).toHaveAttribute(
+      'href',
+      'https://www.google.com/maps/search/veterinary%20clinic/@6.0329,80.2168,14z',
+    );
+  });
+
+  it('warns when the location is only a rough estimate', async () => {
+    bothClinics();
+    phoneAt(6.9, 79.85, 2400); // Wi-Fi or mobile-network estimate, not GPS
+    renderRoute('/clinics');
+    expect(
+      await screen.findByText(/Your location is only approximate \(about 2.4 km\)/),
+    ).toBeInTheDocument();
+  });
+
+  it('explains how to turn location on when it is blocked, without asking again', async () => {
+    bothClinics();
+    const watchPosition = vi.fn();
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      geolocation: { watchPosition, clearWatch: vi.fn() },
+      permissions: { query: () => Promise.resolve({ state: 'denied' }) },
+    });
+    renderRoute('/clinics');
+
+    expect(await screen.findByText(/Location is blocked for VetNexa/)).toBeInTheDocument();
+    expect(watchPosition).not.toHaveBeenCalled();
+    expect(screen.queryByRole('region', { name: /Nearest to you/ })).not.toBeInTheDocument();
   });
 });

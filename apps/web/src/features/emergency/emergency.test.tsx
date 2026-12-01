@@ -3,6 +3,22 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mockApi, renderRoute, signedOut } from '../../test/render';
 
+// Leaflet draws on a real screen, which the test browser does not have. The live map's input
+// (the user's position and the clinics) is checked here; the drawing is checked in a browser.
+vi.mock('../../components/maps/LiveMap', () => ({
+  LiveMap: ({
+    position,
+    clinics,
+  }: {
+    position: { lat: number; lng: number };
+    clinics: { name: string }[];
+  }) => (
+    <div data-testid="live-map">
+      {position.lat},{position.lng}: {clinics.map((c) => c.name).join(', ')}
+    </div>
+  ),
+}));
+
 const facets = { cities: ['Colombo', 'Kandy'], services: ['Emergency care'] };
 const clinic = (id: string, name: string, lat: number, lng: number) => ({
   id,
@@ -22,7 +38,7 @@ const clinic = (id: string, name: string, lat: number, lng: number) => ({
   reviewCount: 2,
   imageUrl: null,
 });
-// Far clinic first in the API's order; "Near me" must put the close one first.
+// Far clinic first in the API's order; the user's location must put the close one first.
 const far = clinic('1', 'Kandy Night Vet', 7.29, 80.63);
 const near = clinic('2', 'Colombo 24h Animal Hospital', 6.91, 79.86);
 
@@ -89,7 +105,7 @@ describe('emergency page without an account', () => {
       'section',
     )!;
     await within(section).findAllByText('Kandy Night Vet');
-    await userEvent.click(within(section).getByRole('button', { name: /Find the nearest/ }));
+    // No button to press: the nearest clinic is found as the page opens.
 
     const call = await within(section).findByRole('link', { name: /Call Colombo 24h/ });
     expect(call).toHaveAttribute('href', `tel:${near.phone}`);
@@ -97,10 +113,10 @@ describe('emergency page without an account', () => {
     const names = [...list.querySelectorAll('strong')].map((item) => item.textContent);
     expect(names).toEqual(['Colombo 24h Animal Hospital', 'Kandy Night Vet']);
     expect(within(section).getByText(/Live location on/)).toBeInTheDocument();
+    expect(within(section).getByTestId('live-map')).toHaveTextContent(
+      '6.9,79.85: Colombo 24h Animal Hospital, Kandy Night Vet',
+    );
     expect(within(section).getByRole('button', { name: /Stop live location/ })).toBeInTheDocument();
-    expect(
-      within(section).getByTitle('Google Maps: vet clinics near you').getAttribute('src'),
-    ).toContain('ll=6.9,79.85');
   });
 
   it('checks a wound without an account and says nothing was saved', async () => {
