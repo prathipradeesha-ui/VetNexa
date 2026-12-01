@@ -91,13 +91,19 @@ reports as pins, info windows and your location), create a browser API key:
 3. Put it in `apps/web/.env.local` as `VITE_GOOGLE_MAPS_API_KEY=…` for development, or in the
    root `.env` as `GOOGLE_MAPS_API_KEY=…` for Docker, and rebuild the web app.
 
-The user's own location is only requested when they press "Near me" or "Use my current
-location", and it is never sent to the server except as part of a rescue report. With "Near me",
-the browser also shows a keyless Google map searching for every vet clinic around that position,
-so people far from the listed clinics still see the real nearest ones. On the clinic and
-emergency pages the location is live (`watchPosition`): the list re-sorts as the user moves
-(ignoring GPS wobble under 25 m), the map re-centres after about 500 m, and watching stops when
-the user turns it off or leaves the page.
+The clinic and emergency pages ask for the user's location as they open and keep it live
+(`watchPosition`): the nearest clinic and the list re-sort as the user moves (GPS wobble under
+25 m and rough readings soon after a good GPS fix are ignored), and watching stops when the user
+turns it off or leaves the page. The location is never sent to the VetNexa server, except as part
+of a rescue report.
+
+Without an API key, the map is Google's free keyless embed searching for vet clinics around the
+user, with the user drawn as a blue dot in the right place (the embed cannot add pins of its
+own); tapping it opens Google Maps. With a key, it is a full interactive Google map with the
+user, the search radius and VetNexa's clinics. When the device cannot give a location (location
+blocked, or a computer that cannot find itself), the user's town is estimated from their internet
+connection (ipwho.is, then ipapi.co), and people can also type a place (OpenStreetMap's free
+Nominatim search). These services see only the visitor's internet address or the words typed.
 
 ## Installing the app on a phone
 

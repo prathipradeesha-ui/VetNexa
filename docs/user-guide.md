@@ -35,19 +35,18 @@ Everything on this page works without signing in.
 
 <img src="images/guide/emergency-phone.jpg" alt="Emergency page on a phone" width="320">
 
-| Section                            | What it does                                                                                                                      |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| **Emergency clinics**              | Emergency and 24-hour clinics. Press **Find the nearest** to sort them by distance; then **Call** or **Directions** with one tap. |
-| **Check a wound with your camera** | A quick photo and symptom check (see [section 4](#4-the-wound-check)). The result is shown once and is **not saved**.             |
-| **Report an animal in need**       | For injured or abandoned dogs and cats that are not yours. Registered rescuers nearby see the report and may call you.            |
-| **First-aid guides**               | Short guides for wounds, poisoning, heatstroke, seizures, snake bites, breathing problems, bloat and more.                        |
-| **First steps**                    | What to do in the first minutes: stay safe, press on bleeding, keep the animal calm, call ahead.                                  |
+| Section                            | What it does                                                                                                           |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| **Emergency clinics**              | Emergency and 24-hour clinics, nearest first as soon as the page opens; then **Call** or **Directions** with one tap.  |
+| **Check a wound with your camera** | A quick photo and symptom check (see [section 4](#4-the-wound-check)). The result is shown once and is **not saved**.  |
+| **Report an animal in need**       | For injured or abandoned dogs and cats that are not yours. Registered rescuers nearby see the report and may call you. |
+| **First-aid guides**               | Short guides for wounds, poisoning, heatstroke, seizures, snake bites, breathing problems, bloat and more.             |
+| **First steps**                    | What to do in the first minutes: stay safe, press on bleeding, keep the animal calm, call ahead.                       |
 
-Your location is only asked for after you press **Find the nearest**. It then stays **live**:
-while you travel, the list, the **Call** button and the map keep showing the clinic nearest to
-where you are now. Press **Stop live location** to turn it off. Your location is never sent to
-VetNexa: your phone sorts the list, and a Google map shows every vet clinic around you, wherever
-you are in Sri Lanka.
+The page asks for your location as soon as it opens (allow it once), then keeps it **live**:
+while you travel, the list, the **Call** button and the Google map keep showing what is nearest
+to where you are now. Press **Stop live location** to turn it off. See
+[section 6](#6-finding-a-clinic) for how your location is found and what to do if it is not.
 
 ### Without internet
 
@@ -191,13 +190,32 @@ are saved privately and can be deleted with **Clear conversation**.
 
 **Find a clinic** lists real veterinary clinics across Sri Lanka. Their names, addresses, phone
 numbers and hours come from each clinic's own website or its Google Maps listing; phone ahead
-to check before you go.
-Search by name or town, filter by city,
-service, emergency care or **Open now**, and switch between **List** and **Map**.
-**Near me** sorts by distance from where you are and adds a Google map of **all vet clinics
-near you**, including ones not listed in VetNexa. Tap a pin for its phone number and directions,
-or **Open in Google Maps**. Your location stays live while the page is open, so the nearest
-clinics update as you move; press **Live location on** to turn it off.
+to check before you go. Search by name or town, filter by city, service, emergency care or
+**Open now**, and switch between **List** and **Map**.
+
+As soon as the page opens, with nothing to type, it finds where you are and shows:
+
+- **Nearest to you**: the closest clinic with its distance, whether it is open, and **Call** and
+  **Directions** buttons. If it is closed, the nearest clinic that is **open now** is shown too.
+  Where VetNexa lists no clinic within 25 km yet, it points you to the map instead.
+- **Within 2 / 5 / 10 / 25 km / Any distance**: only the clinics inside that distance are listed.
+- **You and the vet clinics around you**: a Google map with you as a blue dot and the real vet
+  clinics Google knows around you as red pins. Tap the map to open it in Google Maps.
+
+Your location stays **live** while the page is open, so everything updates as you move; press
+**Live location on** to stop. Your location is never sent to VetNexa.
+
+| Device                      | How VetNexa finds you                      | Usually accurate to             |
+| --------------------------- | ------------------------------------------ | ------------------------------- |
+| Phone                       | GPS (turn on Location, Precise location)   | 5–20 m                          |
+| Laptop or desktop           | Nearby Wi-Fi, through the operating system | 20–300 m                        |
+| Location blocked or unknown | Your town, from your internet connection   | a few km (marked "approximate") |
+
+If the location is missing or wrong, the page says why: blocked for the site, still waiting,
+opened over `http://` instead of `https://`, or opened inside another app such as Facebook. You
+can also press **Choose your location** and type a town or street. Town estimates use the free
+services ipwho.is (or ipapi.co) and place search uses OpenStreetMap; they only see your internet
+address or the words you type, never your GPS position.
 
 ![Clinic directory](images/guide/clinics.jpg)
 

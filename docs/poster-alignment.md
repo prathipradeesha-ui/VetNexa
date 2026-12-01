@@ -38,14 +38,14 @@ built yet.
 
 ## Application (poster sections 6 and 9)
 
-| Poster idea                                | Status | In VetNexa now                                                                                                  | Work to do | Stage |
-| ------------------------------------------ | ------ | --------------------------------------------------------------------------------------------------------------- | ---------- | ----- |
-| Assess wound: photo + symptom questions    | Done   | Three steps: pet and red flags, symptom questions, photo                                                        | –          | 19    |
-| Triage result with confidence, explanation | Done   | Four outcomes with reliability and per-input explanation                                                        | –          | 20    |
-| Nearby clinics on a map or list            | Done   | Google map (interactive with an API key, keyless embed otherwise), near-me sorting, call and directions buttons | –          | 22    |
-| Rescue map, location shared safely         | Done   | Rescue map; exact spot only for reporter, assigned rescuer and admins, about 1 km area for others               | –          | 22    |
-| Web and mobile application                 | Done   | Installable app (PWA) with home-screen shortcuts; camera opens directly on phones; first aid offline            | –          | 24    |
-| Pet owners, rescuers, veterinary services  | Done   | Owner, rescuer, vet and admin roles                                                                             | –          | –     |
+| Poster idea                                | Status | In VetNexa now                                                                                                                         | Work to do | Stage |
+| ------------------------------------------ | ------ | -------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ----- |
+| Assess wound: photo + symptom questions    | Done   | Three steps: pet and red flags, symptom questions, photo                                                                               | –          | 19    |
+| Triage result with confidence, explanation | Done   | Four outcomes with reliability and per-input explanation                                                                               | –          | 20    |
+| Nearby clinics on a map or list            | Done   | Live location on opening, nearest clinic card, radius filter, Google map of the user and vets around them, call and directions buttons | –          | 22    |
+| Rescue map, location shared safely         | Done   | Rescue map; exact spot only for reporter, assigned rescuer and admins, about 1 km area for others                                      | –          | 22    |
+| Web and mobile application                 | Done   | Installable app (PWA) with home-screen shortcuts; camera opens directly on phones; first aid offline                                   | –          | 24    |
+| Pet owners, rescuers, veterinary services  | Done   | Owner, rescuer, vet and admin roles                                                                                                    | –          | –     |
 
 ## Technology stack (poster section 8)
 
@@ -68,6 +68,7 @@ built yet.
 | Emergency mode without an account      | In an emergency nobody should have to register first: nearest clinics, camera wound check (not stored) and rescue reports work signed out                                              |
 | Floating pet-care assistant            | Quick questions from any page; emergencies in the chat are redirected to clinics                                                                                                       |
 | Call and directions buttons on clinics | One tap to phone a clinic or open Google Maps directions                                                                                                                               |
+| Live location and nearest clinic       | The clinic and emergency pages find the user on opening and keep the nearest (and nearest open) clinic up to date while they move, on phones and computers                             |
 | Emergency help offline                 | Saved clinic list with call buttons, a danger-sign check, first-aid guides and rescue reports sent later all work without internet                                                     |
 | Advisory skin-condition check          | A second model trained on 767 real, curated photos suggests healthy skin, ringworm, mange, fungal infection or dermatitis; never changes the triage (macro-F1 0.62 on 110 test photos) |
 | Dogs and cats only                     | The whole platform is scoped to the species the AI and knowledge base cover                                                                                                            |
