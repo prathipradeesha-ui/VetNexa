@@ -76,8 +76,11 @@ describe('emergency page without an account', () => {
       ...navigator,
       onLine: true,
       geolocation: {
-        getCurrentPosition: (ok: PositionCallback) =>
-          ok({ coords: { latitude: 6.9, longitude: 79.85 } } as GeolocationPosition),
+        watchPosition: (ok: PositionCallback) => {
+          ok({ coords: { latitude: 6.9, longitude: 79.85, accuracy: 12 } } as GeolocationPosition);
+          return 1;
+        },
+        clearWatch: vi.fn(),
       },
     });
     renderRoute('/emergency');
@@ -93,6 +96,8 @@ describe('emergency page without an account', () => {
     const list = section.querySelector('.emergency-clinic-list')!;
     const names = [...list.querySelectorAll('strong')].map((item) => item.textContent);
     expect(names).toEqual(['Colombo 24h Animal Hospital', 'Kandy Night Vet']);
+    expect(within(section).getByText(/Live location on/)).toBeInTheDocument();
+    expect(within(section).getByRole('button', { name: /Stop live location/ })).toBeInTheDocument();
     expect(
       within(section).getByTitle('Google Maps: vet clinics near you').getAttribute('src'),
     ).toContain('ll=6.9,79.85');

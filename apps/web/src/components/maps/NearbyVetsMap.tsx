@@ -1,5 +1,5 @@
 import { ExternalLink } from 'lucide-react';
-import { nearbyVetsEmbedUrl, nearbyVetsUrl, type LatLng } from '../../lib/maps';
+import { nearbyVetsEmbedUrl, nearbyVetsUrl, snapToGrid, type LatLng } from '../../lib/maps';
 
 /**
  * Every vet clinic Google Maps knows around the user, wherever they are. VetNexa only lists
@@ -27,7 +27,7 @@ export function NearbyVetsMap({
       <figure className="map-embed">
         <iframe
           title="Google Maps: vet clinics near you"
-          src={nearbyVetsEmbedUrl(position)}
+          src={nearbyVetsEmbedUrl(snapToGrid(position))}
           style={{ height }}
           loading="lazy"
           referrerPolicy="no-referrer-when-downgrade"

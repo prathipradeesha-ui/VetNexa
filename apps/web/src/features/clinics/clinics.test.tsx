@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { demoOwner, mockApi, renderRoute, signedOut } from '../../test/render';
@@ -211,8 +211,11 @@ describe('clinic map and near me', () => {
     vi.stubGlobal('navigator', {
       ...navigator,
       geolocation: {
-        getCurrentPosition: (ok: PositionCallback) =>
-          ok({ coords: { latitude: 6.9, longitude: 79.85 } } as GeolocationPosition),
+        watchPosition: (ok: PositionCallback) => {
+          ok({ coords: { latitude: 6.9, longitude: 79.85, accuracy: 12 } } as GeolocationPosition);
+          return 1;
+        },
+        clearWatch: vi.fn(),
       },
     });
     renderRoute('/clinics');
@@ -225,6 +228,7 @@ describe('clinic map and near me', () => {
       names.indexOf('Hillside Pet Care Centre'),
     );
     expect(screen.getAllByText(/km away/)[0]).toHaveTextContent('3.5 km away');
+    expect(screen.getByText(/accurate to about 12 m/)).toBeInTheDocument();
 
     // Every real vet clinic around the user, not only the ones listed in VetNexa.
     expect(screen.getByRole('heading', { name: 'All vet clinics near you' })).toBeInTheDocument();
@@ -247,5 +251,51 @@ describe('clinic map and near me', () => {
       'href',
       expect.stringContaining('google.com/maps/dir/'),
     );
+  });
+
+  it('keeps the nearest clinic up to date while the user moves, until they turn it off', async () => {
+    mockApi({
+      'GET /api/auth/me': signedOut,
+      'GET /api/clinics': { status: 200, body: { clinics: [kandy, colombo], total: 2, facets } },
+    });
+    let move: PositionCallback = () => {};
+    const clearWatch = vi.fn();
+    const at = (latitude: number, longitude: number) =>
+      ({ coords: { latitude, longitude, accuracy: 15 } }) as GeolocationPosition;
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      geolocation: {
+        watchPosition: (ok: PositionCallback) => {
+          move = ok;
+          ok(at(6.9, 79.85)); // in Colombo
+          return 7;
+        },
+        clearWatch,
+      },
+    });
+    renderRoute('/clinics');
+    await screen.findByRole('heading', { name: 'Hillside Pet Care Centre' });
+    await userEvent.click(screen.getByRole('button', { name: 'Near me' }));
+
+    const firstClinic = () =>
+      screen
+        .getAllByRole('heading', { level: 2 })
+        .find((h) => /Hospital|Centre/.test(h.textContent!))?.textContent;
+    expect(await screen.findByText(/Live location on\./)).toBeInTheDocument();
+    expect(firstClinic()).toBe('Harbourview Animal Hospital');
+
+    // A few metres of GPS wobble changes nothing; driving to Kandy changes the nearest clinic.
+    act(() => move(at(6.90005, 79.85005)));
+    expect(firstClinic()).toBe('Harbourview Animal Hospital');
+    act(() => move(at(7.28, 80.62)));
+    expect(firstClinic()).toBe('Hillside Pet Care Centre');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Live location on' }));
+    expect(clearWatch).toHaveBeenCalledWith(7);
+    expect(screen.getByRole('button', { name: 'Near me' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    expect(screen.queryByText(/Live location on\./)).not.toBeInTheDocument();
   });
 });

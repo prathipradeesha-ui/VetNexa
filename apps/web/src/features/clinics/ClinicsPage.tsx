@@ -14,9 +14,10 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Alert } from '../../components/ui/Alert';
 import { MapView, type MapPlace } from '../../components/maps/MapView';
+import { LiveLocationNote } from '../../components/maps/LiveLocationNote';
 import { NearbyVetsMap } from '../../components/maps/NearbyVetsMap';
 import { StarRating } from '../../components/ui/Stars';
-import { directionsUrl, distanceKm, formatDistance, useGeolocation } from '../../lib/maps';
+import { directionsUrl, distanceKm, formatDistance, useLiveLocation } from '../../lib/maps';
 import { useClinicSearch, type ClinicFilters, type ClinicSummary } from './useClinics';
 import './clinics.css';
 
@@ -51,8 +52,8 @@ export function ClinicsPage() {
   const search = useClinicSearch(filters);
   const [view, setView] = useState<'list' | 'map'>('list');
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const geo = useGeolocation();
-  const me = geo.state.status === 'ready' ? geo.state.position : null;
+  const live = useLiveLocation();
+  const me = live.state.status === 'live' ? live.state.position : null;
 
   /** With the user's location: nearest first, with the distance on every card. */
   const clinics = useMemo(() => {
@@ -181,12 +182,20 @@ export function ClinicsPage() {
             <button
               type="button"
               className="toggle-chip"
-              aria-pressed={geo.state.status === 'ready'}
-              onClick={geo.locate}
-              disabled={geo.state.status === 'locating'}
+              aria-pressed={me !== null}
+              onClick={me ? live.stop : live.start}
+              disabled={live.state.status === 'locating'}
             >
-              <Crosshair size={16} aria-hidden="true" />
-              {geo.state.status === 'locating' ? 'Finding you…' : 'Near me'}
+              {me ? (
+                <span className="live-dot" aria-hidden="true" />
+              ) : (
+                <Crosshair size={16} aria-hidden="true" />
+              )}
+              {live.state.status === 'locating'
+                ? 'Finding you…'
+                : me
+                  ? 'Live location on'
+                  : 'Near me'}
             </button>
             <select
               className="select clinic-filters__sort"
@@ -199,7 +208,8 @@ export function ClinicsPage() {
             </select>
           </div>
 
-          {geo.state.status === 'error' && <Alert tone="info">{geo.state.message}</Alert>}
+          {live.state.status === 'error' && <Alert tone="info">{live.state.message}</Alert>}
+          {live.state.status === 'live' && <LiveLocationNote accuracyM={live.state.accuracyM} />}
           {me && <NearbyVetsMap position={me} />}
 
           <div className="clinic-view-toggle" role="group" aria-label="Show results as">

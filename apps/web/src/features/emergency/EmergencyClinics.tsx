@@ -2,10 +2,11 @@ import { Crosshair, Navigation, Phone, Siren } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { MapView, type MapPlace } from '../../components/maps/MapView';
+import { LiveLocationNote } from '../../components/maps/LiveLocationNote';
 import { NearbyVetsMap } from '../../components/maps/NearbyVetsMap';
 import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
-import { directionsUrl, distanceKm, formatDistance, useGeolocation } from '../../lib/maps';
+import { directionsUrl, distanceKm, formatDistance, useLiveLocation } from '../../lib/maps';
 import { useOnlineStatus } from '../../pwa/useOnlineStatus';
 import { useClinicSearch } from '../clinics/useClinics';
 import { EMERGENCY_FILTERS, loadSavedClinics, saveClinics, type SavedClinic } from './savedClinics';
@@ -22,8 +23,8 @@ const savedDate = (iso: string) =>
 export function EmergencyClinics() {
   const search = useClinicSearch(EMERGENCY_FILTERS);
   const online = useOnlineStatus();
-  const geo = useGeolocation();
-  const me = geo.state.status === 'ready' ? geo.state.position : null;
+  const tracker = useLiveLocation();
+  const me = tracker.state.status === 'live' ? tracker.state.position : null;
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -81,13 +82,13 @@ export function EmergencyClinics() {
       </h2>
       <div className="emergency-clinics__actions">
         <Button
-          onClick={geo.locate}
-          loading={geo.state.status === 'locating'}
+          onClick={me ? tracker.stop : tracker.start}
+          loading={tracker.state.status === 'locating'}
           loadingText="Finding you…"
           variant={me ? 'secondary' : 'primary'}
         >
           <Crosshair size={18} aria-hidden="true" />{' '}
-          {me ? 'Update my location' : 'Find the nearest'}
+          {me ? 'Stop live location' : 'Find the nearest'}
         </Button>
         {me && nearest && (
           <a href={`tel:${nearest.phone}`} className="btn btn--primary emergency-call">
@@ -96,7 +97,8 @@ export function EmergencyClinics() {
           </a>
         )}
       </div>
-      {geo.state.status === 'error' && <Alert tone="info">{geo.state.message}</Alert>}
+      {tracker.state.status === 'error' && <Alert tone="info">{tracker.state.message}</Alert>}
+      {tracker.state.status === 'live' && <LiveLocationNote accuracyM={tracker.state.accuracyM} />}
       <p className="field__hint">
         Your location is never sent to VetNexa. It sorts the list on your device, and Google Maps
         uses it to show every vet clinic around you.
