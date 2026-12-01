@@ -94,7 +94,10 @@ reports as pins, info windows and your location), create a browser API key:
 The user's own location is only requested when they press "Near me" or "Use my current
 location", and it is never sent to the server except as part of a rescue report. With "Near me",
 the browser also shows a keyless Google map searching for every vet clinic around that position,
-so people far from the listed clinics still see the real nearest ones.
+so people far from the listed clinics still see the real nearest ones. On the clinic and
+emergency pages the location is live (`watchPosition`): the list re-sorts as the user moves
+(ignoring GPS wobble under 25 m), the map re-centres after about 500 m, and watching stops when
+the user turns it off or leaves the page.
 
 ## Installing the app on a phone
 
