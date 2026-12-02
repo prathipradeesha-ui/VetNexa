@@ -147,7 +147,10 @@ docker compose up -d
 ```
 
 The `https://….trycloudflare.com` address printed by the second command is the link to share;
-press Ctrl+C to stop sharing. Before sharing, give the demo accounts a private password: the
+press Ctrl+C to stop sharing. [`scripts/share-link.ps1`](scripts/share-link.ps1) does all of this
+in one step: it starts Docker and VetNexa if needed, opens the link, copies it and opens it in the
+browser (`powershell -ExecutionPolicy Bypass -File scripts\share-link.ps1`, or a desktop
+shortcut to it). Closing its window stops sharing. Before sharing, give the demo accounts a private password: the
 seed password above is public on GitHub. Nginx reads the visitor's real address from
 Cloudflare, so each visitor gets their own rate limits.
 
