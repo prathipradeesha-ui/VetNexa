@@ -84,6 +84,57 @@ const result = {
   createdAt: '2026-11-21T09:30:00.000Z',
 };
 
+/** Two clinics the live position is measured against; the position comes from the device. */
+const urgentClinic = (
+  id: string,
+  name: string,
+  lat: number,
+  lng: number,
+  phone: string,
+  isOpenNow = true,
+) => ({
+  id,
+  slug: id,
+  name,
+  addressLine: '1 Main Street',
+  city: 'Town',
+  district: 'District',
+  latitude: lat,
+  longitude: lng,
+  phone,
+  services: ['Emergency care'],
+  hasEmergency: true,
+  isOpen24Hours: false,
+  isOpenNow,
+  averageRating: 0,
+  reviewCount: 0,
+  imageUrl: null,
+});
+const clinicsNearby = {
+  status: 200,
+  body: {
+    clinics: [
+      urgentClinic('far', 'Far Away Vets', 7.29, 80.63, '0811111111'),
+      urgentClinic('close', 'Close By Animal Hospital', 6.91, 79.86, '0112222222'),
+    ],
+    total: 2,
+    facets: { cities: [], services: [] },
+  },
+};
+/** A phone whose GPS reports this position as soon as location is allowed. */
+const phoneAt = (latitude: number, longitude: number) =>
+  vi.stubGlobal('navigator', {
+    ...navigator,
+    onLine: true,
+    geolocation: {
+      watchPosition: (ok: PositionCallback) => {
+        ok({ coords: { latitude, longitude, accuracy: 10 } } as GeolocationPosition);
+        return 1;
+      },
+      clearWatch: vi.fn(),
+    },
+  });
+
 const photo = () => new File(['fake-jpeg'], 'wound.jpg', { type: 'image/jpeg' });
 
 beforeEach(() => {
@@ -318,6 +369,40 @@ describe('wound check result', () => {
     expect(await screen.findByText(/based on the photo only/)).toBeInTheDocument();
   });
 
+  it('shows the nearest clinic from the live location on an urgent result, with directions', async () => {
+    mockApi({
+      'GET /api/auth/me': signedInOwner,
+      'GET /api/assessments/a-1': {
+        status: 200,
+        body: { assessment: { ...result, triage: 'URGENT', severity: 'SEVERE' } },
+      },
+      'GET /api/clinics': clinicsNearby,
+    });
+    phoneAt(6.9, 79.85); // wherever the phone is: here, about 1.6 km from "Close By"
+    renderRoute('/dashboard/assessments/a-1');
+
+    const finder = (await screen.findByRole('heading', { name: /Get to a vet now/ })).closest(
+      'section',
+    )!;
+    const nearest = await within(finder).findByRole('region', { name: /Nearest to you/ });
+    expect(within(nearest).getByRole('link', { name: 'Close By Animal Hospital' })).toBeVisible();
+    expect(within(nearest).getByText('1.6 km away')).toBeInTheDocument();
+    expect(within(nearest).getByRole('link', { name: /Call/ })).toHaveAttribute(
+      'href',
+      'tel:0112222222',
+    );
+    expect(within(nearest).getByRole('link', { name: /Directions/ })).toHaveAttribute(
+      'href',
+      'https://www.google.com/maps/dir/?api=1&destination=6.91%2C79.86',
+    );
+    expect(within(finder).getByText(/Live location on/)).toBeInTheDocument();
+    expect(
+      within(finder)
+        .getByTitle(/vet clinics around you/)
+        .getAttribute('src'),
+    ).toContain('ll=6.9,79.85');
+  });
+
   it('shows severity, confidence, guidance, referral and disclaimer', async () => {
     mockApi({
       'GET /api/auth/me': signedInOwner,
@@ -342,6 +427,7 @@ describe('wound check result', () => {
     );
     expect(screen.getByText('Contact a veterinarian within 24 hours.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Find a clinic/ })).toHaveAttribute('href', '/clinics');
+    expect(screen.queryByRole('heading', { name: /Get to a vet now/ })).not.toBeInTheDocument();
     expect(screen.getByText(/Demonstration model/)).toBeInTheDocument();
     expect(screen.getByText(/It is not a diagnosis/)).toBeInTheDocument();
   });

@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
 import { PageLoader } from '../../components/ui/PageLoader';
+import { UrgentClinicFinder } from '../clinics/UrgentClinicFinder';
 import { DemoModelNotice, EmergencyNotice, formatDateTime, percent } from './AssessmentBits';
 import { FollowUpCard } from './FollowUpCard';
 import { SkinCheckPanel } from './SkinCheckPanel';
@@ -128,6 +129,8 @@ export function AssessmentResultPage() {
           )}
         </section>
       </div>
+
+      {result.triage === 'URGENT' && <UrgentClinicFinder />}
 
       <TriageExplanation details={result.triageDetails} />
 

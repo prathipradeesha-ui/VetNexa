@@ -6,6 +6,7 @@ import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
 import { DemoModelNotice, percent } from '../assessments/AssessmentBits';
 import { SkinCheckPanel } from '../assessments/SkinCheckPanel';
+import { UrgentClinicFinder } from '../clinics/UrgentClinicFinder';
 import { SymptomEvidencePanel } from '../assessments/SymptomEvidencePanel';
 import { OUTCOME_MEANING, TriageBadge, TriageExplanation } from '../assessments/TriageExplanation';
 import {
@@ -60,6 +61,7 @@ function GuestResult({ result, onAgain }: { result: GuestAssessmentResult; onAga
         )}
         <p className="chat-disclaimer">{result.disclaimer}</p>
       </div>
+      {result.triage === 'URGENT' && <UrgentClinicFinder headingLevel="h3" />}
       <TriageExplanation details={result.triageDetails} />
       <SymptomEvidencePanel answers={result.answers} symptoms={result.symptoms} />
       <SkinCheckPanel skinCheck={result.skinCheck} />

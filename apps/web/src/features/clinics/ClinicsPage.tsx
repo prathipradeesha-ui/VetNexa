@@ -23,18 +23,11 @@ import {
   directionsUrl,
   distanceKm,
   formatDistance,
-  nearbyVetsUrl,
   useLiveLocation,
-  type LatLng,
 } from '../../lib/maps';
+import { isOpen, NEAR_ENOUGH_KM, NearestClinic, NoListedClinicNearby } from './NearestClinic';
 import { useClinicSearch, type ClinicFilters, type ClinicSummary } from './useClinics';
 import './clinics.css';
-
-/**
- * Further than this, a VetNexa clinic is not "near you": the Google map of the clinics around the
- * user is the better answer, so that is offered instead of a clinic hours away.
- */
-const NEAR_ENOUGH_KM = 25;
 
 /** Distances people can choose to search within; null means any distance. */
 const RADIUS_OPTIONS = [2, 5, 10, 25, null] as const;
@@ -400,121 +393,6 @@ export function ClinicsPage() {
         </div>
       </section>
     </>
-  );
-}
-
-/** The single closest clinic, with one-tap call and directions. */
-const isOpen = (clinic: ClinicSummary) => clinic.isOpen24Hours || clinic.isOpenNow;
-
-const directionsTo = (clinic: ClinicSummary) =>
-  directionsUrl(
-    clinic.latitude !== null && clinic.longitude !== null
-      ? { lat: clinic.latitude, lng: clinic.longitude }
-      : `${clinic.name}, ${clinic.addressLine}, ${clinic.city}, Sri Lanka`,
-  );
-
-/**
- * VetNexa lists no clinic close to the user yet (for example in Galle), so point them to the
- * clinics around them on Google Maps instead of one that is hours away.
- */
-function NoListedClinicNearby({ position, nearestKm }: { position: LatLng; nearestKm: number }) {
-  return (
-    <section className="card nearest-clinic" aria-labelledby="no-nearby-title">
-      <p className="eyebrow">Clinics near you</p>
-      <h2 id="no-nearby-title" className="nearest-clinic__name">
-        See the vet clinics around you on the map below
-      </h2>
-      <p className="nearest-clinic__meta">
-        <span>
-          VetNexa does not list a clinic in your area yet (the closest listed one is{' '}
-          {formatDistance(nearestKm).replace(' away', '')} away). The red pins on the Google map
-          below are real vet clinics near you: tap one for its phone number and directions.
-        </span>
-      </p>
-      <div className="nearest-clinic__actions">
-        <a
-          href={nearbyVetsUrl(position)}
-          target="_blank"
-          rel="noreferrer"
-          className="btn btn--primary btn--sm"
-        >
-          <Navigation size={16} aria-hidden="true" /> Open nearby clinics in Google Maps
-        </a>
-      </div>
-    </section>
-  );
-}
-
-/**
- * The single closest clinic, with one-tap call and directions. When it is closed, the nearest
- * clinic that is open right now is offered too.
- */
-function NearestClinic({
-  clinic,
-  distance,
-  openInstead,
-}: {
-  clinic: ClinicSummary;
-  distance: number;
-  openInstead?: { clinic: ClinicSummary; distance: number };
-}) {
-  const open = clinic.isOpen24Hours
-    ? 'Open 24 hours'
-    : clinic.isOpenNow
-      ? 'Open now'
-      : 'Closed now';
-  return (
-    <section
-      className="card nearest-clinic"
-      aria-labelledby="nearest-clinic-label nearest-clinic-title"
-    >
-      <p id="nearest-clinic-label" className="eyebrow">
-        Nearest to you
-      </p>
-      <h2 id="nearest-clinic-title" className="nearest-clinic__name">
-        <Link to={`/clinics/${clinic.slug}`}>{clinic.name}</Link>
-      </h2>
-      <p className="nearest-clinic__meta">
-        <span>{formatDistance(distance)}</span>
-        <span className={isOpen(clinic) ? 'badge' : 'badge badge--warning'}>{open}</span>
-        <span>
-          {clinic.addressLine}, {clinic.city}
-        </span>
-      </p>
-      <div className="nearest-clinic__actions">
-        <a href={`tel:${clinic.phone}`} className="btn btn--primary btn--sm">
-          <Phone size={16} aria-hidden="true" /> Call {clinic.phone}
-        </a>
-        <a
-          href={directionsTo(clinic)}
-          target="_blank"
-          rel="noreferrer"
-          className="btn btn--secondary btn--sm"
-        >
-          <Navigation size={16} aria-hidden="true" /> Directions
-        </a>
-      </div>
-      {openInstead && (
-        <p className="nearest-clinic__open">
-          <span>
-            <strong>Open now:</strong>{' '}
-            <Link to={`/clinics/${openInstead.clinic.slug}`}>{openInstead.clinic.name}</Link>,{' '}
-            {formatDistance(openInstead.distance)}
-          </span>
-          <a href={`tel:${openInstead.clinic.phone}`} className="btn btn--primary btn--sm">
-            <Phone size={16} aria-hidden="true" /> Call
-          </a>
-          <a
-            href={directionsTo(openInstead.clinic)}
-            target="_blank"
-            rel="noreferrer"
-            className="btn btn--secondary btn--sm"
-          >
-            <Navigation size={16} aria-hidden="true" /> Directions
-          </a>
-        </p>
-      )}
-    </section>
   );
 }
 

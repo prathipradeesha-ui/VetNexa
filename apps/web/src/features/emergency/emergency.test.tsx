@@ -153,6 +153,60 @@ describe('emergency page without an account', () => {
     expect(form.get('photo')).toBeInstanceOf(File);
   });
 
+  it('shows the nearest clinic with directions right on an urgent result, without an account', async () => {
+    mockApi({
+      ...baseApi,
+      'GET /api/clinics': {
+        status: 200,
+        body: { clinics: [far, near], total: 2, facets },
+      },
+      'POST /api/emergency/assess': {
+        status: 200,
+        body: {
+          assessment: { ...assessment, triage: 'URGENT', severity: 'SEVERE' },
+          stored: false,
+        },
+      },
+    });
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      onLine: true,
+      geolocation: {
+        watchPosition: (ok: PositionCallback) => {
+          ok({ coords: { latitude: 6.9, longitude: 79.85, accuracy: 10 } } as GeolocationPosition);
+          return 1;
+        },
+        clearWatch: vi.fn(),
+      },
+    });
+    renderRoute('/emergency');
+
+    const section = (
+      await screen.findByRole('heading', { name: /Check a wound with your camera/ })
+    ).closest('section')!;
+    await userEvent.click(within(section).getByRole('radio', { name: 'Dog' }));
+    await userEvent.upload(
+      within(section).getByLabelText('Photo of the wound or skin'),
+      new File(['jpeg'], 'wound.jpg', { type: 'image/jpeg' }),
+    );
+    await userEvent.click(within(section).getByRole('checkbox', { name: /I understand/ }));
+    await userEvent.click(within(section).getByRole('button', { name: 'Check wound now' }));
+
+    const finder = (
+      await within(section).findByRole('heading', { name: /Get to a vet now/ })
+    ).closest('section')!;
+    const nearest = await within(finder).findByRole('region', { name: /Nearest to you/ });
+    expect(within(nearest).getByRole('link', { name: near.name })).toBeVisible();
+    expect(within(nearest).getByRole('link', { name: /Call/ })).toHaveAttribute(
+      'href',
+      `tel:${near.phone}`,
+    );
+    expect(within(nearest).getByRole('link', { name: /Directions/ })).toHaveAttribute(
+      'href',
+      expect.stringContaining('google.com/maps/dir/'),
+    );
+  });
+
   it('reports an animal without an account and shows a reference number', async () => {
     const fetchMock = mockApi({
       ...baseApi,
