@@ -53,6 +53,10 @@ model User {
   assignedRescueReports RescueReport[]        @relation("RescueAssignee")
   reviews               Review[]
   chatMessages          ChatMessage[]
+  rescuerProfile        RescuerProfile?
+  rescueReviewsReceived RescueReview[]        @relation("RescueReviewTarget")
+  rescueReviewsWritten  RescueReview[]        @relation("RescueReviewAuthor")
+  rescueReviewReports   RescueReviewReport[]
 
   @@index([role])
 }
@@ -509,4 +513,57 @@ model ContactMessage {
   updatedAt DateTime      @updatedAt
 
   @@index([status, createdAt])
+}
+
+// ─────────────────────────────── Rescue profiles and reviews ───────────────────────────────
+
+/// Public details for a user with the RESCUER role, shown on their rescue page in the Adopt tab.
+/// Optional: rescuers without a profile are shown by their name, exactly as before.
+model RescuerProfile {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  orgName   String   @db.VarChar(100)
+  about     String?  @db.Text
+  phone     String?  @db.VarChar(20)
+  website   String?  @db.VarChar(191)
+  city      String?  @db.VarChar(80)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// A star rating and comment about a rescue. Kept apart from clinic reviews.
+model RescueReview {
+  id        String           @id @default(cuid())
+  rescuerId String
+  authorId  String
+  rating    Int // 1 to 5, validated in the API
+  title     String?          @db.VarChar(120)
+  comment   String           @db.Text
+  status    ModerationStatus @default(APPROVED)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  rescuer User                 @relation("RescueReviewTarget", fields: [rescuerId], references: [id], onDelete: Cascade)
+  author  User                 @relation("RescueReviewAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  reports RescueReviewReport[]
+
+  // One review per user per rescue; users edit their review instead of posting duplicates.
+  @@unique([rescuerId, authorId])
+  @@index([status])
+}
+
+/// Someone flagged a rescue review for an admin to check. One report per user per review.
+model RescueReviewReport {
+  id         String   @id @default(cuid())
+  reviewId   String
+  reporterId String
+  reason     String?  @db.VarChar(300)
+  createdAt  DateTime @default(now())
+
+  review   RescueReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  reporter User         @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@unique([reviewId, reporterId])
 }
