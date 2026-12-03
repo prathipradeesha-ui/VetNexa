@@ -11,3 +11,4 @@ export * from './schemas/follow-up';
 export * from './schemas/chat';
 export * from './schemas/admin';
 export * from './schemas/questionnaire';
+export * from './schemas/rescue-profile';

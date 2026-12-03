@@ -16,6 +16,8 @@ import { authenticate, authorize, currentUser, optionalAuthenticate } from '../.
 import { singleImage } from '../../middleware/upload';
 import { validate } from '../../middleware/validate';
 import { adoptionService, type ListingFilters } from './adoption.service';
+import { rescuesRouter } from './rescues.routes';
+import { rescuesService } from './rescues.service';
 
 const idParams = z.object({ id: z.string().min(1).max(40) });
 const browseQuery = z.object({
@@ -42,16 +44,40 @@ const browseQuery = z.object({
  *   GET   /applications/mine            owner's applications
  *   POST  /applications/:id/withdraw    owner withdraws
  *   PATCH /applications/:id/decision    rescuer: under review / approve / reject
+ *   (rescue profiles and reviews: see rescues.routes.ts)
+ *
+ * Browse and detail responses also carry `rescue`: the rescue's id, name and star rating.
  */
 export function adoptionRouter(prisma: PrismaClient, applyLimiter: RequestHandler) {
   const router = Router();
   const service = adoptionService(prisma);
+  const rescues = rescuesService(prisma);
   const idOf = (locals: Record<string, unknown>) => (locals['params'] as { id: string }).id;
   const rescuerOnly = [authenticate(prisma), authorize('RESCUER', 'ADMIN')];
   const ownerOnly = [authenticate(prisma), authorize('OWNER')];
 
+  /** Maps listing id to the rescuer who posted it. */
+  async function listingRescuerIds(listingIds: string[]) {
+    const rows = await prisma.adoptionListing.findMany({
+      where: { id: { in: listingIds } },
+      select: { id: true, rescuerId: true },
+    });
+    return new Map(rows.map((row) => [row.id, row.rescuerId]));
+  }
+
+  router.use(rescuesRouter(prisma));
+
   router.get('/listings', validate(browseQuery, 'query'), async (_req, res) => {
-    res.json(await service.browse(res.locals['query'] as ListingFilters));
+    const result = await service.browse(res.locals['query'] as ListingFilters);
+    const ids = await listingRescuerIds(result.listings.map((listing) => listing.id));
+    const summaries = await rescues.summaries([...ids.values()]);
+    res.json({
+      ...result,
+      listings: result.listings.map((listing) => ({
+        ...listing,
+        rescue: summaries.get(ids.get(listing.id) ?? '') ?? null,
+      })),
+    });
   });
 
   router.get('/listings/mine', ...rescuerOnly, async (req, res) => {
@@ -63,7 +89,12 @@ export function adoptionRouter(prisma: PrismaClient, applyLimiter: RequestHandle
     validate(idParams, 'params'),
     optionalAuthenticate(prisma),
     async (req, res) => {
-      res.json({ listing: await service.detail(idOf(res.locals), req.user) });
+      const listing = await service.detail(idOf(res.locals), req.user);
+      const ids = await listingRescuerIds([listing.id]);
+      const summaries = await rescues.summaries([...ids.values()]);
+      res.json({
+        listing: { ...listing, rescue: summaries.get(ids.get(listing.id) ?? '') ?? null },
+      });
     },
   );
 
