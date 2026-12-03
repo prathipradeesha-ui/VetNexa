@@ -1,7 +1,8 @@
-import { Plus } from 'lucide-react';
+import { HandHeart, Plus } from 'lucide-react';
 import { Link } from 'react-router';
 import { Alert } from '../../components/ui/Alert';
 import { PageLoader } from '../../components/ui/PageLoader';
+import { useCurrentUser } from '../auth/useAuth';
 import { ListingPhoto, ListingStatusBadge, listingSummary } from './ListingBits';
 import { useMyListings } from './useAdoption';
 import './adoption.css';
@@ -9,6 +10,7 @@ import './adoption.css';
 /** Rescuer: the animals they have listed, with the number of applications waiting. */
 export function MyListingsPage() {
   const listings = useMyListings();
+  const { data: user } = useCurrentUser();
 
   return (
     <>
@@ -17,9 +19,16 @@ export function MyListingsPage() {
           <h1>Adoption listings</h1>
           <p>Animals you have rescued and listed for adoption.</p>
         </div>
-        <Link to="/dashboard/listings/new" className="btn btn--primary">
-          <Plus size={18} aria-hidden="true" /> List an animal
-        </Link>
+        <div className="form-actions">
+          {user?.role === 'RESCUER' && (
+            <Link to="/dashboard/rescue-profile" className="btn btn--secondary">
+              <HandHeart size={18} aria-hidden="true" /> Rescue profile
+            </Link>
+          )}
+          <Link to="/dashboard/listings/new" className="btn btn--primary">
+            <Plus size={18} aria-hidden="true" /> List an animal
+          </Link>
+        </div>
       </div>
 
       {listings.isPending && <PageLoader />}

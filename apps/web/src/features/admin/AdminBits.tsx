@@ -9,6 +9,7 @@ const SECTIONS = [
   { to: '/dashboard/admin/vets', label: 'Vet verification' },
   { to: '/dashboard/admin/clinics', label: 'Clinics' },
   { to: '/dashboard/admin/reviews', label: 'Reviews' },
+  { to: '/dashboard/admin/rescue-reviews', label: 'Rescue reviews' },
   { to: '/dashboard/admin/messages', label: 'Messages' },
 ];
 

@@ -23,6 +23,7 @@ import {
   ListingTraits,
   listingSummary,
 } from './ListingBits';
+import { RescueLink } from './RescueBits';
 import { useApply, useListing, type ListingDetail } from './useAdoption';
 import './adoption.css';
 
@@ -69,6 +70,7 @@ function ListingProfile({ listing }: { listing: ListingDetail }) {
           {listing.rescuer && (
             <p className="muted">Cared for by {listing.rescuer}, a registered VetNexa rescuer.</p>
           )}
+          <RescueLink rescue={listing.rescue} />
         </section>
 
         <ApplySection listing={listing} />

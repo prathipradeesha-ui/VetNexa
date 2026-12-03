@@ -49,6 +49,13 @@ export const routes: RouteObject[] = [
             ),
           },
           {
+            path: '/adopt/rescues/:id',
+            lazy: lazyPage(
+              () => import('./features/adoption/RescueProfilePage'),
+              'RescueProfilePage',
+            ),
+          },
+          {
             path: '/clinics/:slug',
             lazy: lazyPage(() => import('./features/clinics/ClinicDetailPage'), 'ClinicDetailPage'),
           },
@@ -162,6 +169,18 @@ export const routes: RouteObject[] = [
                 ],
               },
               {
+                element: <ProtectedRoute roles={['RESCUER']} />,
+                children: [
+                  {
+                    path: '/dashboard/rescue-profile',
+                    lazy: lazyPage(
+                      () => import('./features/adoption/RescueProfileFormPage'),
+                      'RescueProfileFormPage',
+                    ),
+                  },
+                ],
+              },
+              {
                 // Administration: the API enforces the same ADMIN-only rule on every route.
                 element: <ProtectedRoute roles={['ADMIN']} />,
                 children: [
@@ -209,6 +228,13 @@ export const routes: RouteObject[] = [
                     lazy: lazyPage(
                       () => import('./features/admin/AdminReviewsPage'),
                       'AdminReviewsPage',
+                    ),
+                  },
+                  {
+                    path: '/dashboard/admin/rescue-reviews',
+                    lazy: lazyPage(
+                      () => import('./features/adoption/AdminRescueReviewsPage'),
+                      'AdminRescueReviewsPage',
                     ),
                   },
                   {

@@ -10,6 +10,7 @@ import type {
 } from '@vetnexa/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, apiUpload } from '../../lib/api';
+import type { RescueSummary } from './useRescues';
 
 export interface Listing {
   id: string;
@@ -31,6 +32,8 @@ export interface Listing {
   status: AdoptionStatus;
   createdAt: string;
   rescuer: string | null;
+  /** Rescue name and rating; only on the browse and detail responses. */
+  rescue?: RescueSummary | null;
 }
 
 export interface ListingDetail extends Listing {

@@ -3,6 +3,7 @@ import { Baby, HeartHandshake } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router';
 import { Alert } from '../../components/ui/Alert';
 import { ListingLocation, ListingPhoto, ListingStatusBadge, listingSummary } from './ListingBits';
+import { RescueLink } from './RescueBits';
 import { useListings, type ListingFilters } from './useAdoption';
 import './adoption.css';
 
@@ -114,6 +115,7 @@ export function AdoptPage() {
                       </div>
                       <p className="muted adopt-card__summary">{listingSummary(listing)}</p>
                       <ListingLocation city={listing.city} />
+                      <RescueLink rescue={listing.rescue} />
                     </div>
                   </article>
                 </li>
