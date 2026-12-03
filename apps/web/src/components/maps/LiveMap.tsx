@@ -10,6 +10,7 @@ import {
 import { ExternalLink, Phone } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
+import { MapLoadingMessage, useMapFrameLoading } from './MapLoading';
 import {
   distanceKm,
   formatDistance,
@@ -94,6 +95,8 @@ function EmbedLiveMap({ position, accuracyM, radiusKm, height = 320 }: LiveMapPr
   const zoom = zoomForRadius(radiusKm);
   const { x, y } = offsetInPixels(centre, position, zoom);
   const ringPx = Math.min(accuracyM / metresPerPixel(position.lat, zoom), 160);
+  const src = nearbyVetsEmbedUrl(centre, zoom);
+  const frame = useMapFrameLoading(src);
 
   return (
     <figure className="map-embed live-map">
@@ -107,11 +110,14 @@ function EmbedLiveMap({ position, accuracyM, radiusKm, height = 320 }: LiveMapPr
       >
         <iframe
           title="Google Maps: vet clinics around you, centred on where you are now"
-          src={nearbyVetsEmbedUrl(centre, zoom)}
-          loading="lazy"
+          src={src}
+          onLoad={frame.onLoad}
           referrerPolicy="no-referrer-when-downgrade"
           tabIndex={-1}
         />
+        {!frame.loaded && (
+          <MapLoadingMessage slow={frame.slow} openUrl={nearbyVetsUrl(position)} insideLink />
+        )}
         {ringPx > 12 && (
           <span
             className="live-map__ring"

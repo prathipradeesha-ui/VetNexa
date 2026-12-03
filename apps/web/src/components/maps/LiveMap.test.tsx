@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LiveMap, metresPerPixel, offsetInPixels, zoomForRadius } from './LiveMap';
+import { MAP_SETTLE_MS, MAP_SLOW_AFTER_MS } from './MapLoading';
 
 // Mattakkuliya, Colombo.
 const here = { lat: 6.9737, lng: 79.8706 };
@@ -81,5 +82,54 @@ describe('LiveMap without a Google Maps key', () => {
     expect(zoomForRadius(5)).toBe(14);
     expect(zoomForRadius(25)).toBe(13);
     expect(zoomForRadius(null)).toBe(13);
+  });
+});
+
+describe('while the Google map is loading', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('covers the grey loading area with a message until the map has loaded', () => {
+    vi.useFakeTimers();
+    show();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading Google map…');
+
+    fireEvent.load(screen.getByTitle(/vet clinics around you/));
+    // Google draws the map a few seconds after its frame loads, so the message waits for that.
+    act(() => vi.advanceTimersByTime(MAP_SETTLE_MS - 500));
+    expect(screen.getByRole('status')).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(600));
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('says when Google Maps is slow and offers to open it there', () => {
+    vi.useFakeTimers();
+    show();
+    act(() => vi.advanceTimersByTime(MAP_SLOW_AFTER_MS + 100));
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Google Maps is slow to load. Tap here to open it in Google Maps.',
+    );
+    // The whole map is the link to Google Maps.
+    expect(screen.getByRole('status').closest('a')).toHaveAttribute(
+      'href',
+      'https://www.google.com/maps/search/veterinary%20clinic/@6.9737,79.8706,14z',
+    );
+  });
+
+  it('shows the message again when the map moves to a new place', () => {
+    vi.useFakeTimers();
+    const { rerender } = show();
+    fireEvent.load(screen.getByTitle(/vet clinics around you/));
+    act(() => vi.advanceTimersByTime(MAP_SETTLE_MS + 100));
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+
+    // About 550 m away: the map re-centres and loads again.
+    rerender(
+      <MemoryRouter>
+        <LiveMap position={{ lat: here.lat + 0.005, lng: here.lng }} accuracyM={20} clinics={[]} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Loading Google map…');
   });
 });

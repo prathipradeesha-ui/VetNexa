@@ -13,12 +13,14 @@ import { Link } from 'react-router';
 import {
   directionsUrl,
   embedUrl,
+  placeUrl,
   GOOGLE_MAPS_API_KEY,
   GOOGLE_MAPS_MAP_ID,
   hasInteractiveMaps,
   SRI_LANKA_CENTER,
   type LatLng,
 } from '../../lib/maps';
+import { MapLoadingMessage, useMapFrameLoading } from './MapLoading';
 import './maps.css';
 
 export interface MapPlace {
@@ -150,24 +152,35 @@ function InteractiveMap({
 }
 
 /** Without an API key: Google's keyless embed of the selected (or first) place. */
-function EmbedMap({ places, selectedId, label, height }: MapViewProps) {
-  const place = places.find((p) => p.id === selectedId) ?? places[0];
+function EmbedMap(props: MapViewProps) {
+  const place = props.places.find((p) => p.id === props.selectedId) ?? props.places[0];
   if (!place) {
     return (
-      <div className="map-view map-view--empty" style={{ height }}>
+      <div className="map-view map-view--empty" style={{ height: props.height }}>
         <p>No locations to show on the map yet.</p>
       </div>
     );
   }
+  return <EmbedPlace place={place} label={props.label} height={props.height} />;
+}
+
+/** One place in Google's keyless embed, with a message while the map loads. */
+function EmbedPlace({ place, label, height }: { place: MapPlace; label: string; height?: number }) {
+  const src = embedUrl(place.position, place.approximateRadiusM ? 14 : 15);
+  const frame = useMapFrameLoading(src);
   return (
     <figure className="map-embed">
-      <iframe
-        title={`${label}: ${place.title}`}
-        src={embedUrl(place.position, place.approximateRadiusM ? 14 : 15)}
-        style={{ height }}
-        loading="lazy"
-        referrerPolicy="no-referrer-when-downgrade"
-      />
+      <span className="map-embed__frame" style={{ height }}>
+        <iframe
+          title={`${label}: ${place.title}`}
+          src={src}
+          onLoad={frame.onLoad}
+          referrerPolicy="no-referrer-when-downgrade"
+        />
+        {!frame.loaded && (
+          <MapLoadingMessage slow={frame.slow} openUrl={placeUrl(place.position)} />
+        )}
+      </span>
       <figcaption>
         <span>
           <strong>{place.title}</strong>
