@@ -164,3 +164,31 @@
   color: var(--color-primary);
   line-height: 1;
 }
+
+/* ── Photo credits ── */
+.credits-table-wrap {
+  padding: 0;
+  overflow-x: auto;
+}
+.credits-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+.credits-table th,
+.credits-table td {
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--color-border);
+}
+.credits-table th {
+  color: var(--color-navy);
+  background: var(--color-surface);
+}
+.credits-table tr:last-child td {
+  border-bottom: 0;
+}
+.credits-table td:last-child {
+  overflow-wrap: anywhere;
+}

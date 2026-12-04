@@ -53,6 +53,9 @@ export function Footer() {
             <li>
               <Link to="/contact">Contact</Link>
             </li>
+            <li>
+              <Link to="/photo-credits">Photo credits</Link>
+            </li>
           </ul>
         </nav>
 

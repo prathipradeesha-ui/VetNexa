@@ -1,5 +1,6 @@
 import type React from 'react';
 import { createBrowserRouter, Outlet, ScrollRestoration, type RouteObject } from 'react-router';
+import { PageTitle } from './components/layout/PageTitle';
 import { PublicLayout } from './components/layout/PublicLayout';
 import { ProtectedRoute } from './features/auth/ProtectedRoute';
 import { AboutPage } from './pages/about/AboutPage';
@@ -22,6 +23,7 @@ export const routes: RouteObject[] = [
     element: (
       <>
         <ScrollRestoration />
+        <PageTitle />
         <Outlet />
       </>
     ),
@@ -71,6 +73,10 @@ export const routes: RouteObject[] = [
           {
             path: '/contact',
             lazy: lazyPage(() => import('./pages/contact/ContactPage'), 'ContactPage'),
+          },
+          {
+            path: '/photo-credits',
+            lazy: lazyPage(() => import('./pages/credits/PhotoCreditsPage'), 'PhotoCreditsPage'),
           },
           { path: '*', element: <NotFoundPage /> },
         ],
