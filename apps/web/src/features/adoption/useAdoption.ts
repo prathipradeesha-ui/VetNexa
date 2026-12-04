@@ -37,6 +37,8 @@ export interface Listing {
 }
 
 export interface ListingDetail extends Listing {
+  /** Extra photos after the main photo (up to 4); missing in older responses. */
+  photos?: { id: string; url: string }[];
   isMine: boolean;
   myApplication: { id: string; status: ApplicationStatus; createdAt: string } | null;
   canApply: boolean;
@@ -177,6 +179,21 @@ export function useListingActions(id: string) {
     onSuccess: refresh,
   });
   return { setStatus, uploadPhoto, decide };
+}
+
+/** Rescuer: add or remove the extra photos of their ad. */
+export function useListingPhotoActions(id: string) {
+  const refresh = useRefresh();
+  const add = useMutation({
+    mutationFn: (file: File) => apiUpload(`/adoption/listings/${id}/photos`, 'photo', file, 'POST'),
+    onSuccess: refresh,
+  });
+  const remove = useMutation({
+    mutationFn: (photoId: string) =>
+      api(`/adoption/listings/${id}/photos/${photoId}`, { method: 'DELETE' }),
+    onSuccess: refresh,
+  });
+  return { add, remove };
 }
 
 export function useApply(listingId: string) {

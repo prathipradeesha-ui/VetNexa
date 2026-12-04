@@ -425,6 +425,7 @@ model AdoptionListing {
 
   rescuer      User                  @relation(fields: [rescuerId], references: [id], onDelete: Cascade)
   applications AdoptionApplication[]
+  extraPhotos  AdoptionListingPhoto[]
 
   @@index([status, species])
   @@index([city])
@@ -566,4 +567,17 @@ model RescueReviewReport {
   reporter User         @relation(fields: [reporterId], references: [id], onDelete: Cascade)
 
   @@unique([reviewId, reporterId])
+}
+
+/// Extra photos for an adoption ad. The main photo stays in AdoptionListing.photoUrl;
+/// these are shown after it on the ad page (up to 4, so 5 photos in all).
+model AdoptionListingPhoto {
+  id        String   @id @default(cuid())
+  listingId String
+  url       String
+  createdAt DateTime @default(now())
+
+  listing AdoptionListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId, createdAt])
 }

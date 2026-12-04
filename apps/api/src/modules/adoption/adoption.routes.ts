@@ -17,9 +17,11 @@ import { singleImage } from '../../middleware/upload';
 import { validate } from '../../middleware/validate';
 import { adoptionService, type ListingFilters } from './adoption.service';
 import { rescuesRouter } from './rescues.routes';
+import { listingPhotosService } from './listing-photos.service';
 import { rescuesService } from './rescues.service';
 
 const idParams = z.object({ id: z.string().min(1).max(40) });
+const photoParams = idParams.extend({ photoId: z.string().min(1).max(40) });
 const browseQuery = z.object({
   species: z.enum(SPECIES).optional(),
   ageGroup: z.enum(AGE_GROUPS).optional(),
@@ -38,7 +40,9 @@ const browseQuery = z.object({
  *   POST  /listings                     rescuer creates a listing
  *   PUT   /listings/:id                 rescuer updates their listing
  *   PATCH /listings/:id/status          withdraw / make available again
- *   PUT   /listings/:id/photo           listing photo
+ *   PUT   /listings/:id/photo           listing photo (the main photo)
+ *   POST  /listings/:id/photos          rescuer adds an extra photo (up to 5 photos in all)
+ *   DELETE /listings/:id/photos/:photoId rescuer removes an extra photo
  *   GET   /listings/:id/applications    rescuer reviews applications
  *   POST  /listings/:id/applications    owner applies (rate limited)
  *   GET   /applications/mine            owner's applications
@@ -52,6 +56,7 @@ export function adoptionRouter(prisma: PrismaClient, applyLimiter: RequestHandle
   const router = Router();
   const service = adoptionService(prisma);
   const rescues = rescuesService(prisma);
+  const photos = listingPhotosService(prisma);
   const idOf = (locals: Record<string, unknown>) => (locals['params'] as { id: string }).id;
   const rescuerOnly = [authenticate(prisma), authorize('RESCUER', 'ADMIN')];
   const ownerOnly = [authenticate(prisma), authorize('OWNER')];
@@ -91,9 +96,16 @@ export function adoptionRouter(prisma: PrismaClient, applyLimiter: RequestHandle
     async (req, res) => {
       const listing = await service.detail(idOf(res.locals), req.user);
       const ids = await listingRescuerIds([listing.id]);
-      const summaries = await rescues.summaries([...ids.values()]);
+      const [summaries, extraPhotos] = await Promise.all([
+        rescues.summaries([...ids.values()]),
+        photos.list(listing.id),
+      ]);
       res.json({
-        listing: { ...listing, rescue: summaries.get(ids.get(listing.id) ?? '') ?? null },
+        listing: {
+          ...listing,
+          rescue: summaries.get(ids.get(listing.id) ?? '') ?? null,
+          photos: extraPhotos,
+        },
       });
     },
   );
@@ -137,6 +149,26 @@ export function adoptionRouter(prisma: PrismaClient, applyLimiter: RequestHandle
       res.json({
         listing: await service.setPhoto(currentUser(req), idOf(res.locals), req.file!.buffer),
       });
+    },
+  );
+
+  router.post(
+    '/listings/:id/photos',
+    ...rescuerOnly,
+    validate(idParams, 'params'),
+    singleImage('photo'),
+    async (req, res) => {
+      res.status(201).json(await photos.add(currentUser(req), idOf(res.locals), req.file!.buffer));
+    },
+  );
+
+  router.delete(
+    '/listings/:id/photos/:photoId',
+    ...rescuerOnly,
+    validate(photoParams, 'params'),
+    async (req, res) => {
+      const { id, photoId } = res.locals['params'] as z.infer<typeof photoParams>;
+      res.json(await photos.remove(currentUser(req), id, photoId));
     },
   );
 

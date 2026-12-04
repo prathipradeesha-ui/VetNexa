@@ -8,7 +8,13 @@ import { PageLoader } from '../../components/ui/PageLoader';
 import { PhotoPicker } from '../../components/ui/PhotoPicker';
 import { formatDate } from '../pets/format';
 import { ListingPhoto, ListingStatusBadge, listingSummary } from './ListingBits';
-import { useApplicationsFor, useListingActions, type ReceivedApplication } from './useAdoption';
+import { ExtraPhotosManager } from './ListingGallery';
+import {
+  useApplicationsFor,
+  useListing,
+  useListingActions,
+  type ReceivedApplication,
+} from './useAdoption';
 import './adoption.css';
 
 /** Rescuer's page for one listing: photo, availability and the applications received. */
@@ -16,6 +22,7 @@ export function ListingManagePage() {
   const { id = '' } = useParams();
   const location = useLocation();
   const data = useApplicationsFor(id);
+  const detail = useListing(id); // includes the extra photos
   const { setStatus, uploadPhoto } = useListingActions(id);
 
   if (data.isPending) return <PageLoader />;
@@ -93,6 +100,10 @@ export function ListingManagePage() {
           )}
         </div>
       </section>
+
+      {listing.photoUrl && listing.status !== 'ADOPTED' && detail.isSuccess && (
+        <ExtraPhotosManager listing={detail.data} />
+      )}
 
       <section className="card" aria-labelledby="applications-heading">
         <h2 id="applications-heading" className="card-title">

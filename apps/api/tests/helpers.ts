@@ -20,6 +20,7 @@ export async function resetDatabase() {
   await testPrisma.rescuerProfile.deleteMany();
   await testPrisma.contactMessage.deleteMany();
   await testPrisma.chatMessage.deleteMany();
+  await testPrisma.adoptionListingPhoto.deleteMany();
   await testPrisma.adoptionApplication.deleteMany();
   await testPrisma.adoptionListing.deleteMany();
   await testPrisma.rescueReport.deleteMany();

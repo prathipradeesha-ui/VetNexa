@@ -16,13 +16,8 @@ import { FieldWrapper, TextField } from '../../components/ui/FormField';
 import { PageLoader } from '../../components/ui/PageLoader';
 import { applyServerErrors, hasFieldErrors } from '../../lib/form-errors';
 import { useCurrentUser } from '../auth/useAuth';
-import {
-  ListingLocation,
-  ListingPhoto,
-  ListingStatusBadge,
-  ListingTraits,
-  listingSummary,
-} from './ListingBits';
+import { ListingLocation, ListingStatusBadge, ListingTraits, listingSummary } from './ListingBits';
+import { ListingGallery } from './ListingGallery';
 import { RescueLink } from './RescueBits';
 import { useApply, useListing, type ListingDetail } from './useAdoption';
 import './adoption.css';
@@ -47,7 +42,7 @@ function ListingProfile({ listing }: { listing: ListingDetail }) {
   return (
     <div className="listing-layout">
       <div>
-        <ListingPhoto listing={listing} className="listing-photo--large" />
+        <ListingGallery listing={listing} />
       </div>
       <div className="listing-layout__info">
         <div className="adopt-card__title">
