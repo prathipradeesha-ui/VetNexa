@@ -47,12 +47,20 @@ export function BookConsultationPage() {
 
   if (pets.data.length === 0) {
     return (
-      <div className="card empty-state">
-        <p>Add a pet profile before booking a consultation.</p>
-        <Link to="/dashboard/pets/new" className="btn btn--primary btn--sm">
-          Add a pet
-        </Link>
-      </div>
+      <>
+        <div className="page-header">
+          <div>
+            <h1>Book a consultation</h1>
+            <p>Consultations are booked for one of your pets.</p>
+          </div>
+        </div>
+        <div className="card empty-state">
+          <p>Add a pet profile before booking a consultation.</p>
+          <Link to="/dashboard/pets/new" className="btn btn--primary btn--sm">
+            Add a pet
+          </Link>
+        </div>
+      </>
     );
   }
   return <BookingForm pets={pets.data} vets={vets.data} />;

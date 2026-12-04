@@ -33,6 +33,13 @@
   gap: var(--space-3);
   margin-top: var(--space-5);
 }
+/* Phones: the stacked buttons share one full width, so they line up neatly. */
+@media (max-width: 559px) {
+  .hero__actions .btn {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}
 .hero__points {
   display: flex;
   flex-wrap: wrap;

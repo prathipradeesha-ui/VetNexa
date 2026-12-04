@@ -62,10 +62,15 @@ function ListingProfile({ listing }: { listing: ListingDetail }) {
               <p>{listing.healthSummary}</p>
             </div>
           )}
-          {listing.rescuer && (
-            <p className="muted">Cared for by {listing.rescuer}, a registered VetNexa rescuer.</p>
+          {listing.rescue ? (
+            <p className="muted listing-cared-by">
+              Cared for by <RescueLink rescue={listing.rescue} />
+            </p>
+          ) : (
+            listing.rescuer && (
+              <p className="muted">Cared for by {listing.rescuer}, a registered VetNexa rescuer.</p>
+            )
           )}
-          <RescueLink rescue={listing.rescue} />
         </section>
 
         <ApplySection listing={listing} />

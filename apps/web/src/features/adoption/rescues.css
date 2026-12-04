@@ -118,3 +118,14 @@
 .review-report__form .input {
   flex: 1 1 220px;
 }
+
+/* "Cared for by [Rescue badge, name, rating]" on the ad page, on one line where it fits. */
+.listing-cared-by {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.listing-cared-by .rescue-link {
+  margin-top: 0;
+}

@@ -178,6 +178,21 @@
   font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
+/* Phones: each number becomes one short row (icon, number, label) instead of a tall card. */
+@media (max-width: 699px) {
+  .stat-grid {
+    gap: var(--space-2);
+  }
+  .stat-tile {
+    grid-template-columns: auto auto 1fr;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+  }
+  .stat-tile strong {
+    font-size: 1.5rem;
+  }
+}
 .stat-tile--highlight {
   border-color: var(--color-warning);
   background: var(--color-warning-bg);
