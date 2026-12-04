@@ -12,6 +12,8 @@
  */
 import 'dotenv/config';
 import bcrypt from 'bcryptjs';
+import { fileURLToPath } from 'node:url';
+import { addDemoAnimals, addDemoPhotos } from '../src/lib/demo-photos';
 import { createPrismaClient } from '../src/lib/prisma';
 
 const prisma = createPrismaClient();
@@ -1093,6 +1095,10 @@ async function main() {
     ],
   });
   await prisma.adoptionListing.update({ where: { id: coco!.id }, data: { status: 'PENDING' } });
+
+  // More dogs and cats, and real photos for every adoption ad (credits in demo-photos/CREDITS.md).
+  await addDemoAnimals(prisma);
+  await addDemoPhotos(prisma, fileURLToPath(new URL('../demo-photos', import.meta.url)));
 
   // No chat history is seeded: every assistant answer must come from the knowledge base.
 

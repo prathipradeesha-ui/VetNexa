@@ -17,7 +17,8 @@
     "db:seed": "prisma db seed",
     "db:reset": "prisma migrate reset --force",
     "db:studio": "prisma studio",
-    "storage:migrate": "tsx src/scripts/migrate-uploads.ts"
+    "storage:migrate": "tsx src/scripts/migrate-uploads.ts",
+    "demo:photos": "tsx src/scripts/add-demo-photos.ts"
   },
   "devDependencies": {
     "@types/cookie-parser": "^1.4.10",
