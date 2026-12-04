@@ -43,10 +43,10 @@ async function main() {
         );
       }
       copied += 1;
-      console.log(`${dryRun ? 'would copy' : 'copied'} ${key}`);
+      console.warn(`${dryRun ? 'would copy' : 'copied'} ${key}`);
     }
   }
-  console.log(
+  console.warn(
     `${dryRun ? 'Would copy' : 'Copied'} ${copied} photo(s); ${skipped} already in the bucket.`,
   );
 }
