@@ -1,6 +1,7 @@
 import {
   Siren,
   ArrowRight,
+  BellRing,
   Bot,
   CalendarCheck,
   Camera,
@@ -11,6 +12,8 @@ import {
   MapPin,
   PawPrint,
   ShieldCheck,
+  Smartphone,
+  Star,
   Stethoscope,
   Syringe,
   Users,
@@ -82,6 +85,26 @@ const features = [
     icon: LayoutDashboard,
     title: 'Role-based dashboards',
     text: 'Owners, vets, rescuers and administrators each see exactly what they need.',
+  },
+  {
+    icon: Siren,
+    title: 'Emergency help',
+    text: 'First-aid steps that work even offline, plus the nearest emergency clinic with directions.',
+  },
+  {
+    icon: BellRing,
+    title: 'Care reminders',
+    text: 'Reminders before vaccinations, medication and follow-up checks are due.',
+  },
+  {
+    icon: Star,
+    title: 'Rescue profiles and reviews',
+    text: 'See who cares for each animal, with star ratings and reviews from adopters.',
+  },
+  {
+    icon: Smartphone,
+    title: 'Install on your phone',
+    text: 'Add VetNexa to your home screen and use it like an app, with emergency help offline.',
   },
 ];
 
