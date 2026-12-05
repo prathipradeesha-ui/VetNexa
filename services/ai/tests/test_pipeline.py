@@ -61,7 +61,11 @@ def test_evaluation_writes_safety_metrics(trained):
     assert len(report["confusion_matrix"]["rows_true_cols_predicted"]) == 5
     saved = json.loads((root / "reports" / "evaluation.json").read_text(encoding="utf-8"))
     assert saved["model_version"] == report["model_version"]
-    assert "Confusion matrix" in (root / "reports" / "evaluation.md").read_text(encoding="utf-8")
+    # Trained here without --demo, so the report is written without the demo warning.
+    assert saved["demo_model"] is False
+    markdown = (root / "reports" / "evaluation.md").read_text(encoding="utf-8")
+    assert "Confusion matrix" in markdown
+    assert "Demonstration model" not in markdown
 
 
 def test_assessor_returns_a_complete_cautious_result(trained):

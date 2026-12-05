@@ -68,6 +68,8 @@ def evaluate(
 
     report = {
         "model_version": checkpoint["version"],
+        # True when the model was trained on synthetic drawings (train.py --demo).
+        "demo_model": bool(checkpoint.get("demo", False)),
         "test_images": int(len(labels)),
         "accuracy": round(float(accuracy_score(labels, predicted)), 4),
         "balanced_accuracy": round(float(balanced_accuracy_score(labels, predicted)), 4),
@@ -144,6 +146,27 @@ def advisory_safety(model, checkpoint, loader, probs, predicted, labels) -> dict
     }
 
 
+def demo_warning(report: dict) -> list[str]:
+    """Warning lines for a demonstration model, so its scores are never mistaken for real ones."""
+    if not report.get("demo_model"):
+        return []
+    sizes = {
+        part: sum(report["data_summary"].get(part, {}).values())
+        for part in ("train", "val", "test")
+    }
+    return [
+        "> **Demonstration model.** This model was trained and tested only on synthetic drawings",
+        f"> ({sizes['train']} training, {sizes['val']} validation and {sizes['test']} test images),"
+        " not on real dog or cat",
+        "> wound photos. The results below show that the training and evaluation pipeline works as",
+        "> designed; they are **not** a measure of how well the model would assess real wounds."
+        " Real",
+        "> results need veterinarian-labelled wound photos (for example PetWound or partner-clinic"
+        " data).",
+        "",
+    ]
+
+
 def to_markdown(report: dict) -> str:
     """Readable version of the report for the project documentation."""
     lines = [
@@ -151,6 +174,7 @@ def to_markdown(report: dict) -> str:
         "",
         f"Test images: **{report['test_images']}** (never seen during training or tuning).",
         "",
+        *demo_warning(report),
         "| Metric | Value |",
         "| --- | --- |",
         f"| Accuracy | {report['accuracy']:.1%} |",
