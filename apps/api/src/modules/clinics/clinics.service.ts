@@ -129,6 +129,7 @@ export function clinicsService(prisma: PrismaClient) {
           select: {
             specialization: true,
             yearsExperience: true,
+            bio: true,
             user: { select: { id: true, firstName: true, lastName: true } },
           },
         }),
@@ -172,6 +173,7 @@ export function clinicsService(prisma: PrismaClient) {
           name: `Dr. ${vet.user.firstName} ${vet.user.lastName}`,
           specialization: vet.specialization,
           yearsExperience: vet.yearsExperience,
+          bio: vet.bio,
         })),
         ratingDistribution: [5, 4, 3, 2, 1].map((stars) => ({
           stars,

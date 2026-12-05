@@ -7,6 +7,7 @@ import {
   Globe,
   ShieldCheck,
   LayoutDashboard,
+  UserCog,
   LogOut,
   Siren,
   MessageCircleQuestion,
@@ -60,6 +61,7 @@ const navItems: NavItem[] = [
     icon: HandHeart,
     roles: ['RESCUER', 'ADMIN'],
   },
+  { to: '/dashboard/account', label: 'My account', icon: UserCog },
 ];
 
 /**

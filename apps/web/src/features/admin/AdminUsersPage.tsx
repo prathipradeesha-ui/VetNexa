@@ -1,14 +1,201 @@
-import { ROLE_LABELS, USER_ROLES } from '@vetnexa/shared';
-import { Search } from 'lucide-react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  IDENTITY_CHECK_LABELS,
+  IDENTITY_CHECKS,
+  ROLE_LABELS,
+  temporaryPasswordSchema,
+  USER_ROLES,
+  type TemporaryPasswordData,
+  type TemporaryPasswordInput,
+} from '@vetnexa/shared';
+import { KeyRound, Search } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import { useForm } from 'react-hook-form';
 import { useSearchParams } from 'react-router';
 import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
+import { FieldWrapper } from '../../components/ui/FormField';
 import { PageLoader } from '../../components/ui/PageLoader';
+import { applyServerErrors, hasFieldErrors } from '../../lib/form-errors';
 import { useCurrentUser } from '../auth/useAuth';
 import { AdminHeader, formatDay, Pagination } from './AdminBits';
-import { useAdminUsers, useSetUserStatus, type AdminUser } from './useAdmin';
+import {
+  useAdminUsers,
+  useSetTemporaryPassword,
+  useSetUserStatus,
+  type AdminUser,
+} from './useAdmin';
 import './admin.css';
+
+/**
+ * "Forgot password" help. The admin first records how they checked the person owns the account
+ * (calling back the mobile number on the account, or photo ID in person); only then does the
+ * API issue a random temporary password. It is shown here once; the user must change it.
+ */
+function TemporaryPassword({ user }: { user: AdminUser }) {
+  const reset = useSetTemporaryPassword();
+  const [confirming, setConfirming] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const name = `${user.firstName} ${user.lastName}`;
+
+  if (reset.isSuccess) {
+    return (
+      <div className="admin-temp-password" role="status">
+        <span>
+          Temporary password for {name}: <code>{reset.data}</code>
+        </span>
+        <span className="admin-sub">
+          Give it to them privately. It is shown only once, and they will be asked to choose their
+          own password when they sign in.
+        </span>
+        <span className="admin-confirm">
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() =>
+              navigator.clipboard?.writeText(reset.data).then(
+                () => setCopied(true),
+                () => setCopied(false),
+              )
+            }
+          >
+            {copied ? 'Copied' : 'Copy'}
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => {
+              reset.reset();
+              setCopied(false);
+            }}
+          >
+            Done
+          </Button>
+        </span>
+      </div>
+    );
+  }
+
+  if (confirming) {
+    return (
+      <IdentityCheckForm
+        user={user}
+        reset={reset}
+        onCancel={() => {
+          reset.reset();
+          setConfirming(false);
+        }}
+        onDone={() => setConfirming(false)}
+      />
+    );
+  }
+
+  return (
+    <Button size="sm" variant="secondary" onClick={() => setConfirming(true)}>
+      <KeyRound size={14} aria-hidden="true" /> Temporary password
+    </Button>
+  );
+}
+
+/** The identity check an admin must record before a temporary password is issued. */
+function IdentityCheckForm({
+  user,
+  reset,
+  onCancel,
+  onDone,
+}: {
+  user: AdminUser;
+  reset: ReturnType<typeof useSetTemporaryPassword>;
+  onCancel: () => void;
+  onDone: () => void;
+}) {
+  const name = `${user.firstName} ${user.lastName}`;
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors },
+  } = useForm<TemporaryPasswordInput, unknown, TemporaryPasswordData>({
+    resolver: zodResolver(temporaryPasswordSchema),
+    defaultValues: { note: '' },
+  });
+  const ids = `temp-${user.id}`;
+
+  return (
+    <form
+      className="admin-identity-check"
+      aria-label={`Identity check for ${name}`}
+      noValidate
+      onSubmit={handleSubmit((check) =>
+        reset.mutate(
+          { id: user.id, check },
+          { onSuccess: onDone, onError: (error) => applyServerErrors(error, setError) },
+        ),
+      )}
+    >
+      <p className="admin-identity-check__intro">
+        Before giving {name} a temporary password, check it is really them. Never use a phone number
+        or email they give you now: call back the number already on the account, or see photo ID in
+        person. Their current password will stop working.
+      </p>
+      <p className="admin-sub">Mobile on the account: {user.phone ?? 'none saved'}</p>
+      <fieldset
+        className="admin-identity-check__methods"
+        aria-describedby={errors.identityCheck ? `${ids}-method-error` : undefined}
+      >
+        <legend>How did you check?</legend>
+        {IDENTITY_CHECKS.map((method) => {
+          const unavailable = method === 'PHONE_CALLBACK' && !user.phone;
+          return (
+            <label key={method}>
+              <input
+                type="radio"
+                value={method}
+                disabled={unavailable}
+                {...register('identityCheck')}
+              />
+              {IDENTITY_CHECK_LABELS[method]}
+              {unavailable && ' (no mobile number saved)'}
+            </label>
+          );
+        })}
+        {errors.identityCheck && (
+          <span className="field__error" id={`${ids}-method-error`}>
+            {errors.identityCheck.message}
+          </span>
+        )}
+      </fieldset>
+      <FieldWrapper id={`${ids}-note`} label="What did you check?" error={errors.note?.message}>
+        <textarea
+          id={`${ids}-note`}
+          className="textarea"
+          rows={2}
+          placeholder="e.g. Called the number on file; they confirmed their pet's name and city."
+          aria-invalid={errors.note ? true : undefined}
+          {...register('note')}
+        />
+      </FieldWrapper>
+      <label className="admin-identity-check__confirm">
+        <input type="checkbox" {...register('identityConfirmed')} />I have confirmed this person
+        owns the account.
+      </label>
+      {errors.identityConfirmed && (
+        <span className="field__error">{errors.identityConfirmed.message}</span>
+      )}
+      {reset.isError && !hasFieldErrors(reset.error) && (
+        <Alert tone="error">{reset.error.message}</Alert>
+      )}
+      <span className="admin-confirm">
+        <Button size="sm" variant="secondary" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button size="sm" type="submit" loading={reset.isPending} loadingText="Creating…">
+          Issue temporary password
+        </Button>
+      </span>
+    </form>
+  );
+}
 
 function UserRow({ user, isMe }: { user: AdminUser; isMe: boolean }) {
   const setStatus = useSetUserStatus();
@@ -79,6 +266,7 @@ function UserRow({ user, isMe }: { user: AdminUser; isMe: boolean }) {
           </Button>
         )}
         {setStatus.isError && <Alert tone="error">{setStatus.error.message}</Alert>}
+        {canChange && !suspended && <TemporaryPassword user={user} />}
       </td>
     </tr>
   );
@@ -111,7 +299,10 @@ export function AdminUsersPage() {
 
   return (
     <>
-      <AdminHeader title="Users" intro="Find accounts and suspend or reactivate them." />
+      <AdminHeader
+        title="Users"
+        intro="Find accounts, suspend or reactivate them, and help people who have forgotten their password."
+      />
 
       <form className="admin-filters" onSubmit={onSearch} role="search">
         <label className="sr-only" htmlFor="user-search">

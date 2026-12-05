@@ -26,19 +26,28 @@ enum AccountStatus {
 }
 
 model User {
-  id           String        @id @default(cuid())
-  email        String        @unique @db.VarChar(191)
-  passwordHash String
-  firstName    String        @db.VarChar(60)
-  lastName     String        @db.VarChar(60)
-  phone        String?       @db.VarChar(20)
-  role         UserRole      @default(OWNER)
-  status       AccountStatus @default(ACTIVE)
-  avatarUrl    String?
-  city         String?       @db.VarChar(80)
-  lastLoginAt  DateTime?
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  id                 String        @id @default(cuid())
+  email              String        @unique @db.VarChar(191)
+  passwordHash       String
+  firstName          String        @db.VarChar(60)
+  lastName           String        @db.VarChar(60)
+  phone              String?       @db.VarChar(20)
+  role               UserRole      @default(OWNER)
+  status             AccountStatus @default(ACTIVE)
+  avatarUrl          String?
+  city               String?       @db.VarChar(80)
+  lastLoginAt        DateTime?
+  /// Set when the user is given a temporary password; cleared when they choose their own.
+  /// Until then the API refuses everything except reading their account, changing the
+  /// password and signing out.
+  mustChangePassword Boolean       @default(false)
+  /// When the password was last changed or reset (for the record; sessions use sessionVersion).
+  passwordChangedAt  DateTime?
+  /// Copied into every session token. Raising it (password change or reset) ends every
+  /// session made before, even one created in the same second.
+  sessionVersion     Int           @default(0)
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
 
   vetProfile            VetProfile?
   pets                  Pet[]
@@ -57,8 +66,38 @@ model User {
   rescueReviewsReceived RescueReview[]        @relation("RescueReviewTarget")
   rescueReviewsWritten  RescueReview[]        @relation("RescueReviewAuthor")
   rescueReviewReports   RescueReviewReport[]
+  passwordResets        PasswordReset[]       @relation("PasswordResetUser")
+  passwordResetsDone    PasswordReset[]       @relation("PasswordResetAdmin")
 
   @@index([role])
+}
+
+/// How the person's identity was checked before they were given a temporary password.
+enum IdentityCheck {
+  /// The admin rang the mobile number already saved on the account.
+  PHONE_CALLBACK
+  /// The person came in and showed photo ID matching the account name.
+  IN_PERSON
+  /// The project owner ran the set-password command on the server.
+  COMMAND_LINE
+}
+
+/// A record of every temporary password issued: who, by whom, and how identity was checked.
+/// The password itself is never stored here.
+model PasswordReset {
+  id            String        @id @default(cuid())
+  userId        String
+  /// Null when issued from the command line.
+  adminId       String?
+  identityCheck IdentityCheck
+  note          String        @db.VarChar(300)
+  createdAt     DateTime      @default(now())
+
+  user  User  @relation("PasswordResetUser", fields: [userId], references: [id], onDelete: Cascade)
+  admin User? @relation("PasswordResetAdmin", fields: [adminId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([adminId])
 }
 
 /// Extra professional details for users with the VET role. Admins verify the licence before
@@ -423,7 +462,7 @@ model AdoptionListing {
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
 
-  rescuer      User                  @relation(fields: [rescuerId], references: [id], onDelete: Cascade)
+  rescuer      User                   @relation(fields: [rescuerId], references: [id], onDelete: Cascade)
   applications AdoptionApplication[]
   extraPhotos  AdoptionListingPhoto[]
 

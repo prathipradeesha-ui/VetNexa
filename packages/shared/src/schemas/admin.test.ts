@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adminUserQuerySchema, clinicFormSchema } from './admin';
+import { adminUserQuerySchema, clinicFormSchema, temporaryPasswordSchema } from './admin';
 
 const hours = {
   mon: '08:00-20:00',
@@ -85,5 +85,27 @@ describe('adminUserQuerySchema', () => {
       status: undefined,
       page: 1,
     });
+  });
+});
+
+describe('temporaryPasswordSchema', () => {
+  const valid = {
+    identityCheck: 'PHONE_CALLBACK',
+    note: 'Rang 0771234567 on file; she confirmed her pets’ names.',
+    identityConfirmed: true,
+  };
+
+  it('accepts a recorded identity check', () => {
+    expect(temporaryPasswordSchema.safeParse(valid).success).toBe(true);
+  });
+
+  it('refuses a reset without a method, a real note or the confirmation', () => {
+    const noMethod = temporaryPasswordSchema.safeParse({ ...valid, identityCheck: undefined });
+    expect(noMethod.error?.issues[0]?.path).toEqual(['identityCheck']);
+    const command = temporaryPasswordSchema.safeParse({ ...valid, identityCheck: 'COMMAND_LINE' });
+    expect(command.success).toBe(false); // the command line is not an option for admins
+    expect(temporaryPasswordSchema.safeParse({ ...valid, note: 'ok' }).success).toBe(false);
+    const unconfirmed = temporaryPasswordSchema.safeParse({ ...valid, identityConfirmed: false });
+    expect(unconfirmed.error?.issues[0]?.path).toEqual(['identityConfirmed']);
   });
 });

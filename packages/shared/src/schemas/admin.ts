@@ -25,6 +25,32 @@ export type AdminUserQuery = z.output<typeof adminUserQuerySchema>;
 
 export const accountStatusSchema = z.object({ status: z.enum(ACCOUNT_STATUSES) });
 
+/**
+ * How an administrator checked that the person asking for a new password really owns the
+ * account. A reply from the account's email or a call from an unknown number is not enough:
+ * the admin calls back the mobile number already on the account, or sees photo ID in person.
+ */
+export const IDENTITY_CHECKS = ['PHONE_CALLBACK', 'IN_PERSON'] as const;
+export type IdentityCheckMethod = (typeof IDENTITY_CHECKS)[number];
+
+export const IDENTITY_CHECK_LABELS: Record<IdentityCheckMethod, string> = {
+  PHONE_CALLBACK: 'I called back the mobile number saved on the account',
+  IN_PERSON: 'I met them in person and checked photo ID against the account name',
+};
+
+/** A temporary password can only be issued after a recorded identity check. */
+export const temporaryPasswordSchema = z.object({
+  identityCheck: z.enum(IDENTITY_CHECKS, 'Choose how you checked who they are'),
+  note: z
+    .string()
+    .trim()
+    .min(10, 'Write what you checked (at least 10 characters)')
+    .max(300, 'Keep the note under 300 characters'),
+  identityConfirmed: z.literal(true, 'Confirm that you have checked their identity'),
+});
+export type TemporaryPasswordInput = z.input<typeof temporaryPasswordSchema>;
+export type TemporaryPasswordData = z.output<typeof temporaryPasswordSchema>;
+
 // ─────────────────────────────── Clinics ───────────────────────────────
 
 /** Sri Lankan landline or mobile: 0XXXXXXXXX or +94XXXXXXXXX. */

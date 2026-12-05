@@ -22,7 +22,11 @@ export function LoginPage() {
   } = useForm<LoginInput>({ resolver: zodResolver(loginSchema) });
 
   const onSubmit = (data: LoginInput) =>
-    login.mutate(data, { onSuccess: () => navigate(from, { replace: true }) });
+    login.mutate(data, {
+      // After a temporary password from our team, go straight to choosing a new one.
+      onSuccess: ({ user }) =>
+        navigate(user.mustChangePassword ? '/dashboard/account' : from, { replace: true }),
+    });
 
   return (
     <AuthLayout
@@ -57,8 +61,9 @@ export function LoginPage() {
       </form>
 
       <p className="auth__footer">
-        Forgot your password? <Link to="/contact">Contact support</Link> and we will help you regain
-        access.
+        Forgot your password? <Link to="/contact">Contact us</Link> with the email you signed up
+        with. After checking it is you, our team will give you a temporary password, and you can
+        choose a new one when you sign in.
       </p>
     </AuthLayout>
   );

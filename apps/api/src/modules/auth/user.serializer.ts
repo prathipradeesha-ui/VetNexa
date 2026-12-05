@@ -17,12 +17,14 @@ export function toPublicUser(user: User & { vetProfile?: VetProfile | null }) {
     status: user.status,
     city: user.city,
     avatarUrl: user.avatarUrl,
+    mustChangePassword: user.mustChangePassword,
     createdAt: user.createdAt,
     vetProfile: user.vetProfile
       ? {
           licenseNumber: user.vetProfile.licenseNumber,
           specialization: user.vetProfile.specialization,
           yearsExperience: user.vetProfile.yearsExperience,
+          bio: user.vetProfile.bio,
           clinicId: user.vetProfile.clinicId,
           isVerified: user.vetProfile.isVerified,
         }

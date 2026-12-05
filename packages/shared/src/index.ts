@@ -12,3 +12,4 @@ export * from './schemas/chat';
 export * from './schemas/admin';
 export * from './schemas/questionnaire';
 export * from './schemas/rescue-profile';
+export * from './schemas/account';

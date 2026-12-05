@@ -1,6 +1,12 @@
-import type { AdminUserQuery, ClinicFormData, ContactStatus } from '@vetnexa/shared';
+import type {
+  AdminUserQuery,
+  ClinicFormData,
+  ContactStatus,
+  TemporaryPasswordData,
+} from '@vetnexa/shared';
 import type { Clinic, Prisma, PrismaClient } from '../../generated/prisma/client';
 import { HttpError } from '../../lib/http-error';
+import { issueTemporaryPassword } from '../auth/password-reset';
 import { refreshClinicRating } from '../clinics/clinics.service';
 
 export const PAGE_SIZE = 20;
@@ -130,6 +136,43 @@ export function adminService(prisma: PrismaClient) {
         where: { id: userId },
         data: { status },
         select: { id: true, status: true },
+      });
+    },
+
+    /**
+     * "Forgot password". The admin must first check the person really owns the account, by
+     * calling back the mobile number already saved on it or by seeing photo ID in person, and
+     * record what they checked. Only then is a random temporary password issued (see
+     * issueTemporaryPassword): shown once, stored only as a hash, every session ended, and the
+     * account limited to choosing a new password. Each reset is logged in PasswordReset.
+     */
+    async setTemporaryPassword(adminId: string, userId: string, check: TemporaryPasswordData) {
+      if (adminId === userId) {
+        throw HttpError.forbidden('Change your own password on the My account page');
+      }
+      const user = await prisma.user.findUnique({ where: { id: userId } });
+      if (!user) throw HttpError.notFound('User not found');
+      if (user.role === 'ADMIN') {
+        throw HttpError.forbidden('Administrator passwords cannot be reset here');
+      }
+      // A call-back is only a check if there is a number on the account to call.
+      if (check.identityCheck === 'PHONE_CALLBACK' && !user.phone) {
+        throw HttpError.validation(
+          [
+            {
+              field: 'identityCheck',
+              message:
+                'This account has no mobile number to call back. Check photo ID in person instead.',
+            },
+          ],
+          'This account has no mobile number to call back',
+        );
+      }
+      return issueTemporaryPassword(prisma, {
+        userId,
+        adminId,
+        identityCheck: check.identityCheck,
+        note: check.note,
       });
     },
 

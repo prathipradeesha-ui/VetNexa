@@ -41,6 +41,7 @@ export interface ClinicDetail extends ClinicSummary {
     name: string;
     specialization: string | null;
     yearsExperience: number | null;
+    bio?: string | null;
   }[];
   ratingDistribution: { stars: number; count: number }[];
   reviews: ClinicReview[];

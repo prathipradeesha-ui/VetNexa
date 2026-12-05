@@ -6,7 +6,9 @@ import {
   contactStatusSchema,
   contentQuerySchema,
   reviewModerationSchema,
+  temporaryPasswordSchema,
   type AdminUserQuery,
+  type TemporaryPasswordData,
   type ClinicFormData,
 } from '@vetnexa/shared';
 import { Router } from 'express';
@@ -34,6 +36,7 @@ const query = <T>(locals: Locals) => locals['query'] as T;
  *   GET   /stats                          platform statistics (counts only)
  *   GET   /users                          users, filtered and paginated (?q, role, status, page)
  *   PATCH /users/:userId/status           suspend or reactivate an account
+ *   POST  /users/:userId/temporary-password  temporary password, after a recorded identity check
  *   GET   /vets/pending                   vets waiting for licence verification
  *   PATCH /vets/:userId/verification      approve or revoke a vet's verification
  *   GET   /clinics                        all clinics, including hidden ones (?q)
@@ -69,6 +72,22 @@ export function adminRouter(prisma: PrismaClient) {
       const { userId } = params<z.infer<typeof userIdParams>>(res.locals);
       const { status } = body<z.infer<typeof accountStatusSchema>>(res.locals);
       res.json({ user: await service.setUserStatus(currentUser(req).id, userId, status) });
+    },
+  );
+
+  router.post(
+    '/users/:userId/temporary-password',
+    validate(userIdParams, 'params'),
+    validate(temporaryPasswordSchema),
+    async (req, res) => {
+      const { userId } = params<z.infer<typeof userIdParams>>(res.locals);
+      const password = await service.setTemporaryPassword(
+        currentUser(req).id,
+        userId,
+        body<TemporaryPasswordData>(res.locals),
+      );
+      res.set('Cache-Control', 'no-store'); // never keep the password in a cache
+      res.json({ temporaryPassword: password });
     },
   );
 

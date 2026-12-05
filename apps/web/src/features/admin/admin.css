@@ -254,6 +254,62 @@
   font-weight: 600;
   color: var(--color-navy);
 }
+/* The identity check recorded before a temporary password is issued. */
+.admin-identity-check {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 380px;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  text-align: left;
+  font-weight: 400;
+}
+.admin-identity-check__intro {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.admin-identity-check__methods {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: var(--text-sm);
+}
+.admin-identity-check__methods legend {
+  font-weight: 600;
+  color: var(--color-navy);
+  margin-bottom: var(--space-1);
+}
+.admin-identity-check__methods label,
+.admin-identity-check__confirm {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  font-size: var(--text-sm);
+}
+.admin-identity-check .field {
+  margin-bottom: 0;
+}
+
+/* A temporary password, shown once after an admin creates it. */
+.admin-temp-password {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 340px;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-mint);
+  text-align: left;
+}
+.admin-temp-password code {
+  font-size: var(--text-base);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--color-navy);
+  user-select: all;
+}
 .admin-rating {
   display: inline-flex;
   align-items: center;

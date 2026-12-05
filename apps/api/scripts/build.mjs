@@ -14,6 +14,7 @@ await build({
     server: 'src/server.ts',
     'migrate-uploads': 'src/scripts/migrate-uploads.ts',
     'add-demo-photos': 'src/scripts/add-demo-photos.ts',
+    'set-password': 'src/scripts/set-password.ts',
   },
   outdir: 'dist',
   bundle: true,

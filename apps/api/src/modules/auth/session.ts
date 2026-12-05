@@ -16,6 +16,11 @@ export const SESSION_COOKIE = 'vetnexa_session';
 export interface SessionPayload {
   sub: string; // user id
   role: UserRole;
+  /**
+   * The user's sessionVersion when this session was made. Changing or resetting the password
+   * raises the version, so every older session stops matching and is refused at once.
+   */
+  sv: number;
 }
 
 export function createSessionToken(payload: SessionPayload): string {
@@ -35,7 +40,9 @@ export function readSessionToken(token: string | undefined): SessionPayload | nu
       issuer: 'vetnexa-api',
     });
     if (typeof decoded === 'string' || typeof decoded.sub !== 'string') return null;
-    return { sub: decoded.sub, role: decoded['role'] as UserRole };
+    // Sessions made before session versions existed count as version 0.
+    const sv = typeof decoded['sv'] === 'number' ? decoded['sv'] : 0;
+    return { sub: decoded.sub, role: decoded['role'] as UserRole, sv };
   } catch {
     return null;
   }

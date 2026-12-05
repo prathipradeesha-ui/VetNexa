@@ -18,7 +18,8 @@
     "db:reset": "prisma migrate reset --force",
     "db:studio": "prisma studio",
     "storage:migrate": "tsx src/scripts/migrate-uploads.ts",
-    "demo:photos": "tsx src/scripts/add-demo-photos.ts"
+    "demo:photos": "tsx src/scripts/add-demo-photos.ts",
+    "set-password": "tsx src/scripts/set-password.ts"
   },
   "devDependencies": {
     "@types/cookie-parser": "^1.4.10",

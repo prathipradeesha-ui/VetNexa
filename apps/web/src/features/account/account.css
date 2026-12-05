@@ -1,0 +1,11 @@
+/* My account page: the forms stacked one under another. */
+.account-sections {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-4);
+}
+.account-note {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}

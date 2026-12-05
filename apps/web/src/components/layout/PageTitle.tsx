@@ -38,6 +38,7 @@ const TITLES: [pattern: string, title: string][] = [
   ['/dashboard/consultations/:id', 'Consultation details'],
   ['/dashboard/applications', 'My adoption applications'],
   ['/dashboard/assistant', 'Ask VetNexa'],
+  ['/dashboard/account', 'My account'],
   ['/dashboard/rescue', 'Rescue board'],
   ['/dashboard/rescue/new', 'Report an animal'],
   ['/dashboard/rescue/:id', 'Rescue report'],

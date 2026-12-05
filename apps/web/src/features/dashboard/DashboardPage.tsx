@@ -1,6 +1,6 @@
 import { ROLE_LABELS } from '@vetnexa/shared';
 import { Mail, MapPin, Phone, ShieldCheck, Stethoscope, UserRound } from 'lucide-react';
-import { useLocation } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { Alert } from '../../components/ui/Alert';
 import { PageLoader } from '../../components/ui/PageLoader';
 import { useCurrentUser } from '../auth/useAuth';
@@ -98,6 +98,9 @@ export function DashboardPage() {
               <dd>{dateFormat.format(new Date(user.createdAt))}</dd>
             </div>
           </dl>
+          <Link to="/dashboard/account" className="btn btn--secondary btn--sm">
+            Edit my account
+          </Link>
         </section>
 
         {user.vetProfile && (

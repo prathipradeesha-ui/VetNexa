@@ -112,6 +112,7 @@ function ClinicProfile({ clinic }: { clinic: ClinicDetail }) {
                           .filter(Boolean)
                           .join(' · ') || 'General practice'}
                       </span>
+                      {vet.bio && <p className="vet-list__bio">{vet.bio}</p>}
                     </div>
                     <span className="badge">Verified</span>
                   </li>

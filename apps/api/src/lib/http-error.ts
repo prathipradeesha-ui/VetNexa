@@ -32,6 +32,15 @@ export class HttpError extends Error {
     return new HttpError(403, 'FORBIDDEN', message);
   }
 
+  /** The account has a temporary password: only changing it (or signing out) is allowed. */
+  static passwordChangeRequired() {
+    return new HttpError(
+      403,
+      'PASSWORD_CHANGE_REQUIRED',
+      'Please choose a new password before you continue.',
+    );
+  }
+
   static notFound(message = 'Resource not found') {
     return new HttpError(404, 'NOT_FOUND', message);
   }

@@ -5,6 +5,7 @@ import type {
   ContactStatus,
   ContactTopic,
   ModerationStatus,
+  TemporaryPasswordData,
   UserRole,
 } from '@vetnexa/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -129,6 +130,17 @@ export function useSetUserStatus() {
     mutationFn: ({ id, status }: { id: string; status: AccountStatus }) =>
       api(`/admin/users/${id}/status`, { method: 'PATCH', body: { status } }),
     onSuccess: invalidate,
+  });
+}
+
+/** After a recorded identity check, sets a random temporary password. Shown once. */
+export function useSetTemporaryPassword() {
+  return useMutation({
+    mutationFn: ({ id, check }: { id: string; check: TemporaryPasswordData }) =>
+      api<{ temporaryPassword: string }>(`/admin/users/${id}/temporary-password`, {
+        method: 'POST',
+        body: check,
+      }).then((r) => r.temporaryPassword),
   });
 }
 
