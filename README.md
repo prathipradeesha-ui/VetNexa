@@ -22,7 +22,9 @@ VetNexa is built for **dogs and cats only**. It connects their owners, veterinar
   every vet clinic around the user, directions and call buttons, reviews
 - Rescue reporting with a privacy-safe map, and adoption
 - AI pet-care assistant, on its own page and as a floating chat in the corner of every page
-- Admin dashboard
+- Admin dashboard, including temporary passwords for users who forgot theirs
+- My account: change details, sign-in email and password (other devices are signed out);
+  vets add their specialisation, experience and a short introduction
 - **Installable app**: add VetNexa to a phone's home screen; emergency help keeps working
   without a connection
 
@@ -185,7 +187,25 @@ Useful commands: `npm run lint`, `npm run typecheck`, `npm test`, `npm run db:st
 
 ### Demo accounts
 
-All demo accounts use the password `VetNexa@2026` (defined in `apps/api/prisma/seed.ts`). Development use only.
+A freshly seeded database gives every demo account the password `VetNexa@2026` (defined in
+`apps/api/prisma/seed.ts`). Development use only.
+
+If you can no longer sign in to a demo account (for example after giving it a private password
+before sharing, see "Sharing a demo link"), give it a temporary password from the server:
+
+```powershell
+docker compose exec api node dist/set-password.js admin@vetnexa.lk
+```
+
+It prints a random temporary password once. Sign in with it and VetNexa asks you to choose your
+own before anything else works. Every other session for that account is signed out, and the
+reset is logged. Passwords are never typed on the command line, because they would stay in the
+shell history. Add `--note "<reason>"` to record why, or `--help` for details. (Without Docker:
+`npm run set-password -w @vetnexa/api -- admin@vetnexa.lk`.)
+
+For other people's forgotten passwords, an administrator uses **Administration → Users →
+Temporary password**, after checking who is asking (see the
+[user guide](docs/user-guide.md#10-administrators)).
 
 | Role                                 | Email                          |
 | ------------------------------------ | ------------------------------ |

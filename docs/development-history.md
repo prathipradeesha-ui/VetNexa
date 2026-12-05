@@ -48,6 +48,7 @@ After the 26 stages:
 | Real photo collection | Community photo tier with clarity, duplicate, watermark and species checks; 841 clear dog and cat photos in 22 categories, each with its source and licence | `eb8c922`, `0bbee5d`, `e65c3cb`, `5159a39`, `9758cc6`, `4a20662`, `5e25fae`, `01c30bd` (22–27 Nov) |
 | Skin check            | Advisory skin-condition model trained and evaluated on the real photos, saved with each check and shown on web and phone                                    | `6e8fd91`, `dbdd7a3`, `51cb601`, `af1d719`, `7d53204`, `3599970` (27–28 Nov)                       |
 | Follow-up check-ins   | Plan a look again after a wound check, answer better, same or worse, reminders on the dashboard                                                             | `6c45a67`, `4c79637` (27 Nov)                                                                      |
+| My account            | Change details, email and password; admin temporary passwords for forgotten passwords; vets' professional profile                                           | 5 Dec                                                                                              |
 
 Stage 22 (maps) was finished before Stage 21 (evaluation) because the maps and emergency mode
 were requested during Stage 20; the table follows the real order of the commits.

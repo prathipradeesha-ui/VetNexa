@@ -81,6 +81,20 @@ the sign-out button at the bottom of the side menu when you share a computer.
 
 After 10 unsuccessful sign-in attempts within 15 minutes, wait 15 minutes before trying again.
 
+### My account
+
+**My account** in the side menu (or **Edit my account** on the dashboard) lets you:
+
+- change your name, mobile number and town;
+- change the email you sign in with (you type your current password to confirm it is you);
+- change your password. Any other phone or computer signed in to your account is signed out.
+
+**Forgot your password?** Use the **Contact us** link on the sign-in page and give the email you
+signed up with. An administrator then checks it is really you: they call you back on the mobile
+number saved on your account, or check your photo ID in person. They will never use a number you
+give them in the message. Then they give you a temporary password. Sign in with it and VetNexa
+takes you straight to **My account**: nothing else opens until you have chosen your own password.
+
 ## 3. Pet owners
 
 Your **dashboard** shows upcoming appointments, care that is due soon and your pets.
@@ -252,6 +266,9 @@ After your licence is verified you can:
   outcome when an appointment is completed.
 - **Patients:** open a pet's health history while you have an active consultation with it, and
   add records that the owner cannot change.
+- **Professional profile:** on **My account**, add your specialisation, years of experience and
+  a short introduction. Owners see it on your clinic's page. Your licence number can only be
+  corrected by an administrator.
 
 ![Veterinarian's consultations](images/guide/vet-consultations.jpg)
 
@@ -269,18 +286,40 @@ After your licence is verified you can:
 
 **Administration** has six tabs:
 
-| Tab              | Use                                                                 |
-| ---------------- | ------------------------------------------------------------------- |
-| Statistics       | What needs attention, platform numbers and weekly charts            |
-| Users            | Search users, suspend or reactivate accounts (takes effect at once) |
-| Vet verification | Check licence numbers and approve or reject veterinarians           |
-| Clinics          | Add and edit clinics, opening hours and services; hide a clinic     |
-| Reviews          | Hide unsuitable reviews (the clinic's rating updates)               |
-| Messages         | Read and close messages from the contact form                       |
+| Tab              | Use                                                                                            |
+| ---------------- | ---------------------------------------------------------------------------------------------- |
+| Statistics       | What needs attention, platform numbers and weekly charts                                       |
+| Users            | Search users, suspend or reactivate accounts (takes effect at once), give a temporary password |
+| Vet verification | Check licence numbers and approve or reject veterinarians                                      |
+| Clinics          | Add and edit clinics, opening hours and services; hide a clinic                                |
+| Reviews          | Hide unsuitable reviews (the clinic's rating updates)                                          |
+| Messages         | Read and close messages from the contact form                                                  |
+
+**Someone forgot their password.** Anyone can claim to own an account, so check who is asking
+before you give out a temporary password:
+
+1. Find the account on **Users**. Do not use contact details from their message.
+2. Check their identity in one of two ways:
+   - **Call back** the mobile number saved on the account (shown under **Temporary password**),
+     and ask them to confirm details only the owner would know, such as their pets' names;
+   - or **in person**: check photo ID against the name on the account.
+
+   If the account has no mobile number, only the in-person check is possible. If you cannot
+   confirm who they are, do not reset the password.
+
+3. Press **Temporary password**, choose how you checked, write what you checked (for example
+   "Called 077… on file; confirmed pet names") and tick **I have confirmed this person owns the
+   account**. VetNexa will not issue a password without these.
+4. The new password is shown once. Give it to them privately, on the same call or in person.
+
+Their old password and every signed-in device stop working at once. Until they choose their own
+password, they can do nothing else in VetNexa. Each reset is recorded with your name, the check
+you made and your note (never the password).
 
 ![Administration overview](images/guide/admin-overview.jpg)
 
-Administrators cannot suspend themselves or other administrators.
+Administrators cannot suspend, or give a temporary password to, themselves or other
+administrators.
 
 ## 11. Installing VetNexa on your phone
 
@@ -317,6 +356,7 @@ or skin, and there were not enough answers to decide safely. Please see a veteri
 **I am a vet but cannot see patients.** An administrator has not verified your licence yet.
 
 **I forgot my password.** Password reset by email is not available in this version. Use
-**Forgot your password? Contact support** on the sign-in page and an administrator will help.
+**Contact us** under the sign-in form. An administrator checks it is you and gives you a temporary
+password; you then choose your own (see [My account](#my-account)).
 
 **Contact:** Pradeesha Baskaran, 0785503592, or the **Contact** page in VetNexa.

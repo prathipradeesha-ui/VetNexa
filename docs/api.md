@@ -44,14 +44,30 @@ Every error has the same shape:
 
 ## Authentication
 
-| Method | Path             | Access    | Description                                                                          |
-| ------ | ---------------- | --------- | ------------------------------------------------------------------------------------ |
-| POST   | `/auth/register` | Public    | Create an OWNER, VET or RESCUER account and sign in. Vets must send `licenseNumber`. |
-| POST   | `/auth/login`    | Public    | Sign in with `email` and `password`.                                                 |
-| POST   | `/auth/logout`   | Public    | Clear the session cookie.                                                            |
-| GET    | `/auth/me`       | Signed in | The current user's profile.                                                          |
+| Method | Path                   | Access    | Description                                                                          |
+| ------ | ---------------------- | --------- | ------------------------------------------------------------------------------------ |
+| POST   | `/auth/register`       | Public    | Create an OWNER, VET or RESCUER account and sign in. Vets must send `licenseNumber`. |
+| POST   | `/auth/login`          | Public    | Sign in with `email` and `password`.                                                 |
+| POST   | `/auth/logout`         | Public    | Clear the session cookie.                                                            |
+| GET    | `/auth/me`             | Signed in | The current user's profile.                                                          |
+| PATCH  | `/auth/me`             | Signed in | My account: `firstName`, `lastName`, optional `phone` and `city`.                    |
+| PUT    | `/auth/me/email`       | Signed in | New sign-in `email`, with `currentPassword`. `409` if the email is taken.            |
+| PUT    | `/auth/me/password`    | Signed in | `currentPassword`, `newPassword`, `confirmPassword`. Signs out other devices.        |
+| PUT    | `/auth/me/vet-details` | Vet       | `specialization`, `yearsExperience` (0–60) and `bio`, shown on the clinic page.      |
 
-Sign-in and sign-up allow 10 failed attempts per 15 minutes per IP address.
+Sign-in and sign-up allow 10 failed attempts per 15 minutes per IP address. Changing the email
+or password shares that limit, because both check the current password. A wrong current
+password returns `422` with the error on the `currentPassword` field.
+
+**Ending other sessions.** Each user has a `sessionVersion` number, copied into every session
+token. Changing the password, or being given a temporary one, raises it, so every session made
+before is refused (`401`) on its next request, even one created in the same second. The browser
+that changed the password receives a new session.
+
+**Temporary passwords.** While `mustChangePassword` is `true`, the API allows only
+`GET /auth/me`, `PUT /auth/me/password` and `POST /auth/logout` (public pages still work, as for a
+visitor). Every other protected route answers `403` with the code `PASSWORD_CHANGE_REQUIRED`,
+whether the request comes from the website or not.
 
 **Register body**
 
@@ -82,6 +98,7 @@ Sign-in and sign-up allow 10 failed attempts per 15 minutes per IP address.
     "status": "ACTIVE",
     "city": null,
     "avatarUrl": null,
+    "mustChangePassword": false,
     "createdAt": "2026-11-19T17:00:00.000Z",
     "vetProfile": null
   }
@@ -337,28 +354,36 @@ Retrieval-based assistant; see [assistant.md](assistant.md) for how answers are 
 All routes require the `ADMIN` role. Lists are paginated 20 at a time and return
 `{ page, pageSize, total, pages }` alongside the items.
 
-| Method | Path                               | Description                                                           |
-| ------ | ---------------------------------- | --------------------------------------------------------------------- |
-| GET    | `/admin/stats`                     | Platform counts (users, pets, clinics, AI use, rescue, adoption).     |
-| GET    | `/admin/users`                     | Users; filters `q` (name or email), `role`, `status`, `page`.         |
-| PATCH  | `/admin/users/:userId/status`      | Body `{ "status": "SUSPENDED" }` or `"ACTIVE"`.                       |
-| GET    | `/admin/vets/pending`              | Active veterinarians waiting for licence verification.                |
-| PATCH  | `/admin/vets/:userId/verification` | Body `{ "approved": true }` to verify, `false` to revoke.             |
-| GET    | `/admin/clinics`                   | All clinics, including hidden ones; optional `q`.                     |
-| POST   | `/admin/clinics`                   | Add a clinic.                                                         |
-| GET    | `/admin/clinics/:id`               | One clinic with every field.                                          |
-| PUT    | `/admin/clinics/:id`               | Edit a clinic.                                                        |
-| PATCH  | `/admin/clinics/:id/active`        | Body `{ "isActive": false }` hides it from the public directory.      |
-| GET    | `/admin/reviews`                   | Reviews; filter `status` (`APPROVED`, `REJECTED`), `page`.            |
-| PATCH  | `/admin/reviews/:id`               | Body `{ "status": "REJECTED" }` hides, `"APPROVED"` shows again.      |
-| GET    | `/admin/messages`                  | Contact messages; filter `status` (`NEW`, `IN_PROGRESS`, `RESOLVED`). |
-| PATCH  | `/admin/messages/:id`              | Body `{ "status": "RESOLVED" }`.                                      |
+| Method | Path                                      | Description                                                                                 |
+| ------ | ----------------------------------------- | ------------------------------------------------------------------------------------------- |
+| GET    | `/admin/stats`                            | Platform counts (users, pets, clinics, AI use, rescue, adoption).                           |
+| GET    | `/admin/users`                            | Users; filters `q` (name or email), `role`, `status`, `page`.                               |
+| PATCH  | `/admin/users/:userId/status`             | Body `{ "status": "SUSPENDED" }` or `"ACTIVE"`.                                             |
+| POST   | `/admin/users/:userId/temporary-password` | Body: the identity check (below). Returns `{ "temporaryPassword": "Kp7m-Rx4t-Qa9w" }` once. |
+| GET    | `/admin/vets/pending`                     | Active veterinarians waiting for licence verification.                                      |
+| PATCH  | `/admin/vets/:userId/verification`        | Body `{ "approved": true }` to verify, `false` to revoke.                                   |
+| GET    | `/admin/clinics`                          | All clinics, including hidden ones; optional `q`.                                           |
+| POST   | `/admin/clinics`                          | Add a clinic.                                                                               |
+| GET    | `/admin/clinics/:id`                      | One clinic with every field.                                                                |
+| PUT    | `/admin/clinics/:id`                      | Edit a clinic.                                                                              |
+| PATCH  | `/admin/clinics/:id/active`               | Body `{ "isActive": false }` hides it from the public directory.                            |
+| GET    | `/admin/reviews`                          | Reviews; filter `status` (`APPROVED`, `REJECTED`), `page`.                                  |
+| PATCH  | `/admin/reviews/:id`                      | Body `{ "status": "REJECTED" }` hides, `"APPROVED"` shows again.                            |
+| GET    | `/admin/messages`                         | Contact messages; filter `status` (`NEW`, `IN_PROGRESS`, `RESOLVED`).                       |
+| PATCH  | `/admin/messages/:id`                     | Body `{ "status": "RESOLVED" }`.                                                            |
 
 **Rules**
 
 - Statistics contain counts only, never personal data.
 - A suspended user receives `403` on their very next request, because the session check reloads
   the account every time. Admins cannot suspend themselves or other administrators (`403`).
+- A temporary password needs a recorded identity check:
+  `{ "identityCheck": "PHONE_CALLBACK" | "IN_PERSON", "note": "what was checked (10–300 characters)", "identityConfirmed": true }`.
+  `PHONE_CALLBACK` is refused (`422`) when the account has no mobile number to call back.
+- It is random, shown only in that response (`Cache-Control: no-store`) and stored only as a
+  bcrypt hash. It ends every session for the account and sets `mustChangePassword` (see
+  Authentication). Each reset is logged in `PasswordReset` (user, admin, method, note; never the
+  password). Not for the admin's own or other admin accounts.
 - Clinic slugs (public URLs) are created from the name and town, made unique, and never change
   when a clinic is edited, so shared links keep working. Hiding a clinic keeps its history.
 - Clinic form: phone `0XXXXXXXXX` or `+94XXXXXXXXX`; opening hours `HH:MM-HH:MM` or `Closed`
@@ -373,6 +398,7 @@ All routes require the `ADMIN` role. Lists are paginated 20 at a time and return
 | ------------------------------------------------------------------------------------- | -------------------------------- |
 | Session must be valid and not expired                                                 | `authenticate` middleware        |
 | User is re-loaded on every request, so suspensions and role changes apply immediately | `authenticate` middleware        |
+| Sessions issued before the last password change are refused                           | `authenticate` middleware        |
 | Route limited to certain roles                                                        | `authorize(...roles)` middleware |
 | Vets need admin verification before seeing clinical data                              | `requireVerifiedVet` middleware  |
 | Password hash never leaves the API                                                    | `toPublicUser` serializer        |
