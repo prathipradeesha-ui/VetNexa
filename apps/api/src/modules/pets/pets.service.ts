@@ -118,9 +118,16 @@ export function petsService(prisma: PrismaClient) {
 
     async remove(ownerId: string, petId: string) {
       const pet = await findOwnedPet(ownerId, petId);
-      // Health records and assessments are removed with the pet (onDelete: Cascade).
+      // Health records and assessments are removed with the pet (onDelete: Cascade), but their
+      // photos live in the object store, so collect them first and delete them afterwards.
+      const assessments = await prisma.woundAssessment.findMany({
+        where: { petId },
+        select: { imageUrl: true },
+      });
       await prisma.pet.delete({ where: { id: petId } });
-      await deleteUpload(pet.photoUrl);
+      await Promise.all(
+        [pet.photoUrl, ...assessments.map((row) => row.imageUrl)].map(deleteUpload),
+      );
     },
 
     async setPhoto(ownerId: string, petId: string, image: Buffer) {

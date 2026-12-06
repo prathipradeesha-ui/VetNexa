@@ -325,6 +325,25 @@ describe('AI wound assessments', () => {
     await agent.get(`/api/assessments/${id}`).expect(404);
   });
 
+  it('deletes the wound photos when the pet is deleted', async () => {
+    const { agent, pet } = await ownerWithPet();
+    const imageUrls: string[] = [];
+    for (let i = 0; i < 2; i += 1) {
+      const created = await agent
+        .post('/api/assessments')
+        .field('petId', pet.id)
+        .attach('photo', await photo(), 'wound.jpg')
+        .expect(201);
+      imageUrls.push(created.body.assessment.imageUrl);
+    }
+    for (const url of imageUrls) expect(existsSync(uploadPath(url))).toBe(true);
+
+    await agent.delete(`/api/pets/${pet.id}`).expect(204);
+
+    for (const url of imageUrls) expect(existsSync(uploadPath(url))).toBe(false);
+    expect(await testPrisma.woundAssessment.count({ where: { petId: pet.id } })).toBe(0);
+  });
+
   it('requires a photo and a pet', async () => {
     const { agent, pet } = await ownerWithPet();
     await agent.post('/api/assessments').field('petId', pet.id).expect(422);
