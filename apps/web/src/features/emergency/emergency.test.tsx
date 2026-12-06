@@ -153,6 +153,47 @@ describe('emergency page without an account', () => {
     expect(form.get('photo')).toBeInstanceOf(File);
   });
 
+  it('shows an urgent result without a wound type when the photo could not be assessed', async () => {
+    mockApi({
+      ...baseApi,
+      'GET /api/clinics': { status: 200, body: { clinics: [far, near], total: 2, facets } },
+      'POST /api/emergency/assess': {
+        status: 200,
+        body: {
+          assessment: {
+            ...assessment,
+            predictedClass: null,
+            confidence: null,
+            probabilities: {},
+            severity: 'SEVERE',
+            triage: 'URGENT',
+            summary: 'Emergency signs were reported.',
+            guidance: 'Go to a clinic now. The photo was not used for this result: too blurry.',
+          },
+          stored: false,
+        },
+      },
+    });
+    renderRoute('/emergency');
+
+    const section = (
+      await screen.findByRole('heading', { name: /Check a wound with your camera/ })
+    ).closest('section')!;
+    await userEvent.click(within(section).getByRole('radio', { name: 'Dog' }));
+    await userEvent.upload(
+      within(section).getByLabelText('Photo of the wound or skin'),
+      new File(['jpeg'], 'wound.jpg', { type: 'image/jpeg' }),
+    );
+    await userEvent.click(within(section).getByRole('checkbox', { name: /I understand/ }));
+    await userEvent.click(within(section).getByRole('button', { name: 'Check wound now' }));
+
+    expect(await within(section).findByText('Emergency signs were reported.')).toBeInTheDocument();
+    expect(within(section).getByText('Urgent veterinary attention')).toBeInTheDocument();
+    expect(section).toHaveTextContent('The photo was not used for this result');
+    expect(section).not.toHaveTextContent('Photo model confidence');
+    expect(section).not.toHaveTextContent('NaN');
+  });
+
   it('shows the nearest clinic with directions right on an urgent result, without an account', async () => {
     mockApi({
       ...baseApi,

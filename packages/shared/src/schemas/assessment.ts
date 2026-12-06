@@ -150,11 +150,31 @@ export interface WoundAssessmentResult {
   createdAt: string;
 }
 
-/** Result of an emergency check made without an account (never stored). */
+/**
+ * A result that is shown but never stored: an emergency check made without an account, or a
+ * check that emergency signs made urgent although the photo could not be assessed. In that
+ * case there is no wound type or confidence, so both are null.
+ */
 export type GuestAssessmentResult = Omit<
   WoundAssessmentResult,
-  'id' | 'pet' | 'imageUrl' | 'ownerNotes' | 'createdAt' | 'followUps'
-> & { species: (typeof SPECIES)[number] };
+  | 'id'
+  | 'pet'
+  | 'imageUrl'
+  | 'ownerNotes'
+  | 'createdAt'
+  | 'followUps'
+  | 'predictedClass'
+  | 'confidence'
+> & {
+  species: (typeof SPECIES)[number];
+  predictedClass: string | null;
+  confidence: number | null;
+};
+
+/** Answer to POST /assessments: the stored check, or an urgent result that was not stored. */
+export type CreateAssessmentResponse =
+  | { assessment: WoundAssessmentResult; stored?: undefined }
+  | { assessment: GuestAssessmentResult; stored: false };
 
 /** Whether the assessment service can be used right now. */
 export interface AssessmentServiceStatus {

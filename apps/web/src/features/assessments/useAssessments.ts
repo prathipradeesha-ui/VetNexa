@@ -1,5 +1,6 @@
 import type {
   AssessmentServiceStatus,
+  CreateAssessmentResponse,
   FollowUpUpdate,
   WoundAssessmentResult,
   WoundFollowUp,
@@ -54,12 +55,12 @@ export function useCreateAssessment() {
       if (ownerNotes) form.append('ownerNotes', ownerNotes);
       if (answers) form.append('answers', JSON.stringify(answers));
       form.append('photo', photo);
-      return apiForm<{ assessment: WoundAssessmentResult }>('/assessments', form).then(
-        (r) => r.assessment,
-      );
+      return apiForm<CreateAssessmentResponse>('/assessments', form);
     },
-    onSuccess: (assessment) => {
-      queryClient.setQueryData(assessmentKeys.detail(assessment.id), assessment);
+    onSuccess: (created) => {
+      // An urgent result whose photo could not be assessed is shown but not stored.
+      if (created.stored === false) return;
+      queryClient.setQueryData(assessmentKeys.detail(created.assessment.id), created.assessment);
       void queryClient.invalidateQueries({ queryKey: assessmentKeys.all, exact: true });
     },
   });

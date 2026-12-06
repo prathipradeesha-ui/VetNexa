@@ -24,7 +24,17 @@ import '../assessments/assessments.css';
 const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_MB = 5;
 
-function GuestResult({ result, onAgain }: { result: GuestAssessmentResult; onAgain: () => void }) {
+/**
+ * A wound check result that was not stored: every guest check, and a signed-in check that
+ * emergency signs made urgent although the photo could not be assessed.
+ */
+export function GuestResult({
+  result,
+  onAgain,
+}: {
+  result: GuestAssessmentResult;
+  onAgain: () => void;
+}) {
   const { data: user } = useCurrentUser();
   return (
     <div className="guest-result" aria-live="polite">
@@ -38,7 +48,7 @@ function GuestResult({ result, onAgain }: { result: GuestAssessmentResult; onAga
           <TriageBadge outcome={result.triage} />
         </div>
         <p className="assessment-verdict__meaning">{OUTCOME_MEANING[result.triage]}</p>
-        {result.status === 'ASSESSED' && (
+        {result.status === 'ASSESSED' && result.confidence !== null && (
           <p className="field__hint">Photo model confidence: {percent(result.confidence)}</p>
         )}
         <h4 className="assessment-verdict__subtitle">What to do now</h4>

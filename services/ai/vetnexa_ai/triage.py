@@ -24,8 +24,8 @@ veterinary attention, or *unable to assess safely* when the overall reliability 
   lower the outcome: "urgent" can drop at most to a consultation, and "see a vet" can never end
   as routine care – missed urgent cases are the most important error to avoid;
 * a reliable photo of a cut, puncture or infection always recommends a vet;
-* when the evidence is too weak to assess but any input points to urgent care, the result is
-  urgent rather than "unable to assess".
+* when the evidence is too weak to assess but any input that was used (reliability above 0)
+  points to urgent care, the result is urgent rather than "unable to assess".
 """
 
 from __future__ import annotations
@@ -159,7 +159,9 @@ def fuse(image: dict | None, symptoms: dict | None, mode: str = "reliability") -
         overrides.append("Emergency signs were reported, so the result is urgent.")
     elif fused is None or (mode == "reliability" and overall < MIN_RELIABILITY):
         outcome = "UNABLE"
-        if any(i["level"] == "URGENT" for i in inputs):
+        # Only evidence that was used counts: a photo with reliability 0 (unfamiliar) was not
+        # used, so its own urgency level must not make the result urgent.
+        if any(i["level"] == "URGENT" and i["reliability"] > 0 for i in inputs):
             outcome = "URGENT"
             overrides.append(
                 "The evidence is too weak to assess, but part of it points to urgent care, so the "

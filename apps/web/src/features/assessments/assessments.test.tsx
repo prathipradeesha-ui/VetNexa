@@ -308,6 +308,50 @@ describe('new wound check', () => {
     expect(await screen.findByText('This photo cannot be assessed reliably')).toBeInTheDocument();
     expect(screen.getByText(/The photo is too dark/)).toBeInTheDocument();
   });
+
+  it('shows an urgent result for emergency signs even when the photo could not be assessed', async () => {
+    const urgent = {
+      species: 'DOG',
+      status: 'ASSESSED',
+      predictedClass: null,
+      confidence: null,
+      severity: 'SEVERE',
+      referToVet: true,
+      escalated: false,
+      probabilities: {},
+      summary: 'Emergency signs were reported.',
+      guidance:
+        'You reported signs of an emergency. The photo was not used for this result: The photo is too dark.',
+      modelVersion: 'wound-resnet18-test',
+      demoModel: false,
+      answers: null,
+      symptoms: null,
+      triage: 'URGENT',
+      triageDetails: null,
+      skinCheck: null,
+      disclaimer: 'Not a diagnosis.',
+    };
+    setup({
+      'POST /api/assessments': { status: 200, body: { assessment: urgent, stored: false } },
+      'GET /api/clinics': clinicsNearby,
+    });
+    const { router } = renderRoute('/dashboard/assessments/new?petId=pet-1');
+    await userEvent.click(await screen.findByRole('button', { name: 'Next' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Next' }));
+    await userEvent.upload(await screen.findByLabelText('Photo of the wound'), photo());
+    await userEvent.click(screen.getByRole('checkbox', { name: /I understand/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Check wound' }));
+
+    expect(await screen.findByText('Emergency signs were reported.')).toBeInTheDocument();
+    expect(screen.getByText('Urgent veterinary attention')).toBeInTheDocument();
+    expect(screen.getByText(/The photo was not used for this result/)).toBeInTheDocument();
+    // No wound type or confidence is shown for a photo that was not assessed.
+    expect(screen.queryByText(/confidence/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/NaN/)).not.toBeInTheDocument();
+    expect(screen.getByText(/not saved/)).toBeInTheDocument();
+    // There is no stored result to open, so the page stays on the check.
+    expect(router.state.location.pathname).toBe('/dashboard/assessments/new');
+  });
 });
 
 describe('wound check result', () => {

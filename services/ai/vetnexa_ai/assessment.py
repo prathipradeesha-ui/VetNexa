@@ -89,6 +89,13 @@ RED_FLAG_GUIDANCE = (
     "bleeding with a clean cloth on the way."
 )
 
+PHOTO_NOT_USED = "The photo could not be used, so it did not affect this result."
+
+NOT_ENOUGH_EVIDENCE_GUIDANCE = (
+    "There was not enough reliable information to assess this safely. Please consult a "
+    "veterinarian, especially if the wound is bleeding, swollen or painful."
+)
+
 #: How each triage outcome is stored in the existing severity field.
 OUTCOME_SEVERITY = {
     "ROUTINE": "MINOR",
@@ -103,26 +110,36 @@ def describe(image_result: dict | None, triage: dict, evidence: dict | None) -> 
     outcome = triage["outcome"]
     image_input = next((i for i in triage["inputs"] if i["source"] == "image"), None)
     image_used = image_input is not None and image_input["reliability"] > 0
+    # The photo was checked but left out (reliability 0, e.g. unfamiliar): say so, with the reason.
+    photo_not_used = (
+        next((n for n in image_input["notes"] if "not used" in n), PHOTO_NOT_USED)
+        if image_input is not None and not image_used
+        else None
+    )
 
     if evidence and evidence["redFlags"]:
         labels = "; ".join(flag["label"].lower() for flag in evidence["redFlags"])
         summary = "Emergency signs were reported."
         guidance = f"{RED_FLAG_GUIDANCE} Reported: {labels}."
+        if photo_not_used:
+            guidance += f" {photo_not_used} This result is based only on the emergency signs."
     elif outcome == "UNABLE":
         summary = "This could not be assessed safely."
         reasons = [note for i in triage["inputs"] for note in i["notes"]]
-        guidance = " ".join([*reasons, UNCERTAIN_GUIDANCE])
+        # "The model is not confident…" is only true when the photo was actually used.
+        closing = UNCERTAIN_GUIDANCE if image_used else NOT_ENOUGH_EVIDENCE_GUIDANCE
+        guidance = " ".join([*reasons, closing])
     elif image_result and image_used:
         summary = image_result["summary"]
         guidance = image_result["guidance"]
     else:
-        summary = "The photo could not be used, so this result is based on your answers."
+        # Not urgent from emergency signs and not "unable", with no usable photo: the answers
+        # decided. The left-out photo's own advice is never shown, because it did not count.
+        summary = "The photo was not used, so this result is based only on your answers."
         guidance = (
-            "Your answers suggest the urgency shown above. A veterinarian can examine the "
-            "problem properly."
+            f"{photo_not_used or PHOTO_NOT_USED} Your answers suggest the urgency shown above. "
+            "A veterinarian can examine the problem properly."
         )
-        if image_result and outcome == "ROUTINE":
-            guidance = image_result["guidance"]
 
     if triage["overrides"] and not (evidence and evidence["redFlags"]):
         guidance += " " + " ".join(triage["overrides"])
@@ -132,7 +149,8 @@ def describe(image_result: dict | None, triage: dict, evidence: dict | None) -> 
         "status": "UNCERTAIN" if outcome == "UNABLE" else "ASSESSED",
         "severity": OUTCOME_SEVERITY[outcome],
         "referToVet": outcome != "ROUTINE",
-        "escalated": outcome != "UNABLE" and RANK.get(outcome, 0) > image_rank,
+        # "Raised" compares the outcome with what the photo showed, so it needs a used photo.
+        "escalated": image_used and outcome != "UNABLE" and RANK.get(outcome, 0) > image_rank,
         "summary": summary,
         "guidance": guidance,
     }
@@ -211,7 +229,12 @@ class Assessor:
             # A poor photo is normally retaken, but emergency signs must never wait for that.
             if evidence and evidence["redFlags"]:
                 triage = fuse(None, evidence, self.fusion)
-                return {**rejected, **describe(None, triage, evidence), "triage": triage}
+                described = describe(None, triage, evidence)
+                # Keep the reasons the photo was rejected; the result rests on the signs alone.
+                described["guidance"] += " The photo was not used for this result: " + " ".join(
+                    quality.problems
+                )
+                return {**rejected, **described, "triage": triage}
             return rejected
 
         probabilities, ood = self.analyse(image)

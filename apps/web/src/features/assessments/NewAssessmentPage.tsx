@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/Button';
 import { FieldWrapper } from '../../components/ui/FormField';
 import { PageLoader } from '../../components/ui/PageLoader';
 import { ApiError } from '../../lib/api';
+import { GuestResult } from '../emergency/GuestWoundCheck';
 import { usePets } from '../pets/usePets';
 import { DemoModelNotice, EmergencyNotice } from './AssessmentBits';
 import {
@@ -104,7 +105,10 @@ export function NewAssessmentPage() {
     create.mutate(
       { petId, photo, ownerNotes: notes.trim() || undefined, answers: toPayload(answers) },
       {
-        onSuccess: (assessment) => navigate(`/dashboard/assessments/${assessment.id}`),
+        onSuccess: (created) => {
+          // A stored check opens its result page; an unsaved urgent result is shown below.
+          if (created.stored !== false) navigate(`/dashboard/assessments/${created.assessment.id}`);
+        },
         onError: (error) => {
           const field = error instanceof ApiError ? error.details?.[0] : undefined;
           if (field?.field === 'petId' || field?.field === 'photo') {
@@ -119,6 +123,31 @@ export function NewAssessmentPage() {
 
   const qualityProblems = photoQualityProblems(create.error);
   const unavailable = status.isSuccess && !status.data.available;
+
+  // Emergency signs made the result urgent, but the photo could not be assessed, so the result
+  // was not stored. Show it here instead of opening a stored result page.
+  if (create.data?.stored === false) {
+    const again = () => {
+      create.reset();
+      setPhoto(null);
+      setAnswers(emptyAnswers());
+      setUnderstood(false);
+      setStep(0);
+    };
+    return (
+      <>
+        <Link to="/dashboard/assessments" className="back-link">
+          <ArrowLeft size={16} aria-hidden="true" /> Back
+        </Link>
+        <div className="page-header">
+          <div>
+            <h1>Wound check result</h1>
+          </div>
+        </div>
+        <GuestResult result={create.data.assessment} onAgain={again} />
+      </>
+    );
+  }
 
   return (
     <>

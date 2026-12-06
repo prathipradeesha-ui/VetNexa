@@ -1,8 +1,6 @@
 import {
-  ASSESSMENT_DISCLAIMER,
   guestAssessmentRequestSchema,
   guestRescueReportSchema,
-  SEVERITY_TO_TRIAGE,
   type GuestAssessmentRequest,
   type GuestAssessmentResult,
   type GuestRescueReportData,
@@ -13,6 +11,7 @@ import type { AiClient } from '../../lib/ai-client';
 import { HttpError } from '../../lib/http-error';
 import { singleImage } from '../../middleware/upload';
 import { validate } from '../../middleware/validate';
+import { isUrgentWithoutPhoto, toUnsavedResult } from '../assessments/unsaved-result';
 import { rescueService } from '../rescue/rescue.service';
 
 /**
@@ -57,7 +56,13 @@ export function emergencyRouter(
       const { species, answers } = res.locals['body'] as GuestAssessmentRequest;
       const context = answers ? { ...answers, species: species.toLowerCase() } : undefined;
       const result = await ai.assess(req.file!.buffer, req.file!.mimetype, context);
+      const owner = (answers as GuestAssessmentResult['answers']) ?? null;
 
+      // Emergency signs make the result urgent even when the photo could not be assessed.
+      if (isUrgentWithoutPhoto(result)) {
+        res.json({ assessment: toUnsavedResult(species, owner, result), stored: false });
+        return;
+      }
       if (result.status === 'REJECTED_QUALITY') {
         throw new HttpError(422, 'PHOTO_QUALITY', 'This photo cannot be assessed reliably', {
           problems: result.quality.problems,
@@ -67,27 +72,7 @@ export function emergencyRouter(
         throw HttpError.serviceUnavailable('The AI service returned an incomplete result');
       }
 
-      const assessment: GuestAssessmentResult = {
-        species,
-        status: result.status,
-        predictedClass: result.predictedClass,
-        confidence: result.confidence,
-        severity: result.severity,
-        referToVet: result.referToVet,
-        escalated: result.escalated,
-        probabilities: result.probabilities,
-        summary: result.summary,
-        guidance: result.guidance,
-        modelVersion: result.modelVersion,
-        demoModel: result.demoModel,
-        answers: (answers as GuestAssessmentResult['answers']) ?? null,
-        symptoms: result.symptoms ?? null,
-        triage: result.triage?.outcome ?? SEVERITY_TO_TRIAGE[result.severity],
-        triageDetails: result.triage ?? null,
-        skinCheck: result.skinCheck ?? null,
-        disclaimer: ASSESSMENT_DISCLAIMER,
-      };
-      res.json({ assessment, stored: false });
+      res.json({ assessment: toUnsavedResult(species, owner, result), stored: false });
     },
   );
 

@@ -23,7 +23,9 @@ const listQuery = z.object({ petId: z.string().min(1).max(40).optional() });
  *
  *   GET    /status    whether the AI service and a model are available
  *   GET    /          my assessments, newest first (?petId= to filter)
- *   POST   /          assess a photo (multipart: "photo", "petId", optional "ownerNotes")
+ *   POST   /          assess a photo (multipart: "photo", "petId", optional "ownerNotes");
+ *                     201 with the stored check, or 200 with `stored: false` when emergency
+ *                     signs made it urgent but the photo could not be assessed (not stored)
  *   GET    /:id       one assessment
  *   DELETE /:id       delete an assessment and its photo
  *
@@ -56,12 +58,17 @@ export function assessmentsRouter(prisma: PrismaClient, ai: AiClient, limiter: R
     singleImage('photo'),
     validate(assessmentRequestSchema),
     async (req, res) => {
-      const assessment = await service.create(
+      const created = await service.create(
         currentUser(req).id,
         res.locals['body'] as AssessmentRequest,
         req.file!,
       );
-      res.status(201).json({ assessment });
+      if (created.stored) {
+        res.status(201).json({ assessment: created.assessment });
+      } else {
+        // Urgent because of emergency signs, but the photo could not be assessed: not stored.
+        res.json({ assessment: created.assessment, stored: false });
+      }
     },
   );
 

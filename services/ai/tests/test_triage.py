@@ -137,6 +137,31 @@ def test_unfamiliar_photo_leaves_the_decision_to_the_answers():
     assert result["outcome"] == "CONSULT"
 
 
+def test_an_unused_photo_never_makes_the_result_urgent():
+    # An abscess-like photo that looks unfamiliar is not used (reliability 0), so its own
+    # urgency must not turn "unable to assess" into "urgent".
+    unfamiliar = image(probs(abscess_or_infection=0.85), familiarity=0.2)
+    assert unfamiliar["level"] == "URGENT" and unfamiliar["reliability"] == 0
+
+    alone = fuse(unfamiliar, None)
+    assert alone["outcome"] == "UNABLE"
+    assert alone["overrides"] == []
+
+    few_calm_answers = evaluate_symptoms(
+        parse_answers({"species": "dog", "appetite": "normal", "energy": "normal"})
+    )
+    assert fuse(unfamiliar, few_calm_answers)["outcome"] == "UNABLE"
+
+
+def test_weak_but_used_photo_pointing_to_urgency_is_still_urgent():
+    # Kept on purpose: weak evidence that was used and points to urgent care still escalates.
+    weak = image(probs(abscess_or_infection=0.85), quality=0.2, familiarity=0.6)
+    assert 0 < weak["reliability"] < 0.35 and weak["level"] == "URGENT"
+    result = fuse(weak, None)
+    assert result["outcome"] == "URGENT"
+    assert "too weak to assess" in result["overrides"][0]
+
+
 def test_baseline_modes_for_the_evaluation():
     img = image(probs(healthy_skin=0.97))
     sym = symptoms(cause="bite_fight", signs=["swelling"])
@@ -198,3 +223,66 @@ def test_poor_photo_with_red_flag_gets_urgent_triage(assessor_with_ood):
     assert result["status"] == "ASSESSED"
     assert result["triage"]["outcome"] == "URGENT"
     assert result["referToVet"]
+
+
+# ── Owner-facing explanation when the photo was not used ──
+
+
+def explain(photo_probs, familiarity, evidence):
+    from vetnexa_ai.assessment import apply_safety_rules, describe
+
+    img = image(photo_probs, familiarity=familiarity)
+    triage = fuse(img, evidence)
+    return triage, describe(apply_safety_rules(photo_probs), triage, evidence)
+
+
+def test_unused_photo_result_says_it_rests_on_the_answers_only():
+    # A cut-like photo that looks unfamiliar, with calm complete answers: routine from answers.
+    triage, text = explain(probs(laceration=0.8), 0.2, symptoms())
+    assert triage["outcome"] == "ROUTINE"
+    assert (
+        text["summary"] == "The photo was not used, so this result is based only on your answers."
+    )
+    assert "so it was not used" in text["guidance"]
+    # The left-out photo's own advice for cuts is not shown.
+    assert "stitches" not in text["guidance"]
+    assert text["escalated"] is False
+
+
+def test_unused_photo_with_answers_pointing_to_a_vet():
+    triage, text = explain(probs(healthy_skin=0.9), 0.2, symptoms(cause="bite_fight"))
+    assert triage["outcome"] == "CONSULT"
+    assert "based only on your answers" in text["summary"]
+    # Nothing was "raised" by the model, because the model was not used.
+    assert text["escalated"] is False
+
+
+def test_unable_with_an_unused_photo_does_not_blame_model_confidence():
+    triage, text = explain(probs(abscess_or_infection=0.85), 0.2, None)
+    assert triage["outcome"] == "UNABLE"
+    assert "so it was not used" in text["guidance"]
+    assert "not confident enough" not in text["guidance"]
+    assert "not enough reliable information" in text["guidance"]
+
+
+def test_red_flags_with_an_unused_photo_say_the_photo_was_not_used():
+    evidence = symptoms(redFlags=["collapse"])
+    triage, text = explain(probs(healthy_skin=0.9), 0.2, evidence)
+    assert triage["outcome"] == "URGENT"
+    assert "based only on the emergency signs" in text["guidance"]
+
+
+def test_used_photo_keeps_its_own_summary():
+    triage, text = explain(probs(laceration=0.9), 0.9, symptoms())
+    assert text["summary"] == "The photo most likely shows a cut (laceration)."
+
+
+def test_poor_photo_with_red_flag_keeps_the_rejection_reasons(assessor_with_ood):
+    dark = np.full((320, 320, 3), 5, dtype=np.uint8)
+    answers = parse_answers({"species": "dog", "redFlags": ["heavy_bleeding"]})
+    result = assessor_with_ood.assess(encode(dark), answers)
+    assert result["triage"]["outcome"] == "URGENT"
+    assert result["predictedClass"] is None and result["confidence"] is None
+    assert "The photo was not used for this result:" in result["guidance"]
+    assert all(problem in result["guidance"] for problem in result["quality"]["problems"])
+    assert result["quality"]["problems"]

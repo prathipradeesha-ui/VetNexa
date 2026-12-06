@@ -234,6 +234,64 @@ describe('AI wound assessments', () => {
     expect(await testPrisma.woundAssessment.count()).toBe(0);
   });
 
+  it('returns the urgent result for emergency signs with a blurry photo, without storing it', async () => {
+    const { agent, pet } = await ownerWithPet(
+      'DOG',
+      fakeAi({
+        // What the AI service returns then: urgent triage, but no wound type or confidence.
+        status: 'ASSESSED',
+        predictedClass: null,
+        confidence: null,
+        severity: 'SEVERE',
+        referToVet: true,
+        summary: 'Emergency signs were reported.',
+        guidance: 'Go to a clinic now. The photo was not used for this result: too dark.',
+        probabilities: {},
+        quality: { ok: false, problems: ['The photo is too dark.'] },
+        symptoms: {
+          species: 'dog',
+          redFlags: [{ id: 'collapse', label: 'Collapsed' }],
+          risk: 0,
+          level: 'urgent',
+          rules: [],
+          completeness: 0,
+          missing: [],
+          questionnaireVersion: 'test',
+        } as never,
+        triage: {
+          outcome: 'URGENT',
+          label: 'Urgent veterinary attention',
+          combinedRisk: null,
+          reliability: 0,
+          inputs: [],
+          overrides: ['Emergency signs were reported, so the result is urgent.'],
+          fusion: 'reliability',
+        },
+        skinCheck: null,
+      }),
+    );
+    const res = await agent
+      .post('/api/assessments')
+      .field('petId', pet.id)
+      .field('answers', JSON.stringify({ redFlags: ['collapse'] }))
+      .attach('photo', await photo(), 'dark.jpg')
+      .expect(200);
+
+    expect(res.body.stored).toBe(false);
+    expect(res.body.assessment).toMatchObject({
+      species: 'DOG',
+      triage: 'URGENT',
+      severity: 'SEVERE',
+      referToVet: true,
+      predictedClass: null,
+      confidence: null,
+      answers: expect.objectContaining({ redFlags: ['collapse'] }),
+    });
+    expect(res.body.assessment.guidance).toContain('The photo was not used');
+    // Stored checks always have a wound type and confidence, so this one is not stored.
+    expect(await testPrisma.woundAssessment.count()).toBe(0);
+  });
+
   it("cannot assess, view or delete another owner's records", async () => {
     const ai = fakeAi();
     const first = await ownerWithPet('DOG', ai);

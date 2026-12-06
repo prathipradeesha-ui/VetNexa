@@ -109,6 +109,80 @@ describe('emergency wound check without an account', () => {
       .expect(422);
     expect(res.body.error).toMatchObject({ code: 'PHOTO_QUALITY' });
   });
+
+  // What the AI service returns for a photo that failed the quality checks when emergency signs
+  // were reported: an urgent triage, but no wound type or confidence.
+  const urgentWithoutPhoto: Partial<AiAssessment> = {
+    status: 'ASSESSED',
+    predictedClass: null,
+    confidence: null,
+    severity: 'SEVERE',
+    referToVet: true,
+    summary: 'Emergency signs were reported.',
+    guidance: 'Contact or go to a veterinary clinic now. The photo was not used: too blurry.',
+    probabilities: {},
+    quality: { ok: false, problems: ['The photo is blurry.'] },
+    symptoms: {
+      species: 'dog',
+      redFlags: [{ id: 'heavy_bleeding', label: 'Bleeding that does not stop' }],
+      risk: 0,
+      level: 'urgent',
+      rules: [],
+      completeness: 0,
+      missing: [],
+      questionnaireVersion: 'test',
+    } as never,
+    triage: {
+      outcome: 'URGENT',
+      label: 'Urgent veterinary attention',
+      combinedRisk: null,
+      reliability: 0,
+      inputs: [],
+      overrides: ['Emergency signs were reported, so the result is urgent.'],
+      fusion: 'reliability',
+    },
+  };
+
+  it('returns the urgent result when emergency signs were reported with a blurry photo', async () => {
+    const res = await request(testApp({ aiClient: fakeAi(urgentWithoutPhoto) }))
+      .post('/api/emergency/assess')
+      .field('species', 'DOG')
+      .field('answers', JSON.stringify({ redFlags: ['heavy_bleeding'] }))
+      .attach('photo', await photo(), 'blurry.jpg')
+      .expect(200);
+    expect(res.body.stored).toBe(false);
+    expect(res.body.assessment).toMatchObject({
+      triage: 'URGENT',
+      severity: 'SEVERE',
+      referToVet: true,
+      // Nothing is invented for a photo that was not assessed.
+      predictedClass: null,
+      confidence: null,
+      probabilities: {},
+      symptoms: { redFlags: [{ id: 'heavy_bleeding' }] },
+    });
+    expect(res.body.assessment.guidance).toContain('The photo was not used');
+  });
+
+  it('also returns it when the AI marks the photo as rejected but the triage is urgent', async () => {
+    const ai = fakeAi({ ...urgentWithoutPhoto, status: 'REJECTED_QUALITY' });
+    const res = await request(testApp({ aiClient: ai }))
+      .post('/api/emergency/assess')
+      .field('species', 'DOG')
+      .field('answers', JSON.stringify({ redFlags: ['heavy_bleeding'] }))
+      .attach('photo', await photo(), 'blurry.jpg')
+      .expect(200);
+    expect(res.body.assessment).toMatchObject({ triage: 'URGENT', status: 'UNCERTAIN' });
+  });
+
+  it('still reports a broken AI answer without emergency signs as unavailable', async () => {
+    const ai = fakeAi({ predictedClass: null, confidence: null });
+    await request(testApp({ aiClient: ai }))
+      .post('/api/emergency/assess')
+      .field('species', 'DOG')
+      .attach('photo', await photo(), 'wound.jpg')
+      .expect(503);
+  });
 });
 
 describe('emergency rescue report without an account', () => {
