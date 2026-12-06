@@ -331,7 +331,8 @@ stored before Stage 20), `skinCheck` and `disclaimer`.
 **Skin check (advisory):** when the AI service has a skin-condition model loaded, `skinCheck`
 holds `status` (`SUGGESTED`, `UNSURE` or `UNFAMILIAR`), `condition` and `label` (only when
 suggested), `confidence`, `advice`, `probabilities` and `modelVersion`. It never changes
-`triage`. It is `null` for older results or when no skin model is loaded.
+`triage`. It is `null` for older results, when no skin model is loaded, or when the photo failed
+the quality checks, including the answers-only results given for such a photo.
 
 **Rules**
 

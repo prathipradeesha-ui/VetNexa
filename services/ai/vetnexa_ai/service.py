@@ -122,8 +122,10 @@ def create_app(
 
     def assess_photo(data: bytes, answers: Answers | None) -> dict:
         result = assessor.assess(data, answers)
-        # The advisory skin check only runs on photos that passed the quality checks.
-        if skin is not None and result.get("status") != "REJECTED_QUALITY":
+        # The advisory skin check only runs on photos that passed the quality checks. The status
+        # is not enough: a poor photo with answers that point to a vet gets an answers-only result
+        # with status ASSESSED, and that photo must not be read by the skin model either.
+        if skin is not None and result["quality"]["ok"]:
             result["skinCheck"] = skin.check(decode_image(data))
         else:
             result["skinCheck"] = None

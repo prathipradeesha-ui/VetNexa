@@ -136,6 +136,21 @@ def test_skin_check_is_skipped_for_poor_photos(assessor, skin_checker):
     assert client.post("/assess", content=encode(dark)).json()["skinCheck"] is None
 
 
+def test_skin_check_is_skipped_when_a_poor_photo_gets_an_answers_result(assessor, skin_checker):
+    client = TestClient(create_app(assessor, skin=skin_checker))
+    dark = np.full((320, 320, 3), 5, dtype=np.uint8)
+    answers = '{"species": "dog", "redFlags": ["heavy_bleeding"]}'
+    body = client.post(
+        "/assess",
+        files={"image": ("dark.jpg", encode(dark), "image/jpeg")},
+        data={"answers": answers},
+    ).json()
+    # The answers give an urgent result, but the photo was not used, so nothing may come from it.
+    assert body["triage"]["outcome"] == "URGENT"
+    assert body["quality"]["ok"] is False
+    assert body["skinCheck"] is None
+
+
 def test_skin_check_reports_unsure_instead_of_guessing(skin_checker, good_image):
     from vetnexa_ai.quality import decode_image
 
