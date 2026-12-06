@@ -125,7 +125,14 @@ def describe(image_result: dict | None, triage: dict, evidence: dict | None) -> 
             guidance += f" {photo_not_used} This result is based only on the emergency signs."
     elif outcome == "UNABLE":
         summary = "This could not be assessed safely."
-        reasons = [note for i in triage["inputs"] for note in i["notes"]]
+        # A photo that was not used only gets its "not used" reason: its other notes (quality,
+        # unsure between wound types) describe evidence that counted for nothing.
+        reasons = []
+        for item in triage["inputs"]:
+            if item is image_input and not image_used:
+                reasons.append(photo_not_used)
+            else:
+                reasons.extend(item["notes"])
         # "The model is not confident…" is only true when the photo was actually used.
         closing = UNCERTAIN_GUIDANCE if image_used else NOT_ENOUGH_EVIDENCE_GUIDANCE
         guidance = " ".join([*reasons, closing])

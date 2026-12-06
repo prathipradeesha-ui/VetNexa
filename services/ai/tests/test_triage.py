@@ -265,6 +265,34 @@ def test_unable_with_an_unused_photo_does_not_blame_model_confidence():
     assert "not enough reliable information" in text["guidance"]
 
 
+def test_unable_with_an_unused_photo_gives_only_the_not_used_reason():
+    # A poor, unsure, unfamiliar photo: its quality and "unsure" notes described evidence that
+    # counted for nothing, so only the reason it was not used is shown.
+    from vetnexa_ai.assessment import apply_safety_rules, describe
+
+    unsure = probs(abrasion=0.3, laceration=0.3)
+    img = image(unsure, quality=0.4, familiarity=0.2)
+    assert any("counts for less" in note for note in img["notes"])
+    triage = fuse(img, None)
+    text = describe(apply_safety_rules(unsure), triage, None)
+    assert triage["outcome"] == "UNABLE"
+    assert "so it was not used" in text["guidance"]
+    assert "counts for less" not in text["guidance"]
+    assert "unsure between several wound types" not in text["guidance"]
+
+
+def test_unable_with_a_used_photo_keeps_its_notes():
+    unsure = probs(abrasion=0.3, laceration=0.3)
+    img = image(unsure, quality=0.4, familiarity=0.9)
+    triage = fuse(img, None)
+    from vetnexa_ai.assessment import apply_safety_rules, describe
+
+    text = describe(apply_safety_rules(unsure), triage, None)
+    # The photo was used but is too weak on its own: its notes explain why.
+    assert triage["outcome"] == "UNABLE" and img["reliability"] > 0
+    assert all(note in text["guidance"] for note in img["notes"])
+
+
 def test_red_flags_with_an_unused_photo_say_the_photo_was_not_used():
     evidence = symptoms(redFlags=["collapse"])
     triage, text = explain(probs(healthy_skin=0.9), 0.2, evidence)
