@@ -147,9 +147,10 @@ Signed in: **Wound check → New wound check**. Without an account: the emergenc
    see (swelling, smell, pus), appetite, energy and pain. "Not sure" is always fine.
 3. **Photo.** Take a photo with your phone camera or upload one. Use daylight, hold the phone
    still 15–20 cm away and part the fur. Blurry, dark or very small photos are rejected with
-   advice on taking a better one. If you reported an emergency sign (for example heavy
-   bleeding), you do not have to retake it: the result is **urgent** straight away, says the
-   photo was not used, and is not saved.
+   advice on taking a better one. You do not have to retake it if your answers alone already
+   point to a vet, for example an emergency sign such as heavy bleeding, or answers such as a
+   bite wound with pus. In that case you get the result based on your answers straight away.
+   The result says the photo was not used and why, and it is not saved.
 
 ### Reading the result
 

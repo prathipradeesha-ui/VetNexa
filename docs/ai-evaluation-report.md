@@ -111,9 +111,13 @@ so this test cannot distinguish the two backbones or say anything about real pho
 
 ### 5.2 Triage: overall
 
+The triage figures in 5.2 and 5.3 come from a re-run on the current code (December 2026). They
+include the fix in `e5fba1c`, after which a photo that was not used can no longer make a weak
+result urgent. Only the reliability-weighted figures changed.
+
 | Method                              | Urgent sensitivity | Urgent sent to a vet | Needed a vet, shown routine | Under-triage | Over-triage | Macro-F1  | Accuracy   | Coverage | AURC  |
 | ----------------------------------- | ------------------ | -------------------- | --------------------------- | ------------ | ----------- | --------- | ---------- | -------- | ----- |
-| **Reliability-weighted (proposed)** | **80.0 %**         | 99.2 %               | **2.7 %**                   | **3.2 %**    | 27.4 %      | **0.686** | **69.4 %** | 82.6 %   | 0.359 |
+| **Reliability-weighted (proposed)** | **77.1 %**         | 99.2 %               | **2.7 %**                   | **3.3 %**    | 25.9 %      | **0.704** | **70.8 %** | 80.2 %   | 0.361 |
 | Unweighted fusion (ablation)        | 68.3 %             | 93.8 %               | 9.5 %                       | 10.4 %       | 27.6 %      | 0.612     | 62.0 %     | 96.7 %   | 0.395 |
 | Image only (baseline)               | 41.7 %             | 100 %                | 1.2 %                       | 8.0 %        | 30.7 %      | 0.564     | 61.4 %     | 66.7 %   | 0.161 |
 
@@ -130,8 +134,12 @@ Urgent sensitivity (coverage in brackets):
 | degraded / sparse   | 25.0 % (32.6 %)      | 25.0 % (100 %) | 0 % (0 %)      |
 | degraded / none     | 0 % (0 %)            | 0 % (0 %)      | 0 % (0 %)      |
 | unfamiliar / noisy  | 95.8 % (100 %)       | 70.8 % (100 %) | 25.0 % (100 %) |
-| unfamiliar / sparse | 45.8 % (66.7 %)      | 8.3 % (100 %)  | 25.0 % (100 %) |
-| unfamiliar / none   | 25.0 % (22.7 %)      | 25.0 % (100 %) | 25.0 % (100 %) |
+| unfamiliar / sparse | 25.0 % (50.0 %)      | 8.3 % (100 %)  | 25.0 % (100 %) |
+| unfamiliar / none   | 0 % (0 %)            | 25.0 % (100 %) | 25.0 % (100 %) |
+
+An unfamiliar photo is not used (reliability 0). With no answers there is nothing else to go on,
+so reliability weighting always gives "unable to assess safely", which still tells the owner to
+see a vet.
 
 Share of cases that needed a vet but were shown as routine:
 
@@ -189,9 +197,9 @@ rather than guessing, which raises accuracy from 67 % to 77 % on the photos it a
 
 ## 6. Discussion
 
-**Question 1, safety.** Reliability weighting found the most urgent cases: 80.0 % against
-68.3 % (unweighted) and 41.7 % (image only), and had the lowest under-triage (3.2 %) and the
-highest macro-F1 (0.686). Almost every urgent case (99.2 %) was sent to a veterinarian in some
+**Question 1, safety.** Reliability weighting found the most urgent cases: 77.1 % against
+68.3 % (unweighted) and 41.7 % (image only), and had the lowest under-triage (3.3 %) and the
+highest macro-F1 (0.704). Almost every urgent case (99.2 %) was sent to a veterinarian in some
 form. This supports the poster's central claim on synthetic data.
 
 **Question 2, robustness.** The difference is clearest when the evidence is weak. With a
@@ -208,9 +216,9 @@ wrongly flags 11 % of real test photos. Both photo models are under-confident on
 app never overstates confidence.
 
 **Question 4, cost.** Safety is paid for with abstention and caution. Reliability weighting
-answered 82.6 % of cases; the rest were "unable to assess safely", mostly where there was
+answered 80.2 % of cases; the rest were "unable to assess safely", mostly where there was
 neither a usable photo nor enough answers. Each abstention still tells the owner to see a vet,
-so it is a safe failure, but a frequent one. Over-triage is high for every method (27–31 %),
+so it is a safe failure, but a frequent one. Over-triage is high for every method (26–31 %),
 because the symptom rules and the always-refer rules for cuts and punctures lean towards a
 consultation. A veterinarian should review those weights.
 

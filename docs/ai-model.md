@@ -102,8 +102,12 @@ safely**.
 - **Safe abstention:** overall reliability below 0.35 → unable to assess safely.
 - **Safety overrides:** red flags → urgent; a reliable input (r ≥ 0.5) saying "see a vet" can
   never end as routine, and its "urgent" can drop at most to a consultation; a reliable photo of
-  a cut, puncture or infection always refers; weak evidence that points to urgency is urgent,
-  not "unable".
+  a cut, puncture or infection always refers. When the evidence is too weak to assess but an
+  input that was used (reliability above 0) points to urgency, the result is urgent, not
+  "unable". An unfamiliar photo that was not used cannot make the result urgent.
+- **Status of these numbers:** the class risks, the 0.25 / 0.60 levels, the 0.35 abstention
+  threshold and the 0.5 reliability floor are the developer's drafts. They have not been
+  validated clinically and should be reviewed by a veterinarian.
 - **Explanation:** every result stores each input's risk, reliability and weight, the overrides
   and the OOD result; owners see them under "Why this result".
 - **Baselines for the evaluation:** the same function runs in `image_only` and `unweighted`

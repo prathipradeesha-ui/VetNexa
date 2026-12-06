@@ -37,11 +37,16 @@ python -m vetnexa_ai.evaluate_triage --model models/wound-classifier.pt \
 
 ## Results
 
+These figures are from a re-run on the current code (December 2026). An earlier version of this
+page showed the figures from before the fix in `e5fba1c`. Before that fix, an unfamiliar photo
+that was not used could still make a weak result urgent. Only the reliability-weighted rows
+changed.
+
 ### Overall
 
 | Method                                 | Urgent sensitivity | Urgent sent to a vet | Needed a vet, shown routine | Under-triage | Over-triage | Macro-F1  | Coverage | AURC  |
 | -------------------------------------- | ------------------ | -------------------- | --------------------------- | ------------ | ----------- | --------- | -------- | ----- |
-| Reliability-weighted fusion (proposed) | **80.0 %**         | 99.2 %               | 2.7 %                       | **3.2 %**    | 27.4 %      | **0.686** | 82.6 %   | 0.359 |
+| Reliability-weighted fusion (proposed) | **77.1 %**         | 99.2 %               | 2.7 %                       | **3.3 %**    | 25.9 %      | **0.704** | 80.2 %   | 0.361 |
 | Unweighted fusion (ablation)           | 68.3 %             | 93.8 %               | 9.5 %                       | 10.4 %       | 27.6 %      | 0.612     | 96.7 %   | 0.395 |
 | Image only (baseline)                  | 41.7 %             | 100 %                | 1.2 %                       | 8.0 %        | 30.7 %      | 0.564     | 66.7 %   | 0.161 |
 
@@ -88,16 +93,16 @@ coverage); it never shows them as routine because it never shows them as anythin
 ## Interpretation
 
 1. **Reliability weighting finds more urgent cases.** Urgent-case sensitivity rose from 41.7 %
-   (image only) and 68.3 % (unweighted) to 80.0 %, and under-triage fell from 8.0 % and 10.4 % to
-   3.2 %. Macro-F1 was also highest (0.686).
+   (image only) and 68.3 % (unweighted) to 77.1 %, and under-triage fell from 8.0 % and 10.4 % to
+   3.3 %. Macro-F1 was also highest (0.704).
 2. **It avoids being misled by poor evidence.** When the photo was degraded or unfamiliar and most
    answers were "not sure", unweighted fusion showed 58.3 % and 26.2 % of cases that needed a vet
    as routine care; reliability weighting showed 4.8 % and 8.3 %. Down-weighting unreliable inputs
    is exactly what the poster proposed.
-3. **The cost is abstention.** Reliability weighting answered 82.6 % of cases and said "unable to
+3. **The cost is abstention.** Reliability weighting answered 80.2 % of cases and said "unable to
    assess safely" for the rest, mostly when there was neither a usable photo nor enough answers.
    Every abstention tells the owner to see a vet, so it is a safe failure, but a frequent one.
-4. **Over-triage is high for every method (27–31 %).** The symptom rules send grazes with an
+4. **Over-triage is high for every method (26–31 %).** The symptom rules send grazes with an
    accident and red skin to a consultation, and the photo safety rules lean the same way. This is
    deliberate caution, but it would mean many unnecessary visits; a veterinarian should review the
    rule weights.
