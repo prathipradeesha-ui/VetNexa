@@ -4,6 +4,9 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "jsx": "react-jsx",
     "noEmit": true,
+    // Lets vite.config.ts import ./src/pwa/swBuild.ts with its extension, as Vite's native
+    // config loader expects.
+    "allowImportingTsExtensions": true,
     "declaration": false,
     "types": ["vite/client", "vitest/globals", "@testing-library/jest-dom", "google.maps"]
   },

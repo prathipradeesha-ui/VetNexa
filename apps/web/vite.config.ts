@@ -1,7 +1,7 @@
 /// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
-import { serviceWorkerFiles } from './src/pwa/swBuild';
+import { serviceWorkerFiles } from './src/pwa/swBuild.ts';
 
 export default defineConfig({
   plugins: [react(), serviceWorkerFiles()],
