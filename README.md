@@ -20,7 +20,8 @@ VetNexa is built for **dogs and cats only**. It connects their owners, veterinar
 - Veterinary portal and consultations
 - Clinic discovery with Google Maps: real Sri Lankan clinics, "near me" sorting plus a map of
   every vet clinic around the user, directions and call buttons, reviews
-- Rescue reporting with a privacy-safe map, and adoption
+- Rescue reporting with a privacy-safe map, and free adoption: ads with up to five photos,
+  rescue profiles with star ratings and reviews (reported reviews are checked by an admin)
 - AI pet-care assistant, on its own page and as a floating chat in the corner of every page
 - Admin dashboard, including temporary passwords for users who forgot theirs
 - My account: change details, sign-in email and password (other devices are signed out);

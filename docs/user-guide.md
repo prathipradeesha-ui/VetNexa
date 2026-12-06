@@ -147,7 +147,9 @@ Signed in: **Wound check → New wound check**. Without an account: the emergenc
    see (swelling, smell, pus), appetite, energy and pain. "Not sure" is always fine.
 3. **Photo.** Take a photo with your phone camera or upload one. Use daylight, hold the phone
    still 15–20 cm away and part the fur. Blurry, dark or very small photos are rejected with
-   advice on taking a better one.
+   advice on taking a better one. If you reported an emergency sign (for example heavy
+   bleeding), you do not have to retake it: the result is **urgent** straight away, says the
+   photo was not used, and is not saved.
 
 ### Reading the result
 
@@ -258,6 +260,17 @@ signed-in pet owner can apply once per animal with a short form about their home
 withdraw and apply again. Rescuers review applications and reply under
 **Adoption applications**.
 
+Each ad can show up to five photos; press a small photo to see it larger. Every ad also says
+which rescue is caring for the animal, with its star rating. Press the rescue's name to open its
+**rescue page**: who they are, how to contact them, the animals they have now, how many they have
+rehomed and what other people say about them.
+
+**Reviewing a rescue.** Any signed-in user (except the rescue itself) can give a rescue one to
+five stars and a comment, and change or delete it later. If a review is rude or untrue, press
+**Report** under it; an administrator checks reported reviews.
+
+Adoption on VetNexa is free: rescues do not charge a fee through the platform.
+
 ## 8. Veterinarians
 
 After your licence is verified you can:
@@ -278,13 +291,16 @@ After your licence is verified you can:
   reporter and mark it _Rescued_ or _Closed_.
 - **Adoption listings:** **List an animal** with a photo and details, update its status and
   review applications. Approving one application marks the animal as adopted and kindly
-  closes the others.
+  closes the others. On the animal's page, **More photos** adds up to four extra photos.
+- **Rescue profile:** under **Adoption listings → Rescue profile**, add your organisation's
+  name, a short introduction, a public phone number, website and town. Families see it on your
+  rescue page and next to every ad, together with your reviews.
 
 ![Rescuer's adoption listings](images/guide/rescuer-listings.jpg)
 
 ## 10. Administrators
 
-**Administration** has six tabs:
+**Administration** has seven tabs:
 
 | Tab              | Use                                                                                            |
 | ---------------- | ---------------------------------------------------------------------------------------------- |
@@ -292,7 +308,8 @@ After your licence is verified you can:
 | Users            | Search users, suspend or reactivate accounts (takes effect at once), give a temporary password |
 | Vet verification | Check licence numbers and approve or reject veterinarians                                      |
 | Clinics          | Add and edit clinics, opening hours and services; hide a clinic                                |
-| Reviews          | Hide unsuitable reviews (the clinic's rating updates)                                          |
+| Reviews          | Hide unsuitable clinic reviews (the clinic's rating updates)                                   |
+| Rescue reviews   | Check reported rescue reviews: keep them, or hide them                                         |
 | Messages         | Read and close messages from the contact form                                                  |
 
 **Someone forgot their password.** Anyone can claim to own an account, so check who is asking
@@ -358,5 +375,8 @@ or skin, and there were not enough answers to decide safely. Please see a veteri
 **I forgot my password.** Password reset by email is not available in this version. Use
 **Contact us** under the sign-in form. An administrator checks it is you and gives you a temporary
 password; you then choose your own (see [My account](#my-account)).
+
+**Who took the dog and cat photos?** The demonstration adoption ads use real photos shared under
+free licences. **Photo credits** at the bottom of every page names each photographer.
 
 **Contact:** Pradeesha Baskaran, 0785503592, or the **Contact** page in VetNexa.

@@ -186,25 +186,38 @@ Public routes for emergencies, rate limited per IP address.
 | POST   | `/emergency/rescue` | Rescue report with required `reporterName` and `contactPhone`. Returns a `reference`. 5 per hour.   |
 
 The wound check result is returned once with `stored: false`: no record is created and the
-photo is not saved. Guest rescue reports appear on the rescue board marked "no account", and
-rescuers call the reporter back on the phone number given.
+photo is not saved. A blurry, dark or washed-out photo receives `422` with code `PHOTO_QUALITY`
+(retake the photo), except when the answers report emergency signs (`redFlags`): then the
+answer is `200` with `stored: false` and an `URGENT` result, as for signed-in owners (see
+[AI wound assessment](#ai-wound-assessment)). Guest rescue reports appear on the rescue board
+marked "no account", and rescuers call the reporter back on the phone number given.
 
 ## Adoption
 
-| Method | Path                                  | Access          | Description                                                                  |
-| ------ | ------------------------------------- | --------------- | ---------------------------------------------------------------------------- |
-| GET    | `/adoption/listings`                  | Public          | Filters: `species`, `ageGroup`, `city`, `goodWithChildren`.                  |
-| GET    | `/adoption/listings/:id`              | Public          | Detail, plus `myApplication` and `canApply` when signed in.                  |
-| GET    | `/adoption/listings/mine`             | Rescuer         | My listings with `openApplications`.                                         |
-| POST   | `/adoption/listings`                  | Rescuer         | Create a listing.                                                            |
-| PUT    | `/adoption/listings/:id`              | Rescuer (owner) | Update a listing.                                                            |
-| PATCH  | `/adoption/listings/:id/status`       | Rescuer (owner) | `AVAILABLE` or `WITHDRAWN`.                                                  |
-| PUT    | `/adoption/listings/:id/photo`        | Rescuer (owner) | Listing photo.                                                               |
-| GET    | `/adoption/listings/:id/applications` | Rescuer (owner) | Applications with applicant contact details.                                 |
-| POST   | `/adoption/listings/:id/applications` | Owner           | Apply: `homeType`, `hasOtherPets`, `hasChildren`, `contactPhone`, `message`. |
-| GET    | `/adoption/applications/mine`         | Owner           | My applications with the rescuer's notes.                                    |
-| POST   | `/adoption/applications/:id/withdraw` | Owner           | Withdraw an open application.                                                |
-| PATCH  | `/adoption/applications/:id/decision` | Rescuer (owner) | `UNDER_REVIEW`, `APPROVED` or `REJECTED`, optional `rescuerNotes`.           |
+| Method | Path                                     | Access          | Description                                                                              |
+| ------ | ---------------------------------------- | --------------- | ---------------------------------------------------------------------------------------- |
+| GET    | `/adoption/listings`                     | Public          | Filters: `species`, `ageGroup`, `city`, `goodWithChildren`.                              |
+| GET    | `/adoption/listings/:id`                 | Public          | Detail, plus `myApplication` and `canApply` when signed in.                              |
+| GET    | `/adoption/listings/mine`                | Rescuer         | My listings with `openApplications`.                                                     |
+| POST   | `/adoption/listings`                     | Rescuer         | Create a listing.                                                                        |
+| PUT    | `/adoption/listings/:id`                 | Rescuer (owner) | Update a listing.                                                                        |
+| PATCH  | `/adoption/listings/:id/status`          | Rescuer (owner) | `AVAILABLE` or `WITHDRAWN`.                                                              |
+| PUT    | `/adoption/listings/:id/photo`           | Rescuer (owner) | Listing photo.                                                                           |
+| GET    | `/adoption/listings/:id/applications`    | Rescuer (owner) | Applications with applicant contact details.                                             |
+| POST   | `/adoption/listings/:id/applications`    | Owner           | Apply: `homeType`, `hasOtherPets`, `hasChildren`, `contactPhone`, `message`.             |
+| GET    | `/adoption/applications/mine`            | Owner           | My applications with the rescuer's notes.                                                |
+| POST   | `/adoption/applications/:id/withdraw`    | Owner           | Withdraw an open application.                                                            |
+| PATCH  | `/adoption/applications/:id/decision`    | Rescuer (owner) | `UNDER_REVIEW`, `APPROVED` or `REJECTED`, optional `rescuerNotes`.                       |
+| POST   | `/adoption/listings/:id/photos`          | Rescuer (owner) | Add an extra photo (field `photo`); up to 4 extras, `409` when full.                     |
+| DELETE | `/adoption/listings/:id/photos/:photoId` | Rescuer (owner) | Remove an extra photo.                                                                   |
+| GET    | `/adoption/rescues/:id`                  | Public          | Rescue page: profile, rating, animals, rehomed count and reviews.                        |
+| PUT    | `/adoption/rescues/:id/reviews/mine`     | Signed in       | Write or edit my review: `rating` 1–5, `comment` (10–1000 characters), optional `title`. |
+| DELETE | `/adoption/rescues/:id/reviews/mine`     | Signed in       | Delete my review.                                                                        |
+| GET    | `/adoption/rescue-profile`               | Rescuer         | My rescue profile, for the edit form.                                                    |
+| PUT    | `/adoption/rescue-profile`               | Rescuer         | `orgName`, optional `about`, `phone`, `website`, `city`.                                 |
+| POST   | `/adoption/rescue-reviews/:id/report`    | Signed in       | Report a review, with an optional `reason` (up to 300 characters).                       |
+| GET    | `/adoption/rescue-reviews/reported`      | Admin           | Reported and hidden rescue reviews.                                                      |
+| PATCH  | `/adoption/rescue-reviews/:id`           | Admin           | `{ status }`: `REJECTED` hides it; `APPROVED` keeps it and clears its reports.           |
 
 **Rules**
 
@@ -214,6 +227,9 @@ rescuers call the reporter back on the phone number given.
   Rejecting the last application under review makes the animal available again.
 - Adopted and withdrawn animals are hidden from the public but stay visible to their rescuer.
 - Rescue reports and adoption applications are limited to 10 per hour per IP address.
+- Listings and listing details include `rescue`: `{ id, name, averageRating, reviewCount }`.
+- Only active rescuer accounts have a rescue page. A rescue cannot review itself, and each user
+  has one review per rescue. A hidden review stays hidden when its author edits it.
 
 ## Contact
 
@@ -321,6 +337,13 @@ suggested), `confidence`, `advice`, `probabilities` and `modelVersion`. It never
 - Pets that are not dogs or cats receive `422` (field `petId`); the model was not built for them.
 - A blurry, dark or washed-out photo receives `422` with code `PHOTO_QUALITY` and
   `details.problems` (advice for retaking it). Nothing is stored.
+- **Emergency signs with a photo that cannot be assessed:** when the answers report emergency
+  signs (`redFlags`, for example heavy bleeding) but the photo fails the quality checks or cannot
+  be used, `POST /assessments` returns `200` (not `201`) with `{ assessment, stored: false }`.
+  The result is `URGENT`, `predictedClass` and `confidence` are `null`, and `guidance` says the
+  photo was not used and why. This result is **not saved to the database** (a stored assessment
+  always has a wound type and confidence), so it has no `id` and does not appear in
+  `GET /assessments`. The guest route `POST /emergency/assess` returns the same result.
 - If the AI service is down or has no model, `POST` returns `503` and `/status` reports
   `available: false`; the rest of the platform keeps working.
 - `demoModel: true` means the result came from a model trained on synthetic images; the
