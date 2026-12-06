@@ -53,6 +53,7 @@ After the 26 stages:
 | Adoption photos       | Up to five photos per ad, real freely licensed dog and cat photos for the demo ads, more demo animals                                                       | `67e38c4`, `2237ea7` (4 Dec)                                                                       |
 | Final review fixes    | Page titles, photo credits page, all features on the home page, phone and tablet layout, dependency update                                                  | `95e59af`, `bd006fc`, `e7d7c3a`, `a28e33a` (4 Dec)                                                 |
 | My account            | Change details, email and password; admin temporary passwords for forgotten passwords; vets' professional profile                                           | 5 Dec                                                                                              |
+| Emergency result      | Urgent advice when emergency signs come with an unclear photo; no photo confidence shown when the photo counted for 0% of the result                        | `e5fba1c`, `82dcbc9` (6 Dec)                                                                       |
 
 Stage 22 (maps) was finished before Stage 21 (evaluation) because the maps and emergency mode
 were requested during Stage 20; the table follows the real order of the commits.
