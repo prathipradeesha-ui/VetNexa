@@ -55,6 +55,7 @@ After the 26 stages:
 | My account            | Change details, email and password; admin temporary passwords for forgotten passwords; vets' professional profile                                           | 5 Dec                                                                                              |
 | Emergency result      | Urgent advice when emergency signs come with an unclear photo; no photo confidence shown when the photo counted for 0% of the result                        | `e5fba1c`, `82dcbc9` (6 Dec)                                                                       |
 | Blurry photo result   | Answers that point to a vet give a result even with a blurry photo; the "not used" reason shows only for a photo that was left out                          | `689834b`, `3b90300` (6 Dec)                                                                       |
+| Skin check fix        | No skin check on a photo that failed the quality checks, including results based only on the answers                                                        | `ce36c28` (7 Dec)                                                                                  |
 
 Stage 22 (maps) was finished before Stage 21 (evaluation) because the maps and emergency mode
 were requested during Stage 20; the table follows the real order of the commits.
