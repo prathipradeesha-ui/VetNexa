@@ -194,6 +194,70 @@ describe('emergency page without an account', () => {
     expect(section).not.toHaveTextContent('NaN');
   });
 
+  /** Runs a guest check whose result says how much the photo counted (its triage weight). */
+  async function checkWithPhotoWeight(photoWeight: number) {
+    const photo = {
+      risk: 0.47,
+      level: 'CONSULT',
+      reliability: photoWeight > 0 ? 0.78 : 0,
+      weight: photoWeight,
+      notes: [],
+    };
+    const answers = { risk: 0.49, level: 'CONSULT', reliability: 0.14, weight: 1 - photoWeight };
+    mockApi({
+      ...baseApi,
+      'GET /api/clinics': { status: 200, body: { clinics: [far, near], total: 2, facets } },
+      'POST /api/emergency/assess': {
+        status: 200,
+        body: {
+          assessment: {
+            ...assessment,
+            confidence: 0.35,
+            triageDetails: {
+              outcome: 'CONSULT',
+              label: 'Veterinary consultation recommended',
+              combinedRisk: 0.48,
+              reliability: 0.8,
+              inputs: [
+                { source: 'image', ...photo },
+                { source: 'symptoms', ...answers, notes: [] },
+              ],
+              overrides: [],
+              fusion: 'reliability',
+            },
+          },
+          stored: false,
+        },
+      },
+    });
+    renderRoute('/emergency');
+
+    const section = (
+      await screen.findByRole('heading', { name: /Check a wound with your camera/ })
+    ).closest('section')!;
+    await userEvent.click(within(section).getByRole('radio', { name: 'Dog' }));
+    await userEvent.upload(
+      within(section).getByLabelText('Photo of the wound or skin'),
+      new File(['jpeg'], 'wound.jpg', { type: 'image/jpeg' }),
+    );
+    await userEvent.click(within(section).getByRole('checkbox', { name: /I understand/ }));
+    await userEvent.click(within(section).getByRole('button', { name: 'Check wound now' }));
+    expect(await within(section).findByText(assessment.summary)).toBeInTheDocument();
+    return section;
+  }
+
+  it('hides the photo confidence when the photo was assessed but set aside', async () => {
+    const section = await checkWithPhotoWeight(0);
+    expect(section).not.toHaveTextContent('Photo model confidence');
+    expect(section).toHaveTextContent('counted for 0%');
+  });
+
+  it('shows the photo confidence when the photo counted towards the result', async () => {
+    const section = await checkWithPhotoWeight(0.44);
+    expect(within(section).getByText('Photo model confidence: 35%')).toBeInTheDocument();
+    expect(section).toHaveTextContent('counted for 44%');
+  });
+
   it('shows the nearest clinic with directions right on an urgent result, without an account', async () => {
     mockApi({
       ...baseApi,

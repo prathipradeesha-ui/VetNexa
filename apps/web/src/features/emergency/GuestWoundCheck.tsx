@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent 
 import { Link } from 'react-router';
 import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
-import { DemoModelNotice, percent } from '../assessments/AssessmentBits';
+import { DemoModelNotice, percent, photoWasUsed } from '../assessments/AssessmentBits';
 import { SkinCheckPanel } from '../assessments/SkinCheckPanel';
 import { UrgentClinicFinder } from '../clinics/UrgentClinicFinder';
 import { SymptomEvidencePanel } from '../assessments/SymptomEvidencePanel';
@@ -48,9 +48,11 @@ export function GuestResult({
           <TriageBadge outcome={result.triage} />
         </div>
         <p className="assessment-verdict__meaning">{OUTCOME_MEANING[result.triage]}</p>
-        {result.status === 'ASSESSED' && result.confidence !== null && (
-          <p className="field__hint">Photo model confidence: {percent(result.confidence)}</p>
-        )}
+        {result.status === 'ASSESSED' &&
+          result.confidence !== null &&
+          photoWasUsed(result.triageDetails) && (
+            <p className="field__hint">Photo model confidence: {percent(result.confidence)}</p>
+          )}
         <h4 className="assessment-verdict__subtitle">What to do now</h4>
         <p>{result.guidance}</p>
         {result.referToVet && (

@@ -476,6 +476,31 @@ describe('wound check result', () => {
     expect(screen.getByText(/It is not a diagnosis/)).toBeInTheDocument();
   });
 
+  it('hides the model confidence when the photo counted for 0% of the result', async () => {
+    const [photo, answers] = result.triageDetails.inputs;
+    const setAside = {
+      ...result,
+      triageDetails: {
+        ...result.triageDetails,
+        inputs: [
+          { ...photo, reliability: 0, weight: 0 },
+          { ...answers, weight: 1 },
+        ],
+      },
+    };
+    mockApi({
+      'GET /api/auth/me': signedInOwner,
+      'GET /api/assessments/a-1': { status: 200, body: { assessment: setAside } },
+    });
+    renderRoute('/dashboard/assessments/a-1');
+
+    expect(await screen.findByRole('heading', { name: result.summary })).toBeInTheDocument();
+    expect(screen.queryByRole('meter', { name: 'Model confidence' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Model confidence')).not.toBeInTheDocument();
+    const why = screen.getByRole('heading', { name: /Why this result/ }).closest('section')!;
+    expect(within(why).getByText('counted for 0%')).toBeInTheDocument();
+  });
+
   it('does not show a confidence figure for an uncertain result', async () => {
     mockApi({
       'GET /api/auth/me': signedInOwner,

@@ -1,4 +1,4 @@
-import { SEVERITY_LABELS, type WoundSeverity } from '@vetnexa/shared';
+import { SEVERITY_LABELS, type TriageDetails, type WoundSeverity } from '@vetnexa/shared';
 import { FlaskConical, Siren } from 'lucide-react';
 import { Link } from 'react-router';
 
@@ -53,3 +53,12 @@ const dateTimeFormat = new Intl.DateTimeFormat('en-GB', {
 export const formatDateTime = (iso: string) => dateTimeFormat.format(new Date(iso));
 
 export const percent = (value: number) => `${Math.round(value * 100)}%`;
+
+/**
+ * False when the triage set the photo aside (it counted for 0%, for example because it does not
+ * look like a wound photo), so the photo model's confidence says nothing about the result.
+ */
+export function photoWasUsed(details: TriageDetails | null): boolean {
+  const photo = details?.inputs.find((input) => input.source === 'image');
+  return !photo || photo.weight > 0;
+}
