@@ -175,6 +175,25 @@ describe('emergency wound check without an account', () => {
     expect(res.body.assessment).toMatchObject({ triage: 'URGENT', status: 'UNCERTAIN' });
   });
 
+  it('returns a "see a vet" result from the answers when the photo is blurry', async () => {
+    const ai = fakeAi({
+      ...urgentWithoutPhoto,
+      severity: 'MODERATE',
+      summary: 'The photo was not used, so this result is based only on your answers.',
+      guidance: 'The photo was not used for this result: The photo is blurry.',
+      symptoms: { ...urgentWithoutPhoto.symptoms, redFlags: [], level: 'consult' } as never,
+      triage: { ...urgentWithoutPhoto.triage!, outcome: 'CONSULT', overrides: [] },
+    });
+    const res = await request(testApp({ aiClient: ai }))
+      .post('/api/emergency/assess')
+      .field('species', 'DOG')
+      .field('answers', JSON.stringify({ cause: 'bite_fight' }))
+      .attach('photo', await photo(), 'blurry.jpg')
+      .expect(200);
+    expect(res.body.stored).toBe(false);
+    expect(res.body.assessment).toMatchObject({ triage: 'CONSULT', predictedClass: null });
+  });
+
   it('still reports a broken AI answer without emergency signs as unavailable', async () => {
     const ai = fakeAi({ predictedClass: null, confidence: null });
     await request(testApp({ aiClient: ai }))

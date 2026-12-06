@@ -292,6 +292,60 @@ describe('AI wound assessments', () => {
     expect(await testPrisma.woundAssessment.count()).toBe(0);
   });
 
+  it('returns the answers-based "see a vet" result for a blurry photo, without storing it', async () => {
+    const { agent, pet } = await ownerWithPet(
+      'DOG',
+      fakeAi({
+        // Worrying answers without emergency signs: the AI service gives the answers-only result.
+        status: 'ASSESSED',
+        predictedClass: null,
+        confidence: null,
+        severity: 'MODERATE',
+        referToVet: true,
+        summary: 'The photo was not used, so this result is based only on your answers.',
+        guidance: 'The photo was not used for this result: The photo is blurry.',
+        probabilities: {},
+        quality: { ok: false, problems: ['The photo is blurry.'] },
+        symptoms: {
+          species: 'dog',
+          redFlags: [],
+          risk: 0.4,
+          level: 'consult',
+          rules: [],
+          completeness: 1,
+          missing: [],
+          questionnaireVersion: 'test',
+        } as never,
+        triage: {
+          outcome: 'CONSULT',
+          label: 'Veterinary consultation recommended',
+          combinedRisk: 0.4,
+          reliability: 1,
+          inputs: [],
+          overrides: [],
+          fusion: 'reliability',
+        },
+        skinCheck: null,
+      }),
+    );
+    const res = await agent
+      .post('/api/assessments')
+      .field('petId', pet.id)
+      .field('answers', JSON.stringify({ cause: 'bite_fight' }))
+      .attach('photo', await photo(), 'blurry.jpg')
+      .expect(200);
+
+    expect(res.body.stored).toBe(false);
+    expect(res.body.assessment).toMatchObject({
+      triage: 'CONSULT',
+      referToVet: true,
+      predictedClass: null,
+      confidence: null,
+    });
+    expect(res.body.assessment.guidance).toContain('The photo was not used for this result');
+    expect(await testPrisma.woundAssessment.count()).toBe(0);
+  });
+
   it("cannot assess, view or delete another owner's records", async () => {
     const ai = fakeAi();
     const first = await ownerWithPet('DOG', ai);

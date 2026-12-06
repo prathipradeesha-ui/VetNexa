@@ -23,7 +23,7 @@ import type {
 import type { AiClient } from '../../lib/ai-client';
 import { HttpError } from '../../lib/http-error';
 import { deleteUpload, saveImage } from '../../lib/uploads';
-import { isUrgentWithoutPhoto, toUnsavedResult } from './unsaved-result';
+import { isAnswersResultWithoutPhoto, toUnsavedResult } from './unsaved-result';
 
 type AssessmentWithPet = WoundAssessment & {
   pet: Pick<Pet, 'id' | 'name' | 'species'>;
@@ -131,9 +131,10 @@ export function assessmentsService(prisma: PrismaClient, ai: AiClient) {
         : undefined;
       const result = await ai.assess(photo.buffer, photo.mimetype, answers);
 
-      // Emergency signs make the result urgent even when the photo could not be assessed. It is
-      // shown but not stored, because a stored check always has a wound type and confidence.
-      if (isUrgentWithoutPhoto(result)) {
+      // When the photo could not be assessed but the answers alone point to a vet (emergency
+      // signs, or "see a vet" / "urgent" answers), the answers-based result is shown. It is not
+      // stored, because a stored check always has a wound type and confidence.
+      if (isAnswersResultWithoutPhoto(result)) {
         const species = pet.species as GuestAssessmentResult['species'];
         const owner = (data.answers as GuestAssessmentResult['answers']) ?? null;
         const unsaved = toUnsavedResult(species, owner, result);

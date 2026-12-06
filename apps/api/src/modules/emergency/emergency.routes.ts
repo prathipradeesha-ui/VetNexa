@@ -11,7 +11,7 @@ import type { AiClient } from '../../lib/ai-client';
 import { HttpError } from '../../lib/http-error';
 import { singleImage } from '../../middleware/upload';
 import { validate } from '../../middleware/validate';
-import { isUrgentWithoutPhoto, toUnsavedResult } from '../assessments/unsaved-result';
+import { isAnswersResultWithoutPhoto, toUnsavedResult } from '../assessments/unsaved-result';
 import { rescueService } from '../rescue/rescue.service';
 
 /**
@@ -58,8 +58,9 @@ export function emergencyRouter(
       const result = await ai.assess(req.file!.buffer, req.file!.mimetype, context);
       const owner = (answers as GuestAssessmentResult['answers']) ?? null;
 
-      // Emergency signs make the result urgent even when the photo could not be assessed.
-      if (isUrgentWithoutPhoto(result)) {
+      // When the photo could not be assessed but the answers alone point to a vet (emergency
+      // signs, or "see a vet" / "urgent" answers), the answers-based result is still shown.
+      if (isAnswersResultWithoutPhoto(result)) {
         res.json({ assessment: toUnsavedResult(species, owner, result), stored: false });
         return;
       }

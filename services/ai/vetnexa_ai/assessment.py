@@ -105,17 +105,27 @@ OUTCOME_SEVERITY = {
 }
 
 
-def describe(image_result: dict | None, triage: dict, evidence: dict | None) -> dict:
-    """Owner-facing fields (status, severity, summary, guidance) for a triage result."""
+def describe(
+    image_result: dict | None,
+    triage: dict,
+    evidence: dict | None,
+    photo_problem: str | None = None,
+) -> dict:
+    """Owner-facing fields (status, severity, summary, guidance) for a triage result.
+
+    ``photo_problem`` is the reason a photo that failed the quality checks was left out.
+    """
     outcome = triage["outcome"]
     image_input = next((i for i in triage["inputs"] if i["source"] == "image"), None)
     image_used = image_input is not None and image_input["reliability"] > 0
-    # The photo was checked but left out (reliability 0, e.g. unfamiliar): say so, with the reason.
-    photo_not_used = (
-        next((n for n in image_input["notes"] if "not used" in n), PHOTO_NOT_USED)
-        if image_input is not None and not image_used
-        else None
-    )
+    # The photo was checked but left out (reliability 0, e.g. unfamiliar) or failed the quality
+    # checks: say so, with the reason.
+    if image_input is not None and not image_used:
+        photo_not_used = next((n for n in image_input["notes"] if "not used" in n), PHOTO_NOT_USED)
+    elif photo_problem:
+        photo_not_used = f"The photo was not used for this result: {photo_problem}"
+    else:
+        photo_not_used = None
 
     if evidence and evidence["redFlags"]:
         labels = "; ".join(flag["label"].lower() for flag in evidence["redFlags"])
@@ -233,15 +243,17 @@ class Assessor:
                 "triage": None,
                 "ood": None,
             }
-            # A poor photo is normally retaken, but emergency signs must never wait for that.
-            if evidence and evidence["redFlags"]:
+            # A poor photo is normally retaken. But when the answers alone already point to a vet
+            # (emergency signs, or answers that mean "see a vet" or "urgent"), the owner must not
+            # be held up by a retake: give the answers-only result and say why the photo was not
+            # used. Calm or incomplete answers still ask for a better photo.
+            if evidence:
                 triage = fuse(None, evidence, self.fusion)
-                described = describe(None, triage, evidence)
-                # Keep the reasons the photo was rejected; the result rests on the signs alone.
-                described["guidance"] += " The photo was not used for this result: " + " ".join(
-                    quality.problems
-                )
-                return {**rejected, **described, "triage": triage}
+                if evidence["redFlags"] or triage["outcome"] in ("CONSULT", "URGENT"):
+                    described = describe(
+                        None, triage, evidence, photo_problem=" ".join(quality.problems)
+                    )
+                    return {**rejected, **described, "triage": triage}
             return rejected
 
         probabilities, ood = self.analyse(image)

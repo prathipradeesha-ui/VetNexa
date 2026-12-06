@@ -293,6 +293,53 @@ def test_unable_with_a_used_photo_keeps_its_notes():
     assert all(note in text["guidance"] for note in img["notes"])
 
 
+def test_poor_photo_with_worrying_answers_gives_the_answers_result(assessor_with_ood):
+    dark = np.full((320, 320, 3), 5, dtype=np.uint8)
+    answers = parse_answers(
+        {
+            "species": "dog",
+            "bodyLocation": "neck",
+            "duration": "1_3_days",
+            "cause": "bite_fight",
+            "signs": ["open_wound", "swelling", "pus"],
+            "appetite": "less",
+            "energy": "lower",
+            "pain": "mild",
+        }
+    )
+    result = assessor_with_ood.assess(encode(dark), answers)
+    assert result["quality"]["problems"]
+    assert result["triage"]["outcome"] in {"CONSULT", "URGENT"}
+    assert result["status"] == "ASSESSED"
+    assert result["referToVet"] is True
+    assert result["predictedClass"] is None and result["confidence"] is None
+    assert result["summary"] == (
+        "The photo was not used, so this result is based only on your answers."
+    )
+    assert "The photo was not used for this result:" in result["guidance"]
+    assert all(problem in result["guidance"] for problem in result["quality"]["problems"])
+
+
+def test_poor_photo_with_calm_answers_still_asks_for_a_better_photo(assessor_with_ood):
+    dark = np.full((320, 320, 3), 5, dtype=np.uint8)
+    answers = parse_answers(
+        {
+            "species": "cat",
+            "bodyLocation": "paw",
+            "duration": "under_24h",
+            "cause": "none_noticed",
+            "signs": [],
+            "appetite": "normal",
+            "energy": "normal",
+            "pain": "none",
+        }
+    )
+    result = assessor_with_ood.assess(encode(dark), answers)
+    assert result["status"] == "REJECTED_QUALITY"
+    assert result["triage"] is None
+    assert result["referToVet"] is False
+
+
 def test_red_flags_with_an_unused_photo_say_the_photo_was_not_used():
     evidence = symptoms(redFlags=["collapse"])
     triage, text = explain(probs(healthy_skin=0.9), 0.2, evidence)

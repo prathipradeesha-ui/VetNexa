@@ -187,8 +187,9 @@ Public routes for emergencies, rate limited per IP address.
 
 The wound check result is returned once with `stored: false`: no record is created and the
 photo is not saved. A blurry, dark or washed-out photo receives `422` with code `PHOTO_QUALITY`
-(retake the photo), except when the answers report emergency signs (`redFlags`): then the
-answer is `200` with `stored: false` and an `URGENT` result, as for signed-in owners (see
+(retake the photo), except when the answers alone point to a vet (emergency signs in
+`redFlags`, or answers that give `CONSULT` or `URGENT`): then the answer is `200` with
+`stored: false` and the answers-only result, as for signed-in owners (see
 [AI wound assessment](#ai-wound-assessment)). Guest rescue reports appear on the rescue board
 marked "no account", and rescuers call the reporter back on the phone number given.
 
@@ -337,11 +338,13 @@ suggested), `confidence`, `advice`, `probabilities` and `modelVersion`. It never
 - Pets that are not dogs or cats receive `422` (field `petId`); the model was not built for them.
 - A blurry, dark or washed-out photo receives `422` with code `PHOTO_QUALITY` and
   `details.problems` (advice for retaking it). Nothing is stored.
-- **Emergency signs with a photo that cannot be assessed:** when the answers report emergency
-  signs (`redFlags`, for example heavy bleeding) but the photo fails the quality checks or cannot
-  be used, `POST /assessments` returns `200` (not `201`) with `{ assessment, stored: false }`.
-  The result is `URGENT`, `predictedClass` and `confidence` are `null`, and `guidance` says the
-  photo was not used and why. This result is **not saved to the database** (a stored assessment
+- **Answers that point to a vet, with a photo that cannot be assessed:** when the photo fails
+  the quality checks or cannot be used, but the answers alone point to a vet (emergency signs in
+  `redFlags`, for example heavy bleeding, or answers that give `CONSULT` or `URGENT`),
+  `POST /assessments` returns `200` (not `201`) with `{ assessment, stored: false }`. The result
+  is `URGENT` or `CONSULT` from the answers, `predictedClass` and `confidence` are `null`, and
+  `guidance` says the photo was not used and why. Calm or incomplete answers with a poor photo
+  still receive `422` `PHOTO_QUALITY`. This result is **not saved to the database** (a stored assessment
   always has a wound type and confidence), so it has no `id` and does not appear in
   `GET /assessments`. The guest route `POST /emergency/assess` returns the same result.
 - If the AI service is down or has no model, `POST` returns `503` and `/status` reports

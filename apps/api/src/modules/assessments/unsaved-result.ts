@@ -7,15 +7,15 @@ import type { AiAssessment } from '../../lib/ai-client';
 
 /**
  * True when the photo could not be assessed (it failed the quality checks, so there is no wound
- * type or confidence) but the owner reported emergency signs, so the AI service still made the
- * triage urgent. That result must reach the owner instead of an error or a "retake the photo".
+ * type or confidence) but the owner's answers alone point to a vet: emergency signs (urgent) or
+ * answers that mean "see a vet" or "urgent". The AI service then still returns a triage based on
+ * the answers, and that result must reach the owner instead of an error or a "retake the photo".
  */
-export function isUrgentWithoutPhoto(result: AiAssessment): boolean {
+export function isAnswersResultWithoutPhoto(result: AiAssessment): boolean {
   const photoNotAssessed = result.status === 'REJECTED_QUALITY' || result.predictedClass === null;
+  const outcome = result.triage?.outcome;
   return (
-    photoNotAssessed &&
-    result.triage?.outcome === 'URGENT' &&
-    (result.symptoms?.redFlags.length ?? 0) > 0
+    photoNotAssessed && result.symptoms != null && (outcome === 'URGENT' || outcome === 'CONSULT')
   );
 }
 
