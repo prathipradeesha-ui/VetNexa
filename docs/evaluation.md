@@ -90,6 +90,21 @@ coverage); it never shows them as routine because it never shows them as anythin
 
 ![Risk–coverage curves](images/evaluation-risk-coverage.svg)
 
+### Real photos with the demonstration model
+
+The same wound model was also tried on 44 real dog and cat photos (19 labelled as a wound, 25 as
+uninjured), each with no answers, mild answers, concerning answers and an emergency sign. No
+photo has a veterinarian-confirmed wound type, so no accuracy can be measured. Details are in
+the [AI evaluation report](ai-evaluation-report.md), section 5.6.
+
+| Measure                                              | Result                                |
+| ---------------------------------------------------- | ------------------------------------- |
+| Photos used in a result                              | **0 of 44** (42 unfamiliar, 2 blurry) |
+| Highest familiarity (threshold 0.5)                  | 0.267                                 |
+| Outcome the same as the answers alone                | every assessed case                   |
+| Emergency sign → urgent                              | 44 of 44                              |
+| Concerning answers → urgent, even with blurry photos | 44 of 44                              |
+
 ## Interpretation
 
 1. **Reliability weighting finds more urgent cases.** Urgent-case sensitivity rose from 41.7 %
@@ -119,6 +134,10 @@ coverage); it never shows them as routine because it never shows them as anythin
    below 1, so the app never overstates confidence; real data will show a more meaningful ECE.
 8. **Backbones.** Both reach 100 % on synthetic drawings, so this test cannot tell EfficientNet-B0
    and ResNet-18 apart. The comparison must be repeated on real photos.
+9. **On real photos the photo counts for nothing yet.** The demonstration model set aside all 44
+   real photos, so real owners' results currently come from their answers and the emergency
+   rules alone. The unfamiliar-photo check is what keeps the model's confident but wrong outputs
+   on these photos (up to 0.99 for a wound on an uninjured animal) away from owners.
 
 ## Threats to validity
 

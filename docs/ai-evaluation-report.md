@@ -15,6 +15,8 @@ Pradeesha Baskaran · final evaluation, 21 November 2026
 > **One exception: real photos.** The advisory skin-condition check (section 5.5) was trained
 > and tested on **767 real, curated dog and cat photos**. Its results do describe real photos,
 > but with the limits in section 7 (labels come from the photo sources, not from a vet).
+> Section 5.6 also shows how the demonstration wound model handles 44 real photos: it sets
+> every one of them aside.
 
 ## 1. Aim and questions
 
@@ -57,8 +59,9 @@ ResNet-18 trained the same way. Full method: [model card](ai-model.md).
 | Real data collected | **841** clear, real dog and cat photos (62 verified Mendeley photos plus 779 curated community photos: 474 dog, 305 cat) in 22 skin and wound categories; only 19 show wounds |
 | Real data requested | PetWound (290 wound photos of 208 dogs and 82 cats) and clinical photos from a partner clinic                                                                                 |
 
-The real photos are not used for the wound evaluation because only 19 of them show wounds. They
-are used for the separate skin-condition check (section 5.5). Every photo was checked for
+The real photos are not used for the main wound evaluation because only 19 of them show wounds.
+They are used for the separate skin-condition check (section 5.5), and 44 of them for a check
+of how the demonstration wound model handles real photos (section 5.6). Every photo was checked for
 duplicates, clarity, watermarks and species, and its source and licence are recorded. The data policy and its evidence are in
 [services/ai/datasets/README.md](../services/ai/datasets/README.md).
 
@@ -195,6 +198,49 @@ ringworm, other fungal infections and dermatitis look alike in photos, and vets 
 them with a skin scrape, culture or Wood's lamp. Below 0.55 confidence the app says "not sure"
 rather than guessing, which raises accuracy from 67 % to 77 % on the photos it answers.
 
+### 5.6 Wound model on real photos
+
+The demonstration wound model was also tried on **44 real dog and cat photos** from the
+community tier: 19 labelled as a wound or injury and 25 as uninjured. The model was not
+retrained and no threshold was changed. Each photo was sent to the running AI service (which
+stores nothing) four times: with no answers (S0), with mild answers (S1), with concerning
+answers (S2: neck, bite, open wound, swelling, pus) and with mild answers plus heavy bleeding
+(S3). The figures below are from a run on the current code (December 2026).
+
+**No accuracy can be measured.** No photo has a veterinarian-confirmed wound type, and for 6 of
+the 19 "wound" photos no wound is clearly visible at the distance they were taken. Most are
+whole-animal photos, not the close-ups the app asks for. The check therefore reports only how
+the photos were handled.
+
+| Photo-only check (S0)                              | Wound (19) | Uninjured (25) | All (44)                                                   |
+| -------------------------------------------------- | ---------- | -------------- | ---------------------------------------------------------- |
+| Rejected as blurry                                 | 1          | 1              | 2                                                          |
+| Flagged as unfamiliar (familiarity below 0.5)      | 18         | 24             | 42                                                         |
+| **Photo used in the result** (reliability above 0) | **0**      | **0**          | **0 (0 %)**                                                |
+| Result                                             | –          | –              | "unable to assess safely" for 42, "retake the photo" for 2 |
+
+- **Familiarity** was far below the 0.5 threshold for every scored photo: median 0.008,
+  highest 0.267.
+- **The raw wound outputs would have been misleading.** For example, an uninjured animal was
+  classed as a puncture wound with 0.99 confidence, and another as an abscess with 0.98. Because
+  the unfamiliar-photo check set these photos aside, none of these outputs reached an owner.
+
+| With answers           | Outcome                                                    | Same as the answers alone? |
+| ---------------------- | ---------------------------------------------------------- | -------------------------- |
+| S1, mild answers       | Routine for 42; "retake the photo" for the 2 blurry photos | Yes, for all 42 assessed   |
+| S2, concerning answers | Urgent for 44, including both blurry photos                | Yes, 44 of 44              |
+| S3, heavy bleeding     | Urgent for 44                                              | Yes, 44 of 44              |
+
+Across all 176 checks there were no errors, and the photo never changed an outcome. Every
+result that was given said the photo was not used, and none described a wound type for it. The
+4 "retake the photo" answers give no result, only advice on taking a better photo.
+
+**Skin check on the same photos.** The advisory skin check suggested "healthy" for all 24
+scored uninjured photos. On the wound photos it suggested "healthy" 7 times (mostly photos where
+no wound is visible), "ringworm" twice and "dermatitis" once (an ear wound, a wound with
+maggots and an anal gland abscess). It never changes the triage, but those three suggestions
+are not relevant to an injury.
+
 ## 6. Discussion
 
 **Question 1, safety.** Reliability weighting found the most urgent cases: 77.1 % against
@@ -232,6 +278,14 @@ fungal classes. This is why it is advisory: it never changes the triage, it is s
 main result with a clear "not a diagnosis" note, and it refuses to answer when unsure or when
 the photo looks unfamiliar.
 
+**Wound model on real photos.** The demonstration wound model adds nothing on real photos:
+all 44 were set aside, 42 as unfamiliar and 2 as blurry. In VetNexa as it runs today, a real
+owner's result therefore comes from their answers and the emergency rules alone. This is the
+safety design working as intended. The raw model outputs on these photos were often
+confidently wrong, and the unfamiliar-photo check stopped every one of them. The photo part of
+the triage can only be judged once the model is trained on real, veterinarian-labelled wound
+photos.
+
 ## 7. Threats to validity
 
 - Synthetic photos and simulated answers. Real photos (fur, lighting, coat colour, phone
@@ -250,6 +304,9 @@ the photo looks unfamiliar.
   same source can still share a camera, background or lighting, which may flatter the scores.
 - The demonstration model reaches 100 % on drawings, so the evaluation cannot show how the
   fusion behaves when the photo model is often wrong, which it will be on real photos.
+- The real-photo check (section 5.6) uses 44 photos labelled by their uploaders, not by a
+  veterinarian, and they are used for testing only. Most are whole-animal photos rather than
+  wound close-ups, and the four answer sets were written for the test, not given by owners.
 
 ## 8. Conclusions and next steps
 
@@ -298,3 +355,7 @@ python -m vetnexa_ai.evaluate --model models/skin/skin-classifier.pt \
 
 Outputs: `reports/evaluation.md`, `reports/skin-evaluation.md`, `reports/triage-evaluation.md` and `.json`, and the two SVG
 charts. The scenario tables and further interpretation are in [evaluation.md](evaluation.md).
+
+The real-photo check in section 5.6 is not a script in the repository. It was run by sending
+each of the 44 photos to the running service's `/assess` endpoint with the four answer sets
+described there, and comparing each outcome with the outcome the answers give on their own.
