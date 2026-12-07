@@ -15,7 +15,6 @@ import {
   Smartphone,
   Star,
   Stethoscope,
-  Syringe,
   Users,
 } from 'lucide-react';
 import { Link } from 'react-router';
@@ -24,9 +23,14 @@ import './home.css';
 
 const audiences = [
   {
+    icon: HeartHandshake,
+    title: 'Rescuers and welfare organisations',
+    text: 'Take on rescue reports from the public, list rescued animals for adoption and choose the right new home.',
+  },
+  {
     icon: PawPrint,
-    title: 'Pet owners',
-    text: 'Keep every vaccination, treatment and vet visit in one place, with reminders before anything is due.',
+    title: 'Pet owners and adopters',
+    text: 'Report an animal in need, adopt a rescued dog or cat, and keep its vaccinations and vet visits in one place.',
   },
   {
     icon: Stethoscope,
@@ -36,25 +40,30 @@ const audiences = [
   {
     icon: Hospital,
     title: 'Clinics',
-    text: 'Show your services, opening hours and emergency availability to owners searching nearby.',
-  },
-  {
-    icon: HeartHandshake,
-    title: 'Rescuers and adopters',
-    text: 'Report animals in danger, list rescued animals for adoption and find them caring homes.',
+    text: 'Show your services, opening hours and emergency availability to people searching nearby.',
   },
 ];
 
 const features = [
   {
-    icon: ClipboardList,
-    title: 'Pet profiles',
-    text: 'Breed, age, weight, microchip, allergies and photos for every dog and cat you own.',
+    icon: Siren,
+    title: 'Rescue reports',
+    text: 'Anyone can report an injured or abandoned animal. A rescuer takes it on, sees the exact spot and marks it rescued.',
   },
   {
-    icon: Syringe,
-    title: 'Health records',
-    text: 'A clear timeline of vaccinations, treatments, surgeries and medication.',
+    icon: HeartHandshake,
+    title: 'Free adoption',
+    text: 'Adoption ads with up to five photos. Rescuers read each application and choose the new home.',
+  },
+  {
+    icon: Star,
+    title: 'Rescue profiles and reviews',
+    text: 'Each rescue has a public profile, with star ratings and reviews from adopters.',
+  },
+  {
+    icon: MapPin,
+    title: 'Emergency help',
+    text: 'First-aid steps that work even offline, plus the nearest emergency clinic with directions.',
   },
   {
     icon: Camera,
@@ -62,19 +71,24 @@ const features = [
     text: 'Upload a photo of a dog or cat wound for a preliminary assessment and next steps.',
   },
   {
+    icon: Hospital,
+    title: 'Clinic discovery',
+    text: 'Find clinics by city and service, see opening hours and read honest reviews.',
+  },
+  {
     icon: CalendarCheck,
     title: 'Consultations',
     text: 'Request in-person or video consultations with verified veterinarians.',
   },
   {
-    icon: MapPin,
-    title: 'Clinic discovery',
-    text: 'Find clinics by city and service, see opening hours and read honest reviews.',
+    icon: ClipboardList,
+    title: 'Pet profiles and health records',
+    text: 'Breed, age, weight and photos, with a timeline of vaccinations, treatments and medication.',
   },
   {
-    icon: HeartHandshake,
-    title: 'Rescue and adoption',
-    text: 'Urgent rescue reports and adoption listings managed by registered rescuers.',
+    icon: BellRing,
+    title: 'Care reminders',
+    text: 'Reminders before vaccinations, medication and follow-up checks are due.',
   },
   {
     icon: Bot,
@@ -84,22 +98,7 @@ const features = [
   {
     icon: LayoutDashboard,
     title: 'Role-based dashboards',
-    text: 'Owners, vets, rescuers and administrators each see exactly what they need.',
-  },
-  {
-    icon: Siren,
-    title: 'Emergency help',
-    text: 'First-aid steps that work even offline, plus the nearest emergency clinic with directions.',
-  },
-  {
-    icon: BellRing,
-    title: 'Care reminders',
-    text: 'Reminders before vaccinations, medication and follow-up checks are due.',
-  },
-  {
-    icon: Star,
-    title: 'Rescue profiles and reviews',
-    text: 'See who cares for each animal, with star ratings and reviews from adopters.',
+    text: 'Rescuers, owners, vets and administrators each see exactly what they need.',
   },
   {
     icon: Smartphone,
@@ -130,23 +129,23 @@ export function HomePage() {
       <section className="hero">
         <div className="container hero__grid">
           <div className="hero__content">
-            <span className="eyebrow">Healthcare and welfare for dogs and cats</span>
+            <span className="eyebrow">Rescue, welfare and healthcare for dogs and cats</span>
             <h1 className="hero__title">
-              Every dog and cat’s health,
+              Every dog and cat in need,
               <br />
-              <span className="hero__title-accent">connected in one place.</span>
+              <span className="hero__title-accent">from rescue to a new home.</span>
             </h1>
             <p className="lead hero__lead">
-              VetNexa brings dog and cat owners, veterinarians, clinics and rescuers together. Keep
-              health records organised, spot problems earlier with AI-supported guidance, and reach
-              the right vet when it matters.
+              VetNexa is built for animal rescuers and welfare organisations. Take on rescue reports
+              from the public, find rescued animals caring homes, and reach the right vet when it
+              matters, with pet owners, veterinarians and clinics on the same platform.
             </p>
             <div className="hero__actions">
-              <Link to="/register" className="btn btn--primary">
-                Create a free account <ArrowRight size={18} aria-hidden="true" />
+              <Link to="/register?role=RESCUER" className="btn btn--primary">
+                Join as a rescuer <ArrowRight size={18} aria-hidden="true" />
               </Link>
-              <Link to="/clinics" className="btn btn--secondary">
-                Find a clinic
+              <Link to="/adopt" className="btn btn--secondary">
+                Adopt an animal
               </Link>
               <Link to="/emergency" className="btn btn--emergency">
                 <Siren size={18} aria-hidden="true" /> Emergency help
@@ -157,7 +156,8 @@ export function HomePage() {
                 <ShieldCheck size={18} aria-hidden="true" /> Verified veterinarians only
               </li>
               <li>
-                <Users size={18} aria-hidden="true" /> Built for owners, vets and rescuers
+                <Users size={18} aria-hidden="true" /> Built for rescuers, welfare groups, vets and
+                owners
               </li>
             </ul>
           </div>
@@ -191,10 +191,10 @@ export function HomePage() {
         <div className="container">
           <div className="section__header section__header--center">
             <span className="eyebrow">Features</span>
-            <h2 id="features-heading">Everything a pet’s care journey needs</h2>
+            <h2 id="features-heading">From rescue report to forever home</h2>
             <p className="muted">
-              From the first vaccination to finding a forever home, each module works with the
-              others so information is entered once and used everywhere.
+              From the first rescue report to adoption and the vet visits that follow, each module
+              works with the others so information is entered once and used everywhere.
             </p>
           </div>
           <div className="feature-grid">
@@ -214,10 +214,12 @@ export function HomePage() {
         <div className="container ai-grid">
           <div>
             <span className="eyebrow">AI wound assessment</span>
-            <h2 id="ai-heading">Earlier answers when your pet is hurt</h2>
+            <h2 id="ai-heading">Earlier answers when a dog or cat is hurt</h2>
             <p className="muted">
               Not sure if a cut or sore needs a vet tonight or can wait until morning? VetNexa’s
-              image model gives a quick, cautious first opinion for dogs and cats.
+              image model gives a quick, cautious first opinion. The emergency check works without
+              an account, so rescuers can use it in the field; pet owners can save checks to their
+              pet’s history.
             </p>
             <ol className="steps">
               {steps.map((step, index) => (
@@ -254,12 +256,18 @@ export function HomePage() {
       <section className="cta-band">
         <div className="container cta-band__inner">
           <div>
-            <h2>Give your pets a complete health record today</h2>
-            <p>Free for pet owners. Veterinarians and rescuers join after a quick verification.</p>
+            <h2>Help more animals find safe homes</h2>
+            <p>
+              Free for rescuers, welfare organisations and pet owners. Veterinarians join after
+              their licence is checked.
+            </p>
           </div>
           <div className="cta-band__actions">
-            <Link to="/register" className="btn btn--light">
-              Create a free account
+            <Link to="/register?role=RESCUER" className="btn btn--light">
+              Join as a rescuer
+            </Link>
+            <Link to="/register" className="cta-band__link">
+              I’m a pet owner <ArrowRight size={16} aria-hidden="true" />
             </Link>
             <Link to="/register?role=VET" className="cta-band__link">
               I’m a veterinarian <ArrowRight size={16} aria-hidden="true" />

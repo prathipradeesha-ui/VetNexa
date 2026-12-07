@@ -1,8 +1,10 @@
 # VetNexa User Guide
 
-How to use VetNexa, the healthcare and welfare platform for **dogs and cats**. This guide is
-for pet owners, veterinarians, rescuers and administrators, and for anyone who needs help in an
-emergency without an account.
+How to use VetNexa, the animal welfare and healthcare platform for **dogs and cats**. VetNexa
+is built mainly for rescuers and animal welfare organisations (see
+[section 7](#7-rescue-reports-and-adoption) and [section 9](#9-rescuers)); pet owners,
+veterinarians and administrators use the same platform. Anyone who needs help in an emergency
+can use it without an account.
 
 > **Important.** VetNexa's wound check and pet-care assistant give general, cautious guidance.
 > They do not diagnose and never replace a veterinarian. If your pet is in danger, contact a

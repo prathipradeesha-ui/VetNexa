@@ -32,11 +32,12 @@ export function AboutPage() {
       <section className="page-hero">
         <div className="container">
           <span className="eyebrow">About VetNexa</span>
-          <h1>Connecting everyone who cares for animals</h1>
+          <h1>Helping rescuers give every animal a second chance</h1>
           <p className="lead">
-            VetNexa is an AI-assisted pet healthcare and animal welfare platform. We make it simpler
-            for owners to look after their pets, for veterinarians to give informed care, and for
-            rescuers to find animals the homes they deserve.
+            VetNexa is an animal welfare and AI-assisted healthcare platform for dogs and cats. It
+            is built first for rescuers and animal welfare organisations, to help them respond to
+            animals in need and find them the homes they deserve. Pet owners, adopters and
+            veterinarians use the same platform for everyday care.
           </p>
         </div>
       </section>
@@ -49,15 +50,15 @@ export function AboutPage() {
               Our mission
             </h2>
             <p>
-              Pet health information is often scattered across paper vaccination cards, phone photos
-              and the memories of busy owners. When an animal is hurt, owners rarely know whether it
-              needs a vet tonight or can wait. Stray and abandoned animals depend on volunteers who
-              struggle to coordinate.
+              Stray and abandoned animals depend on rescuers and welfare groups who struggle to hear
+              about them in time and to find them safe homes. When an animal is hurt, the people who
+              find it rarely know whether it needs a vet tonight or can wait. And once an animal has
+              a home, its health information is often scattered across paper cards and phone photos.
             </p>
             <p>
-              VetNexa brings all of this into one secure, easy-to-use platform: organised health
-              records, verified veterinarians, a clinic directory, rescue and adoption tools, and
-              carefully designed AI that helps people notice problems earlier.
+              VetNexa brings all of this into one secure, easy-to-use platform: rescue reports and
+              adoption tools, emergency help, a clinic directory, verified veterinarians, organised
+              health records, and carefully designed AI that helps people notice problems earlier.
             </p>
           </div>
           <div>
@@ -66,8 +67,8 @@ export function AboutPage() {
               Our vision
             </h2>
             <p>
-              A future where every dog and cat has a complete health history, every owner can reach
-              trustworthy veterinary advice, and no dog or cat in need goes unnoticed.
+              A future where no dog or cat in need goes unnoticed, every rescued animal finds a
+              caring home, and everyone looking after one can reach trustworthy veterinary advice.
             </p>
             <div className="callout">
               <strong>About our AI</strong>

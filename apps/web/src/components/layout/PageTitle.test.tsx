@@ -9,7 +9,7 @@ afterEach(() => {
 
 describe('page titles', () => {
   it('gives each page its own tab title', () => {
-    expect(titleFor('/')).toBe('VetNexa – Dog and cat healthcare, connected');
+    expect(titleFor('/')).toBe('VetNexa – Rescue, adoption and care for dogs and cats');
     expect(titleFor('/adopt')).toBe('Adopt a dog or cat – VetNexa');
     expect(titleFor('/adopt/abc123')).toBe('Adopt this animal – VetNexa');
     expect(titleFor('/adopt/rescues/r1')).toBe('Rescue profile – VetNexa');

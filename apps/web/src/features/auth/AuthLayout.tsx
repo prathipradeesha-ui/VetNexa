@@ -5,10 +5,10 @@ import { LogoMark } from '../../components/brand/Logo';
 import './auth.css';
 
 const benefits = [
-  'All vaccinations, treatments and vet visits in one timeline',
-  'Reminders before vaccinations and medication are due',
-  'AI-supported first guidance when your pet is hurt',
-  'Verified veterinarians and honest clinic reviews',
+  'Rescue reports from the public, with a privacy-safe map',
+  'Free adoption ads, applications and rescue reviews',
+  'AI-supported first guidance when a dog or cat is hurt',
+  'Health records, reminders and verified veterinarians for pet owners',
 ];
 
 /** Two-panel layout for sign-in and sign-up: brand panel on the left, form on the right. */
@@ -31,7 +31,7 @@ export function AuthLayout({
           </span>
         </Link>
         <div className="auth__pitch">
-          <h2>Dog and cat healthcare, connected.</h2>
+          <h2>Every dog and cat in need, cared for.</h2>
           <ul>
             {benefits.map((benefit) => (
               <li key={benefit}>

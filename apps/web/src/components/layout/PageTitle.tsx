@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { matchPath, useLocation } from 'react-router';
 
 const SITE = 'VetNexa';
-const HOME_TITLE = 'VetNexa – Dog and cat healthcare, connected';
+const HOME_TITLE = 'VetNexa – Rescue, adoption and care for dogs and cats';
 
 /**
  * Browser tab title for each page, so tabs, history and screen readers say where you are

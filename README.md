@@ -4,24 +4,24 @@
 
 [![CI](https://github.com/prathipradeesha-ui/VetNexa/actions/workflows/ci.yml/badge.svg)](https://github.com/prathipradeesha-ui/VetNexa/actions/workflows/ci.yml)
 
-**AI-assisted healthcare and welfare platform for dogs and cats.**
+**Animal welfare and AI-assisted healthcare platform for dogs and cats.**
 
-VetNexa is built for **dogs and cats only**. It connects their owners, veterinarians, veterinary clinics, animal rescuers and adopters in one place. Owners keep their pets' health records organised, find nearby clinics, book consultations and get an early, AI-supported indication of whether a wound needs veterinary attention. Rescuers and adopters use the same platform to give animals in need a new home.
+VetNexa is built mainly for **animal rescuers and animal welfare organisations**, and for **dogs and cats only**. Rescuers take on reports of injured or abandoned animals from the public, list rescued animals for free adoption, choose their new homes and build a rescue profile that adopters can review. Anyone who finds a hurt animal can get emergency help and an early, AI-supported indication of whether a wound needs veterinary attention, without an account. Pet owners, adopters, veterinarians and clinics use the same platform: owners keep their pets' health records organised, find nearby clinics and book consultations with verified vets.
 
 > **AI safety notice:** VetNexa's wound assessment is a decision-support prototype. It does not diagnose and is not a substitute for examination by a qualified veterinarian.
 
 ## Main modules
 
-- Pet owner accounts and pet profiles
-- Health records (vaccinations, treatments, medical history)
-- AI wound assessment for dogs and cats: photo plus symptom questionnaire and red flags
-- **Emergency mode without an account**: nearest emergency clinics, camera wound check (not
-  stored) and rescue reports
-- Veterinary portal and consultations
-- Clinic discovery with Google Maps: real Sri Lankan clinics, "near me" sorting plus a map of
-  every vet clinic around the user, directions and call buttons, reviews
 - Rescue reporting with a privacy-safe map, and free adoption: ads with up to five photos,
   rescue profiles with star ratings and reviews (reported reviews are checked by an admin)
+- **Emergency mode without an account**: nearest emergency clinics, camera wound check (not
+  stored) and rescue reports
+- AI wound assessment for dogs and cats: photo plus symptom questionnaire and red flags
+- Clinic discovery with Google Maps: real Sri Lankan clinics, "near me" sorting plus a map of
+  every vet clinic around the user, directions and call buttons, reviews
+- Veterinary portal and consultations
+- Pet owner accounts and pet profiles
+- Health records (vaccinations, treatments, medical history)
 - AI pet-care assistant, on its own page and as a floating chat in the corner of every page
 - Admin dashboard, including temporary passwords for users who forgot theirs
 - My account: change details, sign-in email and password (other devices are signed out);

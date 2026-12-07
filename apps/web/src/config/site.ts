@@ -3,7 +3,7 @@ export const site = {
   name: 'VetNexa',
   tagline: 'Care · Connect · Protect',
   description:
-    'VetNexa connects pet owners, veterinarians, clinics and rescuers in one place, with AI-supported early guidance on pet health.',
+    'VetNexa helps rescuers and animal welfare organisations care for dogs and cats in need, and connects them with adopters, pet owners, veterinarians and clinics, with AI-supported early guidance on health.',
   owner: {
     name: 'Pradeesha Baskaran',
     role: 'Founder and lead developer',

@@ -52,7 +52,7 @@ afterEach(() => {
 describe('accessibility', () => {
   it.each([
     ['home', '/', /dog and cat/i],
-    ['about', '/about', /connecting everyone/i],
+    ['about', '/about', /second chance/i],
     ['clinic directory', '/clinics', /clinic/i],
     ['adoption', '/adopt', /adopt|home/i],
     ['emergency help', '/emergency', /in danger/i],
