@@ -261,7 +261,9 @@ pet ID returns `404`, so the API does not reveal that it exists.
 800 × 800 WebP, which rejects files that are not real images and removes location (EXIF)
 data from phone photos. Files get random names and are served from `/uploads/...`, streamed by
 the API from the configured store: the local folder in development, a private MinIO bucket in
-Docker (`STORAGE_DRIVER`, `S3_*` settings).
+Docker (`STORAGE_DRIVER`, `S3_*` settings). Pet, adoption, rescue and clinic photos are public
+to anyone with the link and may be cached for a week. Wound check photos are never served at
+`/uploads`: only their owner can load them, at `/assessments/:id/photo`.
 
 ## Health records
 
@@ -293,13 +295,14 @@ Docker (`STORAGE_DRIVER`, `S3_*` settings).
 (`services/ai`, see `AI_SERVICE_URL`), stores the result and returns it. The browser never talks
 to the AI service directly.
 
-| Method | Path                  | Description                                                                 |
-| ------ | --------------------- | --------------------------------------------------------------------------- |
-| GET    | `/assessments/status` | `{ available, demoModel, modelVersion }` – whether a model is loaded.       |
-| GET    | `/assessments`        | My assessments, newest first. Optional `?petId=`.                           |
-| POST   | `/assessments`        | Assess a photo: `multipart/form-data` with `photo`, `petId`, `ownerNotes?`. |
-| GET    | `/assessments/:id`    | One assessment.                                                             |
-| DELETE | `/assessments/:id`    | Delete an assessment and its stored photo.                                  |
+| Method | Path                     | Description                                                                      |
+| ------ | ------------------------ | -------------------------------------------------------------------------------- |
+| GET    | `/assessments/status`    | `{ available, demoModel, modelVersion }` – whether a model is loaded.            |
+| GET    | `/assessments`           | My assessments, newest first. Optional `?petId=`.                                |
+| POST   | `/assessments`           | Assess a photo: `multipart/form-data` with `photo`, `petId`, `ownerNotes?`.      |
+| GET    | `/assessments/:id`       | One assessment.                                                                  |
+| GET    | `/assessments/:id/photo` | The assessment's photo, for its owner only (`Cache-Control: private, no-store`). |
+| DELETE | `/assessments/:id`       | Delete an assessment and its stored photo.                                       |
 
 **Follow-up check-ins** (same role; only the pet's owner can see or change them):
 

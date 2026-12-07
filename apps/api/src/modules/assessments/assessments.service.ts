@@ -22,7 +22,7 @@ import type {
 } from '../../generated/prisma/client';
 import type { AiClient } from '../../lib/ai-client';
 import { HttpError } from '../../lib/http-error';
-import { deleteUpload, saveImage } from '../../lib/uploads';
+import { deleteUpload, keyFromUrl, saveImage } from '../../lib/uploads';
 import { isAnswersResultWithoutPhoto, toUnsavedResult } from './unsaved-result';
 
 type AssessmentWithPet = WoundAssessment & {
@@ -59,11 +59,17 @@ export function toFollowUpResponse(
   };
 }
 
+/**
+ * Where the browser loads a wound photo. It is never the storage URL: wound photos are only
+ * served to their owner, through the signed-in photo route.
+ */
+export const assessmentPhotoUrl = (id: string) => `/api/assessments/${id}/photo`;
+
 export function toAssessmentResponse(row: AssessmentWithPet): WoundAssessmentResult {
   return {
     id: row.id,
     pet: row.pet,
-    imageUrl: row.imageUrl,
+    imageUrl: assessmentPhotoUrl(row.id),
     status: row.status,
     predictedClass: row.predictedClass,
     confidence: Number(row.confidence),
@@ -192,6 +198,14 @@ export function assessmentsService(prisma: PrismaClient, ai: AiClient) {
 
     async get(userId: string, id: string) {
       return toAssessmentResponse(await findOwned(userId, id));
+    },
+
+    /** The storage key of the owner's wound photo (404 for anyone else's check). */
+    async photoKey(userId: string, id: string) {
+      const row = await findOwned(userId, id);
+      const key = keyFromUrl(row.imageUrl);
+      if (!key) throw HttpError.notFound('File not found');
+      return key;
     },
 
     async remove(userId: string, id: string) {

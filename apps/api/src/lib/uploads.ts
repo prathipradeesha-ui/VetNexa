@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { pipeline } from 'node:stream/promises';
-import type { RequestHandler } from 'express';
+import type { NextFunction, RequestHandler, Response } from 'express';
 import sharp from 'sharp';
 import { HttpError } from './http-error';
 import { logger } from './logger';
@@ -62,12 +62,27 @@ export async function deleteUpload(url: string | null | undefined) {
 }
 
 /**
- * GET /uploads/<folder>/<file> – streams a photo from the object store, whichever driver is in
- * use. Names are random and every file is a re-encoded image, so they are safe to serve; the
- * store itself (e.g. the MinIO bucket) is never exposed.
+ * Folders that are never served at /uploads. Wound photos are health data: only their owner can
+ * see them, through GET /api/assessments/:id/photo, which checks who is asking.
  */
-export const serveUpload: RequestHandler = async (req, res, next) => {
-  const key = `${req.params['folder']}/${req.params['file']}`;
+const PRIVATE_FOLDERS = new Set(['wounds']);
+
+/** Cache-Control for public photos (pets, adoption ads, rescues, clinics). */
+const PUBLIC_CACHE = 'public, max-age=604800, immutable';
+/** Cache-Control for private photos: never kept by the browser or any cache in between. */
+export const PRIVATE_CACHE = 'private, no-store';
+
+/**
+ * Streams a stored upload to the response, or answers 404 when the key is unsafe or missing.
+ * Every file is a re-encoded image, so it is safe to serve; the store itself (e.g. the MinIO
+ * bucket) is never exposed.
+ */
+export async function sendUpload(
+  key: string,
+  res: Response,
+  next: NextFunction,
+  cacheControl: string,
+) {
   try {
     assertSafeKey(key);
   } catch {
@@ -81,7 +96,7 @@ export const serveUpload: RequestHandler = async (req, res, next) => {
       return;
     }
     res.setHeader('Content-Type', object.contentType);
-    res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+    res.setHeader('Cache-Control', cacheControl);
     if (object.contentLength !== undefined) res.setHeader('Content-Length', object.contentLength);
     if (object.lastModified) res.setHeader('Last-Modified', object.lastModified.toUTCString());
     await pipeline(object.body, res);
@@ -89,4 +104,17 @@ export const serveUpload: RequestHandler = async (req, res, next) => {
     if (!res.headersSent) next(error);
     else res.destroy(error as Error);
   }
+}
+
+/**
+ * GET /uploads/<folder>/<file> – public photos, whichever storage driver is in use. Names are
+ * random. Private folders answer 404, the same as a file that does not exist.
+ */
+export const serveUpload: RequestHandler = async (req, res, next) => {
+  const folder = String(req.params['folder']);
+  if (PRIVATE_FOLDERS.has(folder)) {
+    next(HttpError.notFound('File not found'));
+    return;
+  }
+  await sendUpload(`${folder}/${req.params['file']}`, res, next, PUBLIC_CACHE);
 };

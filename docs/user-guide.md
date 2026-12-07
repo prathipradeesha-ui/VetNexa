@@ -352,8 +352,9 @@ browser.
 
 ## 12. Privacy and safety
 
-- Health records, wound photos and conversations are visible only to you, and to a vet while
-  you have a consultation with them. Another user who changes a link only sees "not found".
+- Health records and conversations are visible only to you, and your pet's health records also
+  to a vet while you have a consultation with them. Wound checks and their photos are visible
+  only to you, even to a vet you book. Another user who changes a link only sees "not found".
 - Photos are re-saved without their location data before they are stored.
 - Wound checks without an account are not stored at all.
 - Nothing private is kept on your phone for offline use: only the public clinic list and, until

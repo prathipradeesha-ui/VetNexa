@@ -10,6 +10,7 @@ import { Router, type RequestHandler } from 'express';
 import { z } from 'zod';
 import type { PrismaClient } from '../../generated/prisma/client';
 import type { AiClient } from '../../lib/ai-client';
+import { PRIVATE_CACHE, sendUpload } from '../../lib/uploads';
 import { authenticate, authorize, currentUser } from '../../middleware/auth';
 import { singleImage } from '../../middleware/upload';
 import { validate } from '../../middleware/validate';
@@ -27,6 +28,7 @@ const listQuery = z.object({ petId: z.string().min(1).max(40).optional() });
  *                     201 with the stored check, or 200 with `stored: false` when emergency
  *                     signs made it urgent but the photo could not be assessed (not stored)
  *   GET    /:id       one assessment
+ *   GET    /:id/photo the assessment's photo (only for its owner; never cached)
  *   DELETE /:id       delete an assessment and its photo
  *
  * Follow-up check-ins after a wound check:
@@ -112,6 +114,12 @@ export function assessmentsRouter(prisma: PrismaClient, ai: AiClient, limiter: R
 
   router.get('/:id', validate(idParams, 'params'), async (req, res) => {
     res.json({ assessment: await service.get(currentUser(req).id, id(res.locals)) });
+  });
+
+  // Wound photos are not served at /uploads: only the owner of the check can load one.
+  router.get('/:id/photo', validate(idParams, 'params'), async (req, res, next) => {
+    const key = await service.photoKey(currentUser(req).id, id(res.locals));
+    await sendUpload(key, res, next, PRIVATE_CACHE);
   });
 
   router.delete('/:id', validate(idParams, 'params'), async (req, res) => {

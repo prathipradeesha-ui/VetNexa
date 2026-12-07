@@ -1,12 +1,13 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import request from 'supertest';
 import sharp from 'sharp';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { httpAiClient, type AiAssessment, type AiClient } from '../src/lib/ai-client';
 import { HttpError } from '../src/lib/http-error';
-import { createUser, resetDatabase, signedInAgent, testPrisma } from './helpers';
+import { createUser, resetDatabase, signedInAgent, testApp, testPrisma } from './helpers';
 
 beforeEach(resetDatabase);
 afterAll(() => testPrisma.$disconnect());
@@ -101,6 +102,12 @@ async function ownerWithPet(species: 'DOG' | 'CAT' = 'DOG', ai: AiClient = fakeA
 const uploadPath = (url: string) =>
   path.join(process.env['UPLOAD_DIR']!, url.replace('/uploads/', ''));
 
+/** Where a stored wound check's photo is kept (the API never sends this URL to the browser). */
+async function storedPhoto(assessmentId: string) {
+  const row = await testPrisma.woundAssessment.findUniqueOrThrow({ where: { id: assessmentId } });
+  return row.imageUrl;
+}
+
 describe('AI wound assessments', () => {
   it('sends the questionnaire with the pet species and stores answers and evidence', async () => {
     const evidence = {
@@ -190,8 +197,10 @@ describe('AI wound assessments', () => {
       condition: 'dermatitis',
     });
     expect(res.body.assessment.disclaimer).toMatch(/not a diagnosis/i);
-    expect(res.body.assessment.imageUrl).toMatch(/^\/uploads\/wounds\/[a-f0-9]{32}\.webp$/);
-    expect(existsSync(uploadPath(res.body.assessment.imageUrl))).toBe(true);
+    expect(res.body.assessment.imageUrl).toBe(`/api/assessments/${res.body.assessment.id}/photo`);
+    const stored = await storedPhoto(res.body.assessment.id);
+    expect(stored).toMatch(/^\/uploads\/wounds\/[a-f0-9]{32}\.webp$/);
+    expect(existsSync(uploadPath(stored))).toBe(true);
 
     const list = await agent.get(`/api/assessments?petId=${pet.id}`).expect(200);
     expect(list.body.assessments).toHaveLength(1);
@@ -373,10 +382,13 @@ describe('AI wound assessments', () => {
       .field('petId', pet.id)
       .attach('photo', await photo(), 'wound.jpg')
       .expect(201);
-    const { id, imageUrl } = created.body.assessment;
+    const { id } = created.body.assessment;
+    const stored = await storedPhoto(id);
+    await agent.get(`/api/assessments/${id}/photo`).expect(200);
     await agent.delete(`/api/assessments/${id}`).expect(204);
-    expect(existsSync(uploadPath(imageUrl))).toBe(false);
+    expect(existsSync(uploadPath(stored))).toBe(false);
     await agent.get(`/api/assessments/${id}`).expect(404);
+    await agent.get(`/api/assessments/${id}/photo`).expect(404);
   });
 
   it('deletes the wound photos when the pet is deleted', async () => {
@@ -388,7 +400,7 @@ describe('AI wound assessments', () => {
         .field('petId', pet.id)
         .attach('photo', await photo(), 'wound.jpg')
         .expect(201);
-      imageUrls.push(created.body.assessment.imageUrl);
+      imageUrls.push(await storedPhoto(created.body.assessment.id));
     }
     for (const url of imageUrls) expect(existsSync(uploadPath(url))).toBe(true);
 
@@ -441,6 +453,113 @@ describe('AI wound assessments', () => {
       .attach('photo', await photo(), 'wound.jpg')
       .expect(503);
     expect(res.body.error.code).toBe('SERVICE_UNAVAILABLE');
+  });
+});
+
+describe('wound photos', () => {
+  /** An owner with one stored wound check, and the bytes of its stored photo. */
+  async function storedCheck() {
+    const first = await ownerWithPet();
+    const created = await first.agent
+      .post('/api/assessments')
+      .field('petId', first.pet.id)
+      .attach('photo', await photo(), 'wound.jpg')
+      .expect(201);
+    const { id } = created.body.assessment;
+    const stored = await storedPhoto(id);
+    return { ...first, id, stored, bytes: readFileSync(uploadPath(stored)) };
+  }
+
+  /** Reads an image response as bytes, so it can be compared with the stored file. */
+  const asBytes = (
+    res: request.Response,
+    callback: (error: Error | null, body: Buffer) => void,
+  ) => {
+    const chunks: Buffer[] = [];
+    res.on('data', (chunk: Buffer) => chunks.push(chunk));
+    res.on('end', () => callback(null, Buffer.concat(chunks)));
+  };
+
+  it('are shown to their owner, and never cached', async () => {
+    const { agent, id, bytes } = await storedCheck();
+    const res = await agent
+      .get(`/api/assessments/${id}/photo`)
+      .buffer(true)
+      .parse(asBytes)
+      .expect(200);
+    expect(res.headers['content-type']).toBe('image/webp');
+    expect(res.headers['cache-control']).toBe('private, no-store');
+    expect(Buffer.compare(res.body as Buffer, bytes)).toBe(0);
+  });
+
+  it('need a session', async () => {
+    const { id } = await storedCheck();
+    await request(testApp()).get(`/api/assessments/${id}/photo`).expect(401);
+  });
+
+  it('are not found for another owner', async () => {
+    const { id } = await storedCheck();
+    const other = await ownerWithPet();
+    const res = await other.agent.get(`/api/assessments/${id}/photo`).expect(404);
+    expect(res.headers['content-type']).toMatch(/json/);
+  });
+
+  it('are not shown to vets, even with a consultation for the pet, or to admins', async () => {
+    const { owner, pet, id } = await storedCheck();
+    const vet = await createUser('VET', { verifiedVet: true });
+    await testPrisma.consultation.create({
+      data: {
+        petId: pet.id,
+        ownerId: owner.id,
+        vetId: vet.id,
+        scheduledAt: new Date(Date.now() + 86_400_000),
+        status: 'CONFIRMED',
+        reason: 'Wound on the paw',
+      },
+    });
+    const vetAgent = await signedInAgent(vet.email, { aiClient: fakeAi() });
+    await vetAgent.get(`/api/assessments/${id}/photo`).expect(403);
+
+    const admin = await createUser('ADMIN');
+    const adminAgent = await signedInAgent(admin.email, { aiClient: fakeAi() });
+    await adminAgent.get(`/api/assessments/${id}/photo`).expect(403);
+  });
+
+  it('cannot be opened at their storage URL, even by their owner', async () => {
+    const { agent, stored } = await storedCheck();
+    expect(stored).toMatch(/^\/uploads\/wounds\//);
+    await agent.get(stored).expect(404);
+    await request(testApp()).get(stored).expect(404);
+  });
+
+  it('are never sent as storage URLs in lists or details', async () => {
+    const { agent, id } = await storedCheck();
+    const list = await agent.get('/api/assessments').expect(200);
+    const detail = await agent.get(`/api/assessments/${id}`).expect(200);
+    for (const body of [list.text, detail.text]) expect(body).not.toContain('/uploads/wounds/');
+  });
+
+  it('leave the public photo folders public', async () => {
+    const { agent, pet } = await ownerWithPet();
+    const res = await agent
+      .put(`/api/pets/${pet.id}/photo`)
+      .attach('photo', await photo(), 'bruno.jpg')
+      .expect(200);
+    const anonymous = await request(testApp()).get(res.body.pet.photoUrl).expect(200);
+    expect(anonymous.headers['cache-control']).toBe('public, max-age=604800, immutable');
+  });
+
+  it('are not saved for guest wound checks', async () => {
+    const folder = path.join(process.env['UPLOAD_DIR']!, 'wounds');
+    const before = existsSync(folder) ? readdirSync(folder).sort() : [];
+    const res = await request(testApp({ aiClient: fakeAi() }))
+      .post('/api/emergency/assess')
+      .field('species', 'DOG')
+      .attach('photo', await photo(), 'wound.jpg')
+      .expect(200);
+    expect(res.body.stored).toBe(false);
+    const after = existsSync(folder) ? readdirSync(folder).sort() : [];
+    expect(after).toEqual(before);
   });
 });
 

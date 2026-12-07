@@ -123,6 +123,7 @@ export interface SkinCheck {
 export interface WoundAssessmentResult {
   id: string;
   pet: { id: string; name: string; species: string };
+  /** The signed-in photo route (/api/assessments/:id/photo), only usable by the owner. */
   imageUrl: string;
   status: 'ASSESSED' | 'UNCERTAIN';
   predictedClass: string;

@@ -28,7 +28,7 @@ const pet = (id: string, name: string, species: string) => ({
 const result = {
   id: 'a-1',
   pet: { id: 'pet-1', name: 'Bruno', species: 'DOG' },
-  imageUrl: '/uploads/wounds/abc.webp',
+  imageUrl: '/api/assessments/a-1/photo',
   status: 'ASSESSED',
   predictedClass: 'laceration',
   confidence: 0.81,
