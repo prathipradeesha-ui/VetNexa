@@ -45,7 +45,8 @@ function ReportDetail({ report }: { report: RescueReport }) {
     <>
       {(location.state as { created?: boolean } | null)?.created && (
         <Alert tone="success" title="Thank you for reporting">
-          Rescuers have been notified. Adding a photo helps them recognise the animal.
+          Your report is now on the rescue list, where registered rescuers can see it. Adding a
+          photo helps them recognise the animal.
         </Alert>
       )}
       <div className="page-header">
