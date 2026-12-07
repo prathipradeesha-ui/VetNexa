@@ -239,7 +239,8 @@ result that was given said the photo was not used, and none described a wound ty
 scored uninjured photos. On the wound photos it suggested "healthy" 7 times (mostly photos where
 no wound is visible), "ringworm" twice and "dermatitis" once (an ear wound, a wound with
 maggots and an anal gland abscess). It never changes the triage, but those three suggestions
-are not relevant to an injury.
+are not relevant to an injury. Since this run, the skin check is no longer shown when the
+answers report an open wound, heavy bleeding or a very deep wound.
 
 ## 6. Discussion
 

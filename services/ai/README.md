@@ -82,8 +82,9 @@ python -m vetnexa_ai.service          # http://127.0.0.1:8000
 pet-care question from the knowledge base in `knowledge/` (see `docs/assistant.md`). Without a checkpoint the
 service still starts and `/assess` answers `503`. When a skin model is loaded, every photo that
 passes the quality checks also gets a `skinCheck` (status `SUGGESTED`, `UNSURE` below 55%
-confidence, or `UNFAMILIAR` when the photo looks unlike the training photos); otherwise
-`skinCheck` is `null`.
+confidence, or `UNFAMILIAR` when the photo looks unlike the training photos), unless the
+answers report an open wound, heavy bleeding or a very deep wound; otherwise `skinCheck` is
+`null`.
 
 **Demo model.** Until real veterinary data is available, the feature can be demonstrated with
 a model trained on synthetic drawings. Train it with `--demo` so the checkpoint is marked; the

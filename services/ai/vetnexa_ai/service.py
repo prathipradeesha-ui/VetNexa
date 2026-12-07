@@ -54,6 +54,19 @@ DEFAULT_SKIN_MODEL = (
 )
 
 
+#: Answers that mean the owner sees an open wound, not a skin problem.
+WOUND_SIGNS = frozenset({"open_wound"})
+WOUND_RED_FLAGS = frozenset({"heavy_bleeding", "deep_or_penetrating"})
+
+
+def reports_a_wound(answers: Answers | None) -> bool:
+    """Whether the owner's answers report an open wound (then no skin check is shown)."""
+    if answers is None:
+        return False
+    signs = set(answers.signs or ())
+    return bool(signs & WOUND_SIGNS or set(answers.red_flags) & WOUND_RED_FLAGS)
+
+
 def error(status: int, code: str, message: str) -> JSONResponse:
     """Same error shape as the Node API: { "error": { "code", "message" } }."""
     return JSONResponse({"error": {"code": code, "message": message}}, status_code=status)
@@ -125,7 +138,9 @@ def create_app(
         # The advisory skin check only runs on photos that passed the quality checks. The status
         # is not enough: a poor photo with answers that point to a vet gets an answers-only result
         # with status ASSESSED, and that photo must not be read by the skin model either.
-        if skin is not None and result["quality"]["ok"]:
+        # It is also left out when the owner reports an open wound: the skin model only knows
+        # skin conditions, so its label next to a wound would be misleading.
+        if skin is not None and result["quality"]["ok"] and not reports_a_wound(answers):
             result["skinCheck"] = skin.check(decode_image(data))
         else:
             result["skinCheck"] = None

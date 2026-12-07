@@ -151,6 +151,39 @@ def test_skin_check_is_skipped_when_a_poor_photo_gets_an_answers_result(assessor
     assert body["skinCheck"] is None
 
 
+@pytest.mark.parametrize(
+    "answers",
+    [
+        '{"species": "dog", "signs": ["open_wound", "itching"]}',
+        '{"species": "cat", "redFlags": ["deep_or_penetrating"]}',
+        '{"species": "dog", "redFlags": ["heavy_bleeding"]}',
+    ],
+)
+def test_skin_check_is_skipped_when_an_open_wound_is_reported(
+    assessor, skin_checker, good_image, answers
+):
+    client = TestClient(create_app(assessor, skin=skin_checker))
+    body = client.post(
+        "/assess",
+        files={"image": ("wound.jpg", encode(good_image), "image/jpeg")},
+        data={"answers": answers},
+    ).json()
+    assert body["quality"]["ok"] is True
+    assert body["skinCheck"] is None
+
+
+def test_skin_check_still_runs_when_only_skin_signs_are_reported(
+    assessor, skin_checker, good_image
+):
+    client = TestClient(create_app(assessor, skin=skin_checker))
+    body = client.post(
+        "/assess",
+        files={"image": ("skin.jpg", encode(good_image), "image/jpeg")},
+        data={"answers": '{"species": "dog", "signs": ["itching", "hair_loss"]}'},
+    ).json()
+    assert body["skinCheck"] is not None
+
+
 def test_skin_check_reports_unsure_instead_of_guessing(skin_checker, good_image):
     from vetnexa_ai.quality import decode_image
 

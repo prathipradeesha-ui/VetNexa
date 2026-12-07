@@ -175,7 +175,8 @@ less. When in doubt, VetNexa chooses the more cautious outcome.
 condition the photo looks most like: healthy skin, ringworm, mange, another fungal infection,
 or inflamed or allergic skin. It does not change the outcome above and is not a diagnosis. When
 it is not sure, or the photo looks unlike the skin photos it learned from, it says so instead
-of guessing.
+of guessing. It is not shown when you report an open wound, heavy bleeding or a very deep
+wound, because it only knows skin conditions.
 
 ### Follow-up check-ins
 
