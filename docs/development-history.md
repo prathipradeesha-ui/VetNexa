@@ -57,6 +57,7 @@ After the 26 stages:
 | Pet photo deletion    | Deleting a pet also deletes its wound check photos from storage                                                                                             | `d4821ce` (6 Dec)                                                                                  |
 | Blurry photo result   | Answers that point to a vet give a result even with a blurry photo; the "not used" reason shows only for a photo that was left out                          | `689834b`, `3b90300` (6 Dec)                                                                       |
 | Skin check fix        | No skin check on a photo that failed the quality checks, including results based only on the answers, or when an open wound is reported                     | `ce36c28`, `c55ba60` (7 Dec)                                                                       |
+| Wound photo privacy   | Wound check photos shown only to their owner and never cached; the old public photo links no longer work                                                    | `107c174` (7 Dec)                                                                                  |
 
 Stage 22 (maps) was finished before Stage 21 (evaluation) because the maps and emergency mode
 were requested during Stage 20; the table follows the real order of the commits.
