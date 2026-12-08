@@ -40,7 +40,8 @@ const listQuery = z.object({ petId: z.string().min(1).max(40).optional() });
 export function assessmentsRouter(prisma: PrismaClient, ai: AiClient, limiter: RequestHandler) {
   const router = Router();
   const service = assessmentsService(prisma, ai);
-  router.use(authenticate(prisma), authorize('OWNER'));
+  // Owners check their pets; rescuers check the rescued animals in their care.
+  router.use(authenticate(prisma), authorize('OWNER', 'RESCUER'));
 
   const id = (locals: Record<string, unknown>) => (locals['params'] as z.infer<typeof idParams>).id;
 

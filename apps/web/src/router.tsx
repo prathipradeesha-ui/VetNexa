@@ -97,7 +97,7 @@ export const routes: RouteObject[] = [
                 lazy: lazyPage(() => import('./features/dashboard/DashboardPage'), 'DashboardPage'),
               },
               {
-                element: <ProtectedRoute roles={['OWNER', 'VET']} />,
+                element: <ProtectedRoute roles={['OWNER', 'RESCUER', 'VET']} />,
                 children: [
                   {
                     path: '/dashboard/consultations',
@@ -269,8 +269,22 @@ export const routes: RouteObject[] = [
                 ],
               },
               {
-                // Pet owners only; the API enforces the same rule.
+                // Adoption applications are made by pet owners only.
                 element: <ProtectedRoute roles={['OWNER']} />,
+                children: [
+                  {
+                    path: '/dashboard/applications',
+                    lazy: lazyPage(
+                      () => import('./features/adoption/MyApplicationsPage'),
+                      'MyApplicationsPage',
+                    ),
+                  },
+                ],
+              },
+              {
+                // Pet owners, and rescuers for the animals in their care; the API enforces the
+                // same rule.
+                element: <ProtectedRoute roles={['OWNER', 'RESCUER']} />,
                 children: [
                   {
                     path: '/dashboard/pets',
@@ -307,13 +321,6 @@ export const routes: RouteObject[] = [
                     lazy: lazyPage(
                       () => import('./features/assessments/AssessmentResultPage'),
                       'AssessmentResultPage',
-                    ),
-                  },
-                  {
-                    path: '/dashboard/applications',
-                    lazy: lazyPage(
-                      () => import('./features/adoption/MyApplicationsPage'),
-                      'MyApplicationsPage',
                     ),
                   },
                   {

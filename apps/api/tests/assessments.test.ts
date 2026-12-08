@@ -707,3 +707,80 @@ describe('wound follow-up check-ins', () => {
     expect(await testPrisma.woundFollowUp.count()).toBe(0);
   });
 });
+
+describe('wound checks beyond the owner', () => {
+  it('lets a rescuer check an animal in their care, and keeps it private to them', async () => {
+    const ai = fakeAi();
+    const rescuer = await createUser('RESCUER');
+    const animal = await testPrisma.pet.create({
+      data: { ownerId: rescuer.id, name: 'Stray pup', species: 'DOG' },
+    });
+    const agent = await signedInAgent(rescuer.email, { aiClient: ai });
+
+    const created = await agent
+      .post('/api/assessments')
+      .field('petId', animal.id)
+      .attach('photo', await photo(), 'wound.jpg')
+      .expect(201);
+    const id = created.body.assessment.id;
+    await agent.get(`/api/assessments/${id}/photo`).expect(200);
+
+    // Another rescuer cannot open it.
+    const other = await signedInAgent((await createUser('RESCUER')).email, { aiClient: ai });
+    await other.get(`/api/assessments/${id}`).expect(404);
+    await other.get(`/api/assessments/${id}/photo`).expect(404);
+  });
+
+  it('shows a pet’s wound checks and photos to a vet only through a consultation', async () => {
+    const { owner, pet, agent } = await ownerWithPet();
+    const { body } = await agent
+      .post('/api/assessments')
+      .field('petId', pet.id)
+      .attach('photo', await photo(), 'wound.jpg')
+      .expect(201);
+    const checkId = body.assessment.id;
+    const vet = await createUser('VET', { verifiedVet: true });
+    const vetAgent = await signedInAgent(vet.email);
+    const photoUrl = `/api/vet/patients/${pet.id}/wound-checks/${checkId}/photo`;
+
+    // No consultation yet: nothing.
+    await vetAgent.get(photoUrl).expect(404);
+
+    const consultation = await testPrisma.consultation.create({
+      data: {
+        petId: pet.id,
+        ownerId: owner.id,
+        vetId: vet.id,
+        scheduledAt: new Date(Date.now() + 86_400_000),
+        reason: 'Check the cut on the leg.',
+      },
+    });
+    const patient = await vetAgent.get(`/api/vet/patients/${pet.id}`).expect(200);
+    expect(patient.body.patient.woundChecks).toHaveLength(1);
+    expect(patient.body.patient.woundChecks[0]).toMatchObject({ id: checkId, imageUrl: photoUrl });
+    const image = await vetAgent.get(photoUrl).expect(200);
+    expect(image.headers['cache-control']).toBe('private, no-store');
+
+    // A different vet, and a check of another pet through this pet's route, get nothing.
+    const otherVet = await signedInAgent((await createUser('VET', { verifiedVet: true })).email);
+    await otherVet.get(photoUrl).expect(404);
+    const otherPet = await ownerWithPet();
+    const otherCheck = await otherPet.agent
+      .post('/api/assessments')
+      .field('petId', otherPet.pet.id)
+      .attach('photo', await photo(), 'wound.jpg')
+      .expect(201);
+    await vetAgent
+      .get(`/api/vet/patients/${pet.id}/wound-checks/${otherCheck.body.assessment.id}/photo`)
+      .expect(404);
+    // Owners cannot use the vet route.
+    await agent.get(photoUrl).expect(403);
+
+    // Once the consultation is cancelled, access ends.
+    await testPrisma.consultation.update({
+      where: { id: consultation.id },
+      data: { status: 'CANCELLED' },
+    });
+    await vetAgent.get(photoUrl).expect(404);
+  });
+});

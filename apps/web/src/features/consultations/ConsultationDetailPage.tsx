@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import {
   CONSULTATION_TYPE_LABELS,
   consultationOutcomeSchema,
+  meetingUrlSchema,
   formatAppointment,
   formatPetAge,
   isoToColombo,
@@ -46,7 +47,24 @@ function ConsultationDetail({ consultation }: { consultation: Consultation }) {
   const { setStatus } = useConsultationActions(consultation.id);
   const [cancelling, setCancelling] = useState(false);
   const [cancelNote, setCancelNote] = useState('');
+  const [meetingUrl, setMeetingUrl] = useState('');
+  const [meetingError, setMeetingError] = useState<string | null>(null);
   const { pet, actions } = consultation;
+  const isVideo = consultation.type === 'VIDEO';
+
+  function confirm() {
+    if (!isVideo) {
+      setStatus.mutate({ status: 'CONFIRMED' });
+      return;
+    }
+    const link = meetingUrlSchema.safeParse(meetingUrl);
+    if (!link.success) {
+      setMeetingError(link.error.issues[0]?.message ?? 'Enter the meeting link');
+      return;
+    }
+    setMeetingError(null);
+    setStatus.mutate({ status: 'CONFIRMED', meetingUrl: link.data });
+  }
   const age = formatPetAge(pet.dateOfBirth);
 
   return (
@@ -98,6 +116,22 @@ function ConsultationDetail({ consultation }: { consultation: Consultation }) {
                   {CONSULTATION_TYPE_LABELS[consultation.type]}
                 </dd>
               </div>
+              {isVideo && (
+                <div>
+                  <dt>Video call</dt>
+                  <dd>
+                    {consultation.meetingUrl ? (
+                      <a href={consultation.meetingUrl} target="_blank" rel="noopener noreferrer">
+                        Join video call (opens in a new tab)
+                      </a>
+                    ) : (
+                      <span className="muted">
+                        The veterinarian adds the meeting link when confirming.
+                      </span>
+                    )}
+                  </dd>
+                </div>
+              )}
               <div>
                 <dt>Veterinarian</dt>
                 <dd>{consultation.vet?.name ?? 'Not assigned'}</dd>
@@ -201,10 +235,20 @@ function ConsultationDetail({ consultation }: { consultation: Consultation }) {
                   <FileHeart size={18} aria-hidden="true" /> View {pet.name}’s health history
                 </Link>
               )}
+              {actions.canConfirm && isVideo && (
+                <TextField
+                  label="Video meeting link"
+                  hint="Create the meeting in your own service (Google Meet, Zoom, Jitsi…) and paste its link. Only you and the owner see it."
+                  placeholder="https://"
+                  value={meetingUrl}
+                  onChange={(event) => setMeetingUrl(event.target.value)}
+                  error={meetingError ?? undefined}
+                />
+              )}
               {actions.canConfirm && (
                 <Button
                   block
-                  onClick={() => setStatus.mutate({ status: 'CONFIRMED' })}
+                  onClick={confirm}
                   loading={setStatus.isPending && setStatus.variables?.status === 'CONFIRMED'}
                 >
                   Confirm appointment

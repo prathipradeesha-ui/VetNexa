@@ -191,6 +191,71 @@ describe('consultation page', () => {
     expect(screen.getByRole('link', { name: '0771234567' })).toBeInTheDocument();
   });
 
+  it('asks the vet for a secure meeting link before confirming a video consultation', async () => {
+    const video = {
+      ...consultation,
+      type: 'VIDEO',
+      meetingUrl: null,
+      actions: { canConfirm: true, canComplete: false, canCancel: true, canViewPatient: true },
+    };
+    const fetchMock = mockApi({
+      'GET /api/auth/me': vetUser,
+      'GET /api/consultations/con-1': { status: 200, body: { consultation: video } },
+      'PATCH /api/consultations/con-1/status': {
+        status: 200,
+        body: {
+          consultation: {
+            ...video,
+            status: 'CONFIRMED',
+            meetingUrl: 'https://meet.example.com/abc',
+          },
+        },
+      },
+    });
+    renderRoute('/dashboard/consultations/con-1');
+
+    const actions = within(await screen.findByRole('region', { name: 'Actions' }));
+    await userEvent.click(actions.getByRole('button', { name: 'Confirm appointment' }));
+    expect(await actions.findByText(/starting with https:\/\//)).toBeInTheDocument();
+
+    await userEvent.type(
+      actions.getByLabelText('Video meeting link'),
+      'https://meet.example.com/abc',
+    );
+    await userEvent.click(actions.getByRole('button', { name: 'Confirm appointment' }));
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/consultations/con-1/status',
+        expect.objectContaining({
+          method: 'PATCH',
+          body: JSON.stringify({ status: 'CONFIRMED', meetingUrl: 'https://meet.example.com/abc' }),
+        }),
+      ),
+    );
+  });
+
+  it('shows the owner a join link once the vet has added it', async () => {
+    mockApi({
+      'GET /api/auth/me': owner,
+      'GET /api/consultations/con-1': {
+        status: 200,
+        body: {
+          consultation: {
+            ...consultation,
+            type: 'VIDEO',
+            status: 'CONFIRMED',
+            meetingUrl: 'https://meet.example.com/abc',
+          },
+        },
+      },
+    });
+    renderRoute('/dashboard/consultations/con-1');
+
+    const join = await screen.findByRole('link', { name: /Join video call/ });
+    expect(join).toHaveAttribute('href', 'https://meet.example.com/abc');
+    expect(join).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
   it('asks the owner to confirm a cancellation and sends the reason', async () => {
     const fetchMock = mockApi({
       'GET /api/auth/me': owner,
@@ -279,5 +344,96 @@ describe('vet dashboard', () => {
     expect(requests).toHaveAttribute('href', '/dashboard/consultations?view=requests');
     const today = within(screen.getByRole('region', { name: /Today’s appointments/ }));
     expect(today.getByText('Owner: Nimali Perera')).toBeInTheDocument();
+  });
+});
+
+describe('patient view', () => {
+  it('shows the vet the pet’s wound checks without naming a wound type the model did not use', async () => {
+    const check = (id: string, overrides: Record<string, unknown>) => ({
+      id,
+      pet: { id: 'pet-1', name: 'Bruno', species: 'DOG' },
+      imageUrl: `/api/vet/patients/pet-1/wound-checks/${id}/photo`,
+      status: 'ASSESSED',
+      predictedClass: 'laceration',
+      confidence: 0.81,
+      severity: 'MODERATE',
+      referToVet: true,
+      escalated: false,
+      probabilities: {},
+      summary: 'The photo most likely shows a cut (laceration).',
+      guidance: 'See a vet.',
+      modelVersion: 'test',
+      demoModel: true,
+      ownerNotes: null,
+      answers: null,
+      symptoms: null,
+      triage: 'CONSULT',
+      triageDetails: null,
+      skinCheck: null,
+      followUps: [],
+      disclaimer: 'Not a diagnosis.',
+      createdAt: '2026-11-21T09:30:00.000Z',
+      ...overrides,
+    });
+    mockApi({
+      'GET /api/auth/me': vetUser,
+      'GET /api/vet/patients/pet-1': {
+        status: 200,
+        body: {
+          patient: {
+            id: 'pet-1',
+            name: 'Bruno',
+            species: 'DOG',
+            breed: null,
+            sex: 'MALE',
+            dateOfBirth: null,
+            weightKg: null,
+            microchipId: null,
+            isNeutered: false,
+            photoUrl: null,
+            notes: null,
+            owner: { name: 'Nimali Perera', phone: null },
+            records: [],
+            woundChecks: [
+              check('w1', { ownerNotes: 'Caught on a fence' }),
+              check('w2', {
+                summary: 'Emergency signs were reported.',
+                triage: 'URGENT',
+                triageDetails: {
+                  outcome: 'URGENT',
+                  label: 'Urgent veterinary attention',
+                  combinedRisk: 0.9,
+                  reliability: 0.9,
+                  inputs: [
+                    {
+                      source: 'image',
+                      risk: 0.5,
+                      level: 'CONSULT',
+                      reliability: 0,
+                      weight: 0,
+                      notes: [],
+                    },
+                  ],
+                  overrides: [],
+                  fusion: 'reliability',
+                },
+              }),
+            ],
+          },
+        },
+      },
+    });
+    renderRoute('/dashboard/patients/pet-1');
+
+    const section = within(
+      (await screen.findByRole('heading', { name: /AI wound checks/ })).closest('section')!,
+    );
+    expect(section.getByText('Photo model: Cut (laceration) · 81% confidence')).toBeInTheDocument();
+    expect(section.getByText('Photo not used · result from your answers')).toBeInTheDocument();
+    expect(section.getByText(/Caught on a fence/)).toBeInTheDocument();
+    expect(section.getAllByRole('img')[0]).toHaveAttribute(
+      'src',
+      '/api/vet/patients/pet-1/wound-checks/w1/photo',
+    );
   });
 });

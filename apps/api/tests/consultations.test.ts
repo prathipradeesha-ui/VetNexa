@@ -285,3 +285,72 @@ describe('vet dashboard summary', () => {
     expect(Array.isArray(res.body.today)).toBe(true);
   });
 });
+
+describe('video consultations', () => {
+  it('needs a secure meeting link to confirm, and shares it only with the owner and vet', async () => {
+    const { ownerAgent, vetAgent, pet, vet } = await setup();
+    const { body } = await ownerAgent
+      .post('/api/consultations')
+      .send(booking(pet.id, vet.id, { type: 'VIDEO' }))
+      .expect(201);
+    const id = body.consultation.id;
+    expect(body.consultation.meetingUrl).toBeNull();
+
+    await vetAgent
+      .patch(`/api/consultations/${id}/status`)
+      .send({ status: 'CONFIRMED' })
+      .expect(422);
+    await vetAgent
+      .patch(`/api/consultations/${id}/status`)
+      .send({ status: 'CONFIRMED', meetingUrl: 'http://meet.example.com/abc' })
+      .expect(422);
+    await vetAgent
+      .patch(`/api/consultations/${id}/status`)
+      .send({ status: 'CONFIRMED', meetingUrl: 'javascript:alert(1)' })
+      .expect(422);
+
+    const confirmed = await vetAgent
+      .patch(`/api/consultations/${id}/status`)
+      .send({ status: 'CONFIRMED', meetingUrl: 'https://meet.example.com/abc-defg-hij' })
+      .expect(200);
+    expect(confirmed.body.consultation).toMatchObject({
+      status: 'CONFIRMED',
+      meetingUrl: 'https://meet.example.com/abc-defg-hij',
+    });
+    const seen = await ownerAgent.get(`/api/consultations/${id}`).expect(200);
+    expect(seen.body.consultation.meetingUrl).toBe('https://meet.example.com/abc-defg-hij');
+
+    const stranger = await signedInAgent((await createUser('OWNER')).email);
+    await stranger.get(`/api/consultations/${id}`).expect(404);
+  });
+
+  it('confirms an in-person visit without a link', async () => {
+    const { ownerAgent, vetAgent, pet, vet } = await setup();
+    const { body } = await ownerAgent
+      .post('/api/consultations')
+      .send(booking(pet.id, vet.id))
+      .expect(201);
+    const confirmed = await vetAgent
+      .patch(`/api/consultations/${body.consultation.id}/status`)
+      .send({ status: 'CONFIRMED' })
+      .expect(200);
+    expect(confirmed.body.consultation.meetingUrl).toBeNull();
+  });
+});
+
+describe('rescuers and consultations', () => {
+  it('lets a rescuer book a vet for an animal in their care', async () => {
+    const { vet } = await setup();
+    const rescuer = await createUser('RESCUER');
+    const animal = await testPrisma.pet.create({
+      data: { ownerId: rescuer.id, name: 'Stray pup', species: 'DOG' },
+    });
+    const agent = await signedInAgent(rescuer.email);
+    const { body } = await agent
+      .post('/api/consultations')
+      .send(booking(animal.id, vet.id))
+      .expect(201);
+    expect(body.consultation.pet.name).toBe('Stray pup');
+    expect((await agent.get('/api/consultations')).body.consultations).toHaveLength(1);
+  });
+});

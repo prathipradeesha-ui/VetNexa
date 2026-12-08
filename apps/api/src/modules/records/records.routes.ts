@@ -19,7 +19,7 @@ const recordParams = petParams.extend({ recordId: z.string().min(1).max(40) });
 export function recordsRouter(prisma: PrismaClient) {
   const router = Router({ mergeParams: true }); // gives access to :petId from the parent path
   const service = recordsService(prisma);
-  router.use(authenticate(prisma), authorize('OWNER'));
+  router.use(authenticate(prisma), authorize('OWNER', 'RESCUER'));
 
   router.get('/', validate(petParams, 'params'), async (req, res) => {
     const { petId } = res.locals['params'] as z.infer<typeof petParams>;
@@ -57,11 +57,11 @@ export function recordsRouter(prisma: PrismaClient) {
   return router;
 }
 
-/** GET /api/reminders – upcoming and overdue care items across all of the owner's pets. */
+/** GET /api/reminders – upcoming and overdue care items across all of the user's animals. */
 export function remindersRouter(prisma: PrismaClient) {
   const router = Router();
   const service = recordsService(prisma);
-  router.get('/', authenticate(prisma), authorize('OWNER'), async (req, res) => {
+  router.get('/', authenticate(prisma), authorize('OWNER', 'RESCUER'), async (req, res) => {
     res.json({ reminders: await service.reminders(currentUser(req).id) });
   });
   return router;

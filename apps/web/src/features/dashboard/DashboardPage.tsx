@@ -36,6 +36,8 @@ export function DashboardPage() {
 
   const vetAwaitingVerification = user.role === 'VET' && !user.vetProfile?.isVerified;
   const rescuerAwaitingApproval = user.role === 'RESCUER' && user.rescuerApproved === false;
+  // Owners and rescuers both keep records, wound checks and vet visits for animals in their care.
+  const keepsAnimals = user.role === 'OWNER' || user.role === 'RESCUER';
 
   return (
     <>
@@ -143,9 +145,9 @@ export function DashboardPage() {
           </section>
         )}
 
-        {user.role === 'OWNER' && <WoundFollowUpsCard />}
-        {user.role === 'OWNER' && <UpcomingConsultationsCard />}
-        {user.role === 'OWNER' && <CareRemindersCard />}
+        {keepsAnimals && <WoundFollowUpsCard />}
+        {keepsAnimals && <UpcomingConsultationsCard />}
+        {keepsAnimals && <CareRemindersCard />}
         {user.role === 'OWNER' && <MyPetsCard />}
         {user.role === 'ADMIN' && <PendingVetsCard />}
         {user.role === 'ADMIN' && <PendingRescuersCard />}

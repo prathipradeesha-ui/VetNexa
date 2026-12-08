@@ -10,8 +10,9 @@ import { petsService } from './pets.service';
 const petIdParams = z.object({ petId: z.string().min(1).max(40) });
 
 /**
- * /api/pets – a pet owner's own pets. Every route requires the OWNER role, and every
- * query is filtered by the signed-in owner's ID.
+ * /api/pets – the animals a user looks after: an owner's pets, or the rescued animals in a
+ * rescuer's care. Every route requires the OWNER or RESCUER role, and every query is filtered
+ * by the signed-in user's ID.
  *
  *   GET    /                list my pets (with record count and next due item)
  *   POST   /                add a pet
@@ -24,7 +25,7 @@ const petIdParams = z.object({ petId: z.string().min(1).max(40) });
 export function petsRouter(prisma: PrismaClient) {
   const router = Router();
   const service = petsService(prisma);
-  router.use(authenticate(prisma), authorize('OWNER'));
+  router.use(authenticate(prisma), authorize('OWNER', 'RESCUER'));
 
   const petId = (locals: Record<string, unknown>) =>
     (locals['params'] as z.infer<typeof petIdParams>).petId;

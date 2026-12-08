@@ -5,15 +5,18 @@ import {
   SPECIES_LABELS,
   type PetSex,
 } from '@vetnexa/shared';
-import { ArrowLeft, Lock, Phone, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, Lock, Phone, ScanSearch, ShieldAlert } from 'lucide-react';
 import { Link, useParams } from 'react-router';
 import { Alert } from '../../components/ui/Alert';
 import { PageLoader } from '../../components/ui/PageLoader';
+import { formatDateTime, photoFinding } from '../assessments/AssessmentBits';
+import { TriageBadge } from '../assessments/TriageExplanation';
 import { formatDate } from '../pets/format';
 import { PetAvatar } from '../pets/PetAvatar';
 import { RecordTypeIcon } from '../records/RecordTypeIcon';
 import { usePatient } from './useConsultations';
 import '../pets/pets.css';
+import '../assessments/assessments.css';
 import '../records/records.css';
 import './consultations.css';
 
@@ -161,6 +164,47 @@ export function PatientPage() {
               </li>
             ))}
           </ol>
+        )}
+      </section>
+
+      <section className="card" aria-labelledby="wound-checks-heading">
+        <h2 id="wound-checks-heading" className="card-title">
+          <ScanSearch size={20} aria-hidden="true" /> AI wound checks
+        </h2>
+        <p className="field__hint">
+          Preliminary results from VetNexa’s research prototype, made by the owner before the visit.
+          They are not a diagnosis.
+        </p>
+        {!pet.woundChecks || pet.woundChecks.length === 0 ? (
+          <p className="muted">No wound checks have been made for {pet.name}.</p>
+        ) : (
+          <ul className="patient-wound-checks">
+            {pet.woundChecks.map((check) => (
+              <li key={check.id} className="assessment-row">
+                <img
+                  src={check.imageUrl}
+                  alt={`Wound photo of ${pet.name}`}
+                  className="assessment-row__thumb"
+                />
+                <span className="assessment-row__main">
+                  <strong>{check.summary}</strong>
+                  <span>{photoFinding(check)}</span>
+                  {check.symptoms && check.symptoms.redFlags.length > 0 && (
+                    <span>
+                      Emergency signs reported:{' '}
+                      {check.symptoms.redFlags.map((flag) => flag.label.toLowerCase()).join('; ')}
+                    </span>
+                  )}
+                  {check.ownerNotes && <span>Owner’s note: {check.ownerNotes}</span>}
+                  <span className="assessment-row__date">{formatDateTime(check.createdAt)}</span>
+                </span>
+                <span className="assessment-row__badges">
+                  <TriageBadge outcome={check.triage} />
+                  {check.demoModel && <span className="badge badge--neutral">Demo model</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
         )}
       </section>
     </>

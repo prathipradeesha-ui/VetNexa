@@ -2,6 +2,7 @@ import { CalendarClock, ChevronRight, ClipboardList, PawPrint, Plus } from 'luci
 import { Link } from 'react-router';
 import { Alert } from '../../components/ui/Alert';
 import { PageLoader } from '../../components/ui/PageLoader';
+import { useCurrentUser } from '../auth/useAuth';
 import { daysUntil, dueLabel, petSummaryLine } from './format';
 import { PetAvatar } from './PetAvatar';
 import { usePets } from './usePets';
@@ -9,13 +10,19 @@ import './pets.css';
 
 export function PetsPage() {
   const pets = usePets();
+  const { data: user } = useCurrentUser();
+  const rescuer = user?.role === 'RESCUER';
 
   return (
     <>
       <div className="page-header">
         <div>
-          <h1>My pets</h1>
-          <p>Profiles, photos and health information for each of your pets.</p>
+          <h1>{rescuer ? 'Animals in my care' : 'My pets'}</h1>
+          <p>
+            {rescuer
+              ? 'Rescued dogs and cats you are looking after, with their health records, wound checks and vet visits.'
+              : 'Profiles, photos and health information for each of your pets.'}
+          </p>
         </div>
         {pets.isSuccess && pets.data.length > 0 && (
           <Link to="/dashboard/pets/new" className="btn btn--primary">

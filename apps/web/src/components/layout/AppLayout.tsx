@@ -39,12 +39,18 @@ const navItems: NavItem[] = [
   { to: '/dashboard', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/emergency', label: 'Emergency help', icon: Siren },
   { to: '/dashboard/pets', label: 'My pets', icon: PawPrint, roles: ['OWNER'] },
-  { to: '/dashboard/assessments', label: 'Wound check', icon: ScanSearch, roles: ['OWNER'] },
+  { to: '/dashboard/pets', label: 'Animals in my care', icon: PawPrint, roles: ['RESCUER'] },
+  {
+    to: '/dashboard/assessments',
+    label: 'Wound check',
+    icon: ScanSearch,
+    roles: ['OWNER', 'RESCUER'],
+  },
   {
     to: '/dashboard/consultations',
     label: 'Consultations',
     icon: CalendarDays,
-    roles: ['OWNER', 'VET'],
+    roles: ['OWNER', 'RESCUER', 'VET'],
   },
   {
     to: '/dashboard/applications',

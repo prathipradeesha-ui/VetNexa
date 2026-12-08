@@ -9,6 +9,7 @@ import {
 import { Router } from 'express';
 import { z } from 'zod';
 import type { PrismaClient } from '../../generated/prisma/client';
+import { PRIVATE_CACHE, sendUpload } from '../../lib/uploads';
 import { authenticate, authorize, currentUser, requireVerifiedVet } from '../../middleware/auth';
 import { validate } from '../../middleware/validate';
 import { consultationsService, type ListView } from './consultations.service';
@@ -19,8 +20,8 @@ const listQuery = z.object({
 });
 
 /**
- * /api/consultations – shared by owners and verified vets. Each user only ever sees
- * consultations they take part in.
+ * /api/consultations – shared by owners, rescuers (for animals in their care) and verified vets.
+ * Each user only ever sees consultations they take part in.
  *   GET   /                  my consultations (?view=upcoming|requests|past|all)
  *   POST  /                  owner requests a consultation
  *   GET   /:id               one consultation
@@ -32,17 +33,22 @@ export function consultationsRouter(prisma: PrismaClient) {
   const service = consultationsService(prisma);
   const idOf = (locals: Record<string, unknown>) =>
     (locals['params'] as z.infer<typeof idParams>).id;
-  router.use(authenticate(prisma), authorize('OWNER', 'VET'), requireVerifiedVet);
+  router.use(authenticate(prisma), authorize('OWNER', 'RESCUER', 'VET'), requireVerifiedVet);
 
   router.get('/', validate(listQuery, 'query'), async (req, res) => {
     const { view } = res.locals['query'] as { view: ListView };
     res.json({ consultations: await service.list(currentUser(req), view) });
   });
 
-  router.post('/', authorize('OWNER'), validate(consultationRequestSchema), async (req, res) => {
-    const data = res.locals['body'] as ConsultationRequestData;
-    res.status(201).json({ consultation: await service.request(currentUser(req), data) });
-  });
+  router.post(
+    '/',
+    authorize('OWNER', 'RESCUER'),
+    validate(consultationRequestSchema),
+    async (req, res) => {
+      const data = res.locals['body'] as ConsultationRequestData;
+      res.status(201).json({ consultation: await service.request(currentUser(req), data) });
+    },
+  );
 
   router.get('/:id', validate(idParams, 'params'), async (req, res) => {
     res.json({ consultation: await service.get(currentUser(req), idOf(res.locals)) });
@@ -80,6 +86,7 @@ export function consultationsRouter(prisma: PrismaClient) {
  * /api/vet – the veterinary portal (verified vets only).
  *   GET /summary            dashboard numbers and today's schedule
  *   GET /patients/:petId    a patient's profile and history (needs a consultation with it)
+ *   GET /patients/:petId/wound-checks/:assessmentId/photo   a wound photo from that history
  */
 export function vetPortalRouter(prisma: PrismaClient) {
   const router = Router();
@@ -96,6 +103,22 @@ export function vetPortalRouter(prisma: PrismaClient) {
     async (req, res) => {
       const { petId } = res.locals['params'] as { petId: string };
       res.json({ patient: await service.patient(currentUser(req), petId) });
+    },
+  );
+
+  router.get(
+    '/patients/:petId/wound-checks/:assessmentId/photo',
+    validate(
+      z.object({ petId: z.string().min(1).max(40), assessmentId: z.string().min(1).max(40) }),
+      'params',
+    ),
+    async (req, res, next) => {
+      const { petId, assessmentId } = res.locals['params'] as {
+        petId: string;
+        assessmentId: string;
+      };
+      const key = await service.woundPhotoKey(currentUser(req), petId, assessmentId);
+      await sendUpload(key, res, next, PRIVATE_CACHE);
     },
   );
 

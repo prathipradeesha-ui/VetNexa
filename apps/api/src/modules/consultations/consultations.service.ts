@@ -8,8 +8,14 @@ import {
 } from '@vetnexa/shared';
 import type { Prisma, PrismaClient } from '../../generated/prisma/client';
 import { HttpError } from '../../lib/http-error';
+import { keyFromUrl } from '../../lib/uploads';
 import type { AuthUser } from '../../types/express';
+import { toAssessmentResponse } from '../assessments/assessments.service';
 import { toRecordResponse } from '../records/records.service';
+
+/** Where a vet's browser loads a patient's wound photo (never the storage URL). */
+export const vetWoundPhotoUrl = (petId: string, assessmentId: string) =>
+  `/api/vet/patients/${petId}/wound-checks/${assessmentId}/photo`;
 
 const include = {
   pet: {
@@ -42,6 +48,8 @@ export function toConsultationResponse(row: ConsultationRow, viewer: AuthUser) {
     treatment: row.treatment,
     vetNotes: row.vetNotes,
     followUpAt: row.followUpAt?.toISOString() ?? null,
+    // Only participants ever receive a consultation, so the link stays between owner and vet.
+    meetingUrl: row.type === 'VIDEO' ? row.meetingUrl : null,
     pet: {
       ...row.pet,
       dateOfBirth: row.pet.dateOfBirth?.toISOString().slice(0, 10) ?? null,
@@ -68,6 +76,15 @@ export function toConsultationResponse(row: ConsultationRow, viewer: AuthUser) {
 export type ListView = 'upcoming' | 'requests' | 'past' | 'all';
 
 export function consultationsService(prisma: PrismaClient) {
+  /** A vet reaches a pet's history only through a consultation with it that was not cancelled. */
+  async function requirePatientLink(vet: AuthUser, petId: string) {
+    const link = await prisma.consultation.findFirst({
+      where: { petId, vetId: vet.id, status: { not: 'CANCELLED' } },
+      select: { id: true },
+    });
+    if (!link) throw HttpError.notFound('Patient not found');
+  }
+
   /** Loads a consultation the viewer takes part in; anyone else gets "not found". */
   async function findForViewer(viewer: AuthUser, id: string) {
     const row = await prisma.consultation.findFirst({
@@ -165,13 +182,24 @@ export function consultationsService(prisma: PrismaClient) {
           `This consultation is ${row.status.toLowerCase()} and cannot be ${change.status === 'CONFIRMED' ? 'confirmed' : 'cancelled'}.`,
         );
       }
+      if (change.status === 'CONFIRMED' && row.type === 'VIDEO' && !change.meetingUrl) {
+        throw HttpError.validation(
+          [{ field: 'meetingUrl', message: 'Add the video meeting link before confirming' }],
+          'Add the video meeting link before confirming',
+        );
+      }
       const note =
         change.status === 'CANCELLED' && change.note
           ? `Cancelled by ${viewer.role === 'VET' ? 'the veterinarian' : 'the owner'}: ${change.note}`
           : row.vetNotes;
       const updated = await prisma.consultation.update({
         where: { id },
-        data: { status: change.status, vetNotes: note },
+        data: {
+          status: change.status,
+          vetNotes: note,
+          ...(change.status === 'CONFIRMED' &&
+            row.type === 'VIDEO' && { meetingUrl: change.meetingUrl }),
+        },
         include,
       });
       return toConsultationResponse(updated, viewer);
@@ -220,28 +248,35 @@ export function consultationsService(prisma: PrismaClient) {
     },
 
     /**
-     * A vet can open a pet's profile and full history only while they have a
-     * consultation with it that was not cancelled.
+     * A vet can open a pet's profile and full history, including its wound checks, only while
+     * they have a consultation with it that was not cancelled.
      */
     async patient(vet: AuthUser, petId: string) {
-      const link = await prisma.consultation.findFirst({
-        where: { petId, vetId: vet.id, status: { not: 'CANCELLED' } },
-        select: { id: true },
-      });
-      if (!link) throw HttpError.notFound('Patient not found');
+      await requirePatientLink(vet, petId);
 
-      const pet = await prisma.pet.findUniqueOrThrow({
-        where: { id: petId },
-        include: {
-          owner: { select: { firstName: true, lastName: true, phone: true } },
-          healthRecords: {
-            orderBy: [{ recordDate: 'desc' }, { createdAt: 'desc' }],
-            include: {
-              createdBy: { select: { id: true, firstName: true, lastName: true, role: true } },
+      const [pet, woundChecks] = await Promise.all([
+        prisma.pet.findUniqueOrThrow({
+          where: { id: petId },
+          include: {
+            owner: { select: { firstName: true, lastName: true, phone: true } },
+            healthRecords: {
+              orderBy: [{ recordDate: 'desc' }, { createdAt: 'desc' }],
+              include: {
+                createdBy: { select: { id: true, firstName: true, lastName: true, role: true } },
+              },
             },
           },
-        },
-      });
+        }),
+        prisma.woundAssessment.findMany({
+          where: { petId },
+          orderBy: { createdAt: 'desc' },
+          take: 20,
+          include: {
+            pet: { select: { id: true, name: true, species: true } },
+            followUps: { orderBy: { dueAt: 'asc' } },
+          },
+        }),
+      ]);
       return {
         id: pet.id,
         name: pet.name,
@@ -256,7 +291,23 @@ export function consultationsService(prisma: PrismaClient) {
         notes: pet.notes,
         owner: { name: `${pet.owner.firstName} ${pet.owner.lastName}`, phone: pet.owner.phone },
         records: pet.healthRecords.map((record) => toRecordResponse(record, vet.id)),
+        woundChecks: woundChecks.map((row) => ({
+          ...toAssessmentResponse(row),
+          imageUrl: vetWoundPhotoUrl(petId, row.id),
+        })),
       };
+    },
+
+    /** Storage key of a patient's wound photo, for a vet with a consultation for that pet. */
+    async woundPhotoKey(vet: AuthUser, petId: string, assessmentId: string) {
+      await requirePatientLink(vet, petId);
+      const row = await prisma.woundAssessment.findFirst({
+        where: { id: assessmentId, petId },
+        select: { imageUrl: true },
+      });
+      const key = keyFromUrl(row?.imageUrl);
+      if (!key) throw HttpError.notFound('Photo not found');
+      return key;
     },
 
     /** Numbers and today's schedule for the vet dashboard (days in Sri Lanka time). */

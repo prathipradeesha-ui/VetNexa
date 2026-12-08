@@ -68,13 +68,23 @@ describe('my pets list', () => {
     expect(within(card).getByText('Rabies booster: Due in 5 days')).toBeInTheDocument();
   });
 
-  it('is not available to other roles', async () => {
+  it('is not available to vets or administrators', async () => {
     mockApi({
-      'GET /api/auth/me': { status: 200, body: { user: { ...demoOwner, role: 'RESCUER' } } },
+      'GET /api/auth/me': { status: 200, body: { user: { ...demoOwner, role: 'VET' } } },
     });
     const { router } = renderRoute('/dashboard/pets');
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard'));
+  });
+
+  it('is called "Animals in my care" for rescuers', async () => {
+    mockApi({
+      'GET /api/auth/me': { status: 200, body: { user: { ...demoOwner, role: 'RESCUER' } } },
+      'GET /api/pets': { status: 200, body: { pets: [] } },
+    });
+    renderRoute('/dashboard/pets');
+
+    expect(await screen.findByRole('heading', { name: 'Animals in my care' })).toBeInTheDocument();
   });
 });
 

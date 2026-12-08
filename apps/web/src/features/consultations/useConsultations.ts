@@ -4,6 +4,7 @@ import type {
   ConsultationStatus,
   ConsultationType,
   Species,
+  WoundAssessmentResult,
 } from '@vetnexa/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
@@ -19,6 +20,8 @@ export interface Consultation {
   treatment: string | null;
   vetNotes: string | null;
   followUpAt: string | null;
+  /** Video consultations: the meeting link the vet added when confirming. */
+  meetingUrl?: string | null;
   pet: {
     id: string;
     name: string;
@@ -64,6 +67,8 @@ export interface Patient {
   notes: string | null;
   owner: { name: string; phone: string | null };
   records: HealthRecord[];
+  /** The pet's AI wound checks, newest first (photos through the vet's patient route). */
+  woundChecks?: WoundAssessmentResult[];
 }
 
 export interface VetSummary {
@@ -148,7 +153,7 @@ export function useRequestConsultation() {
 export function useConsultationActions(id: string) {
   const refresh = useRefresh();
   const setStatus = useMutation({
-    mutationFn: (body: { status: 'CONFIRMED' | 'CANCELLED'; note?: string }) =>
+    mutationFn: (body: { status: 'CONFIRMED' | 'CANCELLED'; note?: string; meetingUrl?: string }) =>
       api<{ consultation: Consultation }>(`/consultations/${id}/status`, {
         method: 'PATCH',
         body,

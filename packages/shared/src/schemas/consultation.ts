@@ -109,9 +109,33 @@ export type ConsultationRequestInput = z.input<typeof consultationRequestSchema>
 export type ConsultationRequestData = z.output<typeof consultationRequestSchema>;
 
 /** Status changes. Completing a consultation uses consultationOutcomeSchema instead. */
+/**
+ * A video meeting link the vet made in their own meeting service. Only secure (https) web
+ * links are accepted, so nothing else can be put behind the "Join video call" button.
+ */
+export const meetingUrlSchema = z
+  .string()
+  .trim()
+  .max(300, 'The link is too long')
+  .refine((value) => {
+    try {
+      const url = new URL(value);
+      return url.protocol === 'https:' && url.hostname.includes('.');
+    } catch {
+      return false;
+    }
+  }, 'Enter the full meeting link, starting with https://');
+
 export const consultationStatusSchema = z.object({
   status: z.enum(['CONFIRMED', 'CANCELLED']),
   note: optionalText(500),
+  /** Needed when a vet confirms a video consultation. */
+  meetingUrl: z
+    .string()
+    .trim()
+    .optional()
+    .transform((value) => (value ? value : undefined))
+    .pipe(meetingUrlSchema.optional()),
 });
 export type ConsultationStatusData = z.output<typeof consultationStatusSchema>;
 
