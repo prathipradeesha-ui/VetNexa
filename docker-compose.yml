@@ -55,6 +55,8 @@ services:
       S3_BUCKET: ${S3_BUCKET:-vetnexa-uploads}
       S3_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-vetnexa}
       S3_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-change-me-minio-password}
+      # Only for the optional demo seed; it refuses to run without a strong value.
+      SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-}
     depends_on:
       db:
         condition: service_healthy

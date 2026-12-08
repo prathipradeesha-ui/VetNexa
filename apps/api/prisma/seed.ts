@@ -8,7 +8,9 @@
  *
  * Run with: npm run db:seed -w @vetnexa/api   (wipes existing data first)
  *
- * Every demo account uses the password in DEMO_PASSWORD below.
+ * Every demo account gets the password in the SEED_DEMO_PASSWORD environment variable. No
+ * password is stored in the repository, and the seed refuses to run without one or in
+ * production. The password is never printed.
  */
 import 'dotenv/config';
 import bcrypt from 'bcryptjs';
@@ -18,7 +20,23 @@ import { createPrismaClient } from '../src/lib/prisma';
 
 const prisma = createPrismaClient();
 
-export const DEMO_PASSWORD = 'VetNexa@2026';
+/** At least 12 characters with lower case, upper case and a number. */
+const STRONG_ENOUGH = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{12,128}$/;
+
+/** The demo password from the environment, or a clear error. Never logged. */
+function demoPassword(): string {
+  if (process.env['NODE_ENV'] === 'production') {
+    throw new Error('The demo seed wipes the database, so it never runs with NODE_ENV=production.');
+  }
+  const password = process.env['SEED_DEMO_PASSWORD'] ?? '';
+  if (!STRONG_ENOUGH.test(password)) {
+    throw new Error(
+      'Set SEED_DEMO_PASSWORD (at least 12 characters, with upper and lower case letters and a ' +
+        'number) before seeding. Every demo account gets this password.',
+    );
+  }
+  return password;
+}
 
 // Dates are relative to "today" so reminders and upcoming appointments always look current.
 const DAY = 24 * 60 * 60 * 1000;
@@ -512,10 +530,10 @@ const clinicsData = [
 ];
 
 async function main() {
+  // Checked before anything is deleted, so a missing password leaves the database untouched.
+  const passwordHash = await bcrypt.hash(demoPassword(), 12);
   console.warn('Seeding VetNexa database...');
   await clearDatabase();
-
-  const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 12);
 
   // ── Clinics ──
   await Promise.all(clinicsData.map((clinic) => prisma.clinic.create({ data: clinic })));
@@ -638,6 +656,7 @@ async function main() {
       phone: '0779988776',
       city: 'Colombo',
       role: 'RESCUER',
+      rescuerVerifiedAt: new Date(),
     },
   });
   const rescuerKandy = await prisma.user.create({
@@ -649,6 +668,26 @@ async function main() {
       phone: '0716655443',
       city: 'Kandy',
       role: 'RESCUER',
+      rescuerVerifiedAt: new Date(),
+    },
+  });
+  // A new rescuer waiting for approval, so the admin queue has something to show.
+  await prisma.user.create({
+    data: {
+      email: 'new.rescuer@example.com',
+      passwordHash,
+      firstName: 'Kavindu',
+      lastName: 'Rajapaksha',
+      phone: '0751122334',
+      city: 'Galle',
+      role: 'RESCUER',
+      rescuerProfile: {
+        create: {
+          orgName: 'Galle Street Paws',
+          about: 'Volunteer group feeding and rescuing street dogs around Galle.',
+          city: 'Galle',
+        },
+      },
     },
   });
 
@@ -1114,7 +1153,7 @@ async function main() {
   };
   console.warn('Seed complete:', counts);
   console.warn(
-    `Admin login: ${admin.email} (all demo accounts share the documented demo password)`,
+    `Admin login: ${admin.email} (every demo account uses the SEED_DEMO_PASSWORD you set)`,
   );
 }
 

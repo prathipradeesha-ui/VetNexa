@@ -68,7 +68,9 @@ Open `http://localhost:8080` (or your `WEB_PORT`).
 
 ### 2.2 Demo accounts
 
-After seeding, every demo account uses the password `VetNexa@2026`:
+Before seeding, set `SEED_DEMO_PASSWORD` in `.env` to a password of your own (at least 12
+characters with upper and lower case letters and a number). Every demo account gets that
+password; it is not stored anywhere in the repository:
 
 | Role                                 | Email                          |
 | ------------------------------------ | ------------------------------ |
@@ -77,9 +79,24 @@ After seeding, every demo account uses the password `VetNexa@2026`:
 | Veterinarian (verified)              | dr.ruwan@example.com           |
 | Veterinarian (verified)              | dr.anjali@example.com          |
 | Veterinarian (awaiting verification) | dr.shalini@example.com         |
-| Rescuer                              | rescue@helpingpaws.example.com |
+| Rescuer (approved)                   | rescue@helpingpaws.example.com |
+| Rescuer (approved)                   | hillcountry.rescue@example.com |
+| Rescuer (awaiting approval)          | new.rescuer@example.com        |
 
-Never seed a real installation: these passwords are public.
+Never seed a real installation: the seed deletes all data first, and every demo account shares
+one password.
+
+**Changing passwords on a database that already exists.** Changing `SEED_DEMO_PASSWORD` or the
+code does not change passwords already stored in a database. To replace an account's password,
+give it a temporary one from the server (the person must choose a new password when they next
+sign in, and every older session ends):
+
+```powershell
+docker compose exec api node dist/set-password.js admin@vetnexa.lk
+```
+
+Repeat for each demo account you keep. Do this before sharing a demo, and whenever a password
+may have been seen by someone else.
 
 ### 2.3 The AI model
 
