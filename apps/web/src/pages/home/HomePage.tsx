@@ -131,8 +131,7 @@ export function HomePage() {
           <div className="hero__content">
             <span className="eyebrow">Rescue, welfare and healthcare for dogs and cats</span>
             <h1 className="hero__title">
-              Every dog and cat in need,
-              <br />
+              Every dog and cat in need,{' '}
               <span className="hero__title-accent">from rescue to a new home.</span>
             </h1>
             <p className="lead hero__lead">
@@ -218,8 +217,8 @@ export function HomePage() {
             <p className="muted">
               Not sure if a cut or sore needs a vet tonight or can wait until morning? VetNexa’s
               image model gives a quick, cautious first opinion. The emergency check works without
-              an account, so rescuers can use it in the field; pet owners can save checks to their
-              pet’s history.
+              an account, so rescuers can use it in the field; signed-in rescuers and pet owners can
+              save checks to an animal’s history and share them with the vet they book.
             </p>
             <ol className="steps">
               {steps.map((step, index) => (
@@ -247,6 +246,10 @@ export function HomePage() {
               <li>Moderate or severe results always recommend a vet visit</li>
               <li>Blurry or dark photos are rejected rather than misread</li>
               <li>Model accuracy and limitations are published openly</li>
+              <li>
+                The current model was trained on computer-made test images and has not yet been
+                validated on real wound photos
+              </li>
             </ul>
           </aside>
         </div>
@@ -258,8 +261,8 @@ export function HomePage() {
           <div>
             <h2>Help more animals find safe homes</h2>
             <p>
-              Free for rescuers, welfare organisations and pet owners. Veterinarians join after
-              their licence is checked.
+              Free for rescuers, welfare organisations and pet owners. An administrator approves
+              each rescuer account, and veterinarians join after their licence is checked.
             </p>
           </div>
           <div className="cta-band__actions">

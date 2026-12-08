@@ -20,9 +20,13 @@
   font-weight: 800;
   letter-spacing: -0.03em;
   margin-bottom: var(--space-4);
+  /* Even line lengths, so no word is left alone on a line at narrow widths. */
+  text-wrap: balance;
 }
 .hero__title-accent {
+  display: block;
   color: var(--color-primary);
+  text-wrap: balance;
 }
 .hero__lead {
   max-width: 560px;
