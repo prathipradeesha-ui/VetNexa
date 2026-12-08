@@ -18,5 +18,9 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // Each test file starts its own simulated browser (jsdom), and the form and accessibility
+    // tests are CPU-heavy. With one worker per CPU thread they starve each other and time out
+    // on machines with many threads, so cap the number of files running at once.
+    maxWorkers: 4,
   },
 });
