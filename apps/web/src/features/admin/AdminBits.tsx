@@ -6,7 +6,7 @@ import type { Paged } from './useAdmin';
 const SECTIONS = [
   { to: '/dashboard/admin', label: 'Statistics', end: true },
   { to: '/dashboard/admin/users', label: 'Users' },
-  { to: '/dashboard/admin/vets', label: 'Vet verification' },
+  { to: '/dashboard/admin/vets', label: 'Approvals' },
   { to: '/dashboard/admin/clinics', label: 'Clinics' },
   { to: '/dashboard/admin/reviews', label: 'Reviews' },
   { to: '/dashboard/admin/rescue-reviews', label: 'Rescue reviews' },

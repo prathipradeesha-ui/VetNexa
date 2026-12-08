@@ -11,6 +11,7 @@ import './adoption.css';
 export function MyListingsPage() {
   const listings = useMyListings();
   const { data: user } = useCurrentUser();
+  const rescuerPending = user?.role === 'RESCUER' && user.rescuerApproved === false;
 
   return (
     <>
@@ -25,9 +26,11 @@ export function MyListingsPage() {
               <HandHeart size={18} aria-hidden="true" /> Rescue profile
             </Link>
           )}
-          <Link to="/dashboard/listings/new" className="btn btn--primary">
-            <Plus size={18} aria-hidden="true" /> List an animal
-          </Link>
+          {!rescuerPending && (
+            <Link to="/dashboard/listings/new" className="btn btn--primary">
+              <Plus size={18} aria-hidden="true" /> List an animal
+            </Link>
+          )}
         </div>
       </div>
 

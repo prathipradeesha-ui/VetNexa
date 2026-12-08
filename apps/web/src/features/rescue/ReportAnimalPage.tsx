@@ -46,7 +46,10 @@ export function ReportAnimalPage() {
       <div className="page-header">
         <div>
           <h1>Report an animal in need</h1>
-          <p>Registered rescuers nearby will see your report and contact you.</p>
+          <p>
+            Your report goes on the rescue list that approved rescuers check. The rescuer who takes
+            it on can contact you.
+          </p>
         </div>
       </div>
       <Alert tone="warning">
@@ -132,7 +135,7 @@ export function ReportAnimalPage() {
             label="Phone number for rescuers"
             type="tel"
             optional
-            hint="Shared only with registered rescuers"
+            hint="Shared only with the rescuer who takes your report on"
             error={errors.contactPhone?.message}
             {...register('contactPhone')}
           />

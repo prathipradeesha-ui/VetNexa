@@ -14,6 +14,8 @@ export interface User {
   avatarUrl: string | null;
   /** True after an administrator set a temporary password, until the user picks their own. */
   mustChangePassword?: boolean;
+  /** Rescuers: whether an administrator has approved the account. Null (or missing) otherwise. */
+  rescuerApproved?: boolean | null;
   createdAt: string;
   vetProfile: {
     licenseNumber: string;

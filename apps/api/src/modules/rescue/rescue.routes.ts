@@ -2,7 +2,12 @@ import { rescueReportSchema, rescueStatusSchema, type RescueReportData } from '@
 import { Router, type RequestHandler } from 'express';
 import { z } from 'zod';
 import type { PrismaClient } from '../../generated/prisma/client';
-import { authenticate, authorize, currentUser } from '../../middleware/auth';
+import {
+  authenticate,
+  authorize,
+  currentUser,
+  requireVerifiedRescuer,
+} from '../../middleware/auth';
 import { singleImage } from '../../middleware/upload';
 import { validate } from '../../middleware/validate';
 import { rescueService, type RescueView } from './rescue.service';
@@ -45,6 +50,7 @@ export function rescueRouter(prisma: PrismaClient, reportLimiter: RequestHandler
   router.post(
     '/:id/take-on',
     authorize('RESCUER'),
+    requireVerifiedRescuer,
     validate(idParams, 'params'),
     async (req, res) => {
       res.json({ report: await service.takeOn(currentUser(req), idOf(res.locals)) });

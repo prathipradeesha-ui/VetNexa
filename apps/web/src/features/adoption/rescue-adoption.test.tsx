@@ -172,7 +172,8 @@ const report = {
   photoUrl: null,
   createdAt: new Date(Date.now() - 2 * 3_600_000).toISOString(),
   updatedAt: new Date().toISOString(),
-  reporter: { name: 'Tharushi F.', phone: '0769876543', isMe: false },
+  // The reporter's phone is only sent to the rescuer who takes the report on.
+  reporter: { name: 'Tharushi F.', phone: null as string | null, isMe: false },
   assignedTo: null,
   actions: { canTakeOn: true, canResolve: false, canClose: false, canChangePhoto: false },
 };
@@ -183,6 +184,7 @@ describe('rescue', () => {
     const takenOn = {
       ...report,
       status: 'IN_PROGRESS',
+      reporter: { ...report.reporter, phone: '0769876543' },
       assignedTo: { name: 'Dilan G', phone: null, isMe: true },
       actions: { ...report.actions, canTakeOn: false, canResolve: true },
     };
@@ -199,16 +201,33 @@ describe('rescue', () => {
 
     expect(await screen.findByText('Critical')).toBeInTheDocument();
     expect(screen.getByText(/reported 2 hours ago/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '0769876543' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: '0769876543' })).not.toBeInTheDocument();
+    expect(screen.getByText(/shown to the rescuer who takes the report on/)).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: /take this rescue/ }));
 
     expect(await screen.findByRole('button', { name: 'Mark as rescued' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '0769876543' })).toBeInTheDocument();
     expect(screen.getByText('You are handling this rescue')).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/rescue/rep1/take-on',
       expect.objectContaining({ method: 'POST' }),
     );
+  });
+
+  it('tells a rescuer waiting for approval why they only see their own reports', async () => {
+    mockApi({
+      'GET /api/auth/me': {
+        status: 200,
+        body: { user: { ...rescuerUser.body.user, rescuerApproved: false } },
+      },
+      'GET /api/rescue?view=open': { status: 200, body: { reports: [] } },
+    });
+    renderRoute('/dashboard/rescue');
+
+    expect(await screen.findByText('Waiting for approval')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'My rescue reports' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'My rescues' })).not.toBeInTheDocument();
   });
 
   it('checks a new report for enough detail before sending', async () => {

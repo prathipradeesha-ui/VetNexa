@@ -166,7 +166,7 @@ export function GuestRescueForm() {
           label="Your phone number"
           type="tel"
           autoComplete="tel"
-          hint="Shared only with registered rescuers"
+          hint="Shared only with the rescuer who takes your report on"
           error={errors.contactPhone?.message}
           {...register('contactPhone')}
         />

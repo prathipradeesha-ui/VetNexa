@@ -102,8 +102,8 @@ export function EmergencyPage() {
                 <Megaphone size={20} aria-hidden="true" /> Report an animal in need
               </h2>
               <p className="field__hint">
-                For injured or abandoned dogs and cats that are not yours. Registered rescuers
-                nearby will see your report.
+                For injured or abandoned dogs and cats that are not yours. Your report goes on the
+                rescue list that approved rescuers check.
               </p>
               <GuestRescueForm />
             </section>

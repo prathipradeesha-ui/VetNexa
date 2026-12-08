@@ -40,6 +40,7 @@ export function authenticate(
         status: true,
         sessionVersion: true,
         mustChangePassword: true,
+        rescuerVerifiedAt: true,
         vetProfile: { select: { isVerified: true } },
       },
     });
@@ -63,6 +64,7 @@ export function authenticate(
       role: user.role,
       email: user.email,
       isVerifiedVet: user.role === 'VET' && user.vetProfile?.isVerified === true,
+      isVerifiedRescuer: user.role === 'RESCUER' && user.rescuerVerifiedAt !== null,
     };
     next();
   };
@@ -110,6 +112,22 @@ export const requireVerifiedVet: RequestHandler = (req, _res, next) => {
     next(
       HttpError.forbidden(
         'Your veterinary licence is still being verified. You will get access once it is approved.',
+      ),
+    );
+    return;
+  }
+  next();
+};
+
+/**
+ * Rescuers see reporters' details and publish adoption ads only after an administrator has
+ * approved them. Other roles pass straight through.
+ */
+export const requireVerifiedRescuer: RequestHandler = (req, _res, next) => {
+  if (req.user?.role === 'RESCUER' && !req.user.isVerifiedRescuer) {
+    next(
+      HttpError.forbidden(
+        'Your rescuer account is waiting for approval. You will get access once an administrator has checked it.',
       ),
     );
     return;

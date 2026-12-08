@@ -6,6 +6,8 @@ export interface AuthUser {
   role: UserRole;
   email: string;
   isVerifiedVet: boolean;
+  /** A rescuer an administrator has approved. Always false for other roles. */
+  isVerifiedRescuer: boolean;
 }
 
 declare global {

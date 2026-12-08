@@ -6,6 +6,7 @@ import { PageLoader } from '../../components/ui/PageLoader';
 import { useCurrentUser } from '../auth/useAuth';
 import { CareRemindersCard } from './CareRemindersCard';
 import { MyPetsCard } from './MyPetsCard';
+import { PendingRescuersCard } from './PendingRescuersCard';
 import { PendingVetsCard } from './PendingVetsCard';
 import { RescuerOverview } from './RescuerOverview';
 import { UpcomingConsultationsCard } from './UpcomingConsultationsCard';
@@ -34,6 +35,7 @@ export function DashboardPage() {
   if (!user) return <PageLoader />;
 
   const vetAwaitingVerification = user.role === 'VET' && !user.vetProfile?.isVerified;
+  const rescuerAwaitingApproval = user.role === 'RESCUER' && user.rescuerApproved === false;
 
   return (
     <>
@@ -58,8 +60,16 @@ export function DashboardPage() {
         </Alert>
       )}
 
+      {rescuerAwaitingApproval && (
+        <Alert tone="warning" title="Your rescuer account is waiting for approval">
+          An administrator will check your account before you can see other people’s rescue reports,
+          take reports on or publish adoption ads. Meanwhile you can fill in your rescue profile and
+          report animals in need.
+        </Alert>
+      )}
+
       {user.role === 'VET' && !vetAwaitingVerification && <VetOverview />}
-      {user.role === 'RESCUER' && <RescuerOverview />}
+      {user.role === 'RESCUER' && !rescuerAwaitingApproval && <RescuerOverview />}
 
       <div className="dashboard-grid">
         <section className="card profile-card" aria-labelledby="profile-heading">
@@ -138,6 +148,7 @@ export function DashboardPage() {
         {user.role === 'OWNER' && <CareRemindersCard />}
         {user.role === 'OWNER' && <MyPetsCard />}
         {user.role === 'ADMIN' && <PendingVetsCard />}
+        {user.role === 'ADMIN' && <PendingRescuersCard />}
       </div>
     </>
   );

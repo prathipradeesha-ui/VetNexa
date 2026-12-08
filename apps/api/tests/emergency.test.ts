@@ -205,7 +205,7 @@ describe('emergency wound check without an account', () => {
 });
 
 describe('emergency rescue report without an account', () => {
-  it('creates a report that rescuers can see, with the guest name and phone', async () => {
+  it('creates a report that rescuers can see, with the phone only for the one who takes it on', async () => {
     const res = await request(testApp())
       .post('/api/emergency/rescue')
       .send(guestReport)
@@ -213,13 +213,16 @@ describe('emergency rescue report without an account', () => {
     expect(res.body.report.reference).toMatch(/^[A-Z0-9]{8}$/);
 
     const rescuer = await createUser('RESCUER');
-    const board = (await (await signedInAgent(rescuer.email)).get('/api/rescue').expect(200)).body
-      .reports;
+    const agent = await signedInAgent(rescuer.email);
+    const board = (await agent.get('/api/rescue').expect(200)).body.reports;
     expect(board).toHaveLength(1);
     expect(board[0]).toMatchObject({
       title: 'Kitten trapped in a drain',
-      reporter: { name: 'Kamal (no account)', phone: '0771234567', isGuest: true, isMe: false },
+      reporter: { name: 'Kamal (no account)', phone: null, isGuest: true, isMe: false },
     });
+
+    const taken = await agent.post(`/api/rescue/${board[0].id}/take-on`).expect(200);
+    expect(taken.body.report.reporter.phone).toBe('0771234567');
   });
 
   it('requires a name and a phone so rescuers can call back', async () => {

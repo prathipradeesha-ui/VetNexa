@@ -25,10 +25,10 @@ export interface RescueSummary {
 }
 
 export function rescuesService(prisma: PrismaClient) {
-  /** An active user with the RESCUER role; anyone else is "not found". */
+  /** An active, approved rescuer; anyone else (including one waiting for approval) is "not found". */
   async function findRescuer(id: string) {
     const rescuer = await prisma.user.findFirst({
-      where: { id, role: 'RESCUER', status: 'ACTIVE' },
+      where: { id, role: 'RESCUER', status: 'ACTIVE', rescuerVerifiedAt: { not: null } },
       select: {
         id: true,
         firstName: true,

@@ -39,6 +39,8 @@ const query = <T>(locals: Locals) => locals['query'] as T;
  *   POST  /users/:userId/temporary-password  temporary password, after a recorded identity check
  *   GET   /vets/pending                   vets waiting for licence verification
  *   PATCH /vets/:userId/verification      approve or revoke a vet's verification
+ *   GET   /rescuers/pending               rescuers waiting for approval
+ *   PATCH /rescuers/:userId/verification  approve a rescuer or withdraw the approval
  *   GET   /clinics                        all clinics, including hidden ones (?q)
  *   POST  /clinics                        add a clinic
  *   GET   /clinics/:id                    one clinic with every field
@@ -134,6 +136,46 @@ export function adminRouter(prisma: PrismaClient) {
         select: { userId: true, licenseNumber: true, isVerified: true, verifiedAt: true },
       });
       res.json({ vet: updated });
+    },
+  );
+
+  // ── Rescuer approval ──
+
+  router.get('/rescuers/pending', async (_req, res) => {
+    const rescuers = await prisma.user.findMany({
+      where: { role: 'RESCUER', status: 'ACTIVE', rescuerVerifiedAt: null },
+      orderBy: { createdAt: 'asc' },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        email: true,
+        phone: true,
+        city: true,
+        createdAt: true,
+        rescuerProfile: { select: { orgName: true, about: true, website: true, city: true } },
+      },
+    });
+    res.json({ rescuers });
+  });
+
+  router.patch(
+    '/rescuers/:userId/verification',
+    validate(userIdParams, 'params'),
+    validate(verificationSchema),
+    async (_req, res) => {
+      const { userId } = params<z.infer<typeof userIdParams>>(res.locals);
+      const { approved } = body<z.infer<typeof verificationSchema>>(res.locals);
+
+      const rescuer = await prisma.user.findFirst({ where: { id: userId, role: 'RESCUER' } });
+      if (!rescuer) throw HttpError.notFound('Rescuer not found');
+
+      const updated = await prisma.user.update({
+        where: { id: userId },
+        data: { rescuerVerifiedAt: approved ? new Date() : null },
+        select: { id: true, rescuerVerifiedAt: true },
+      });
+      res.json({ rescuer: { userId: updated.id, verifiedAt: updated.rescuerVerifiedAt } });
     },
   );
 

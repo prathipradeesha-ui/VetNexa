@@ -49,7 +49,7 @@ const TITLES: [pattern: string, title: string][] = [
   ['/dashboard/rescue-profile', 'Rescue profile'],
   ['/dashboard/admin', 'Administration'],
   ['/dashboard/admin/users', 'Users – Administration'],
-  ['/dashboard/admin/vets', 'Vet verification – Administration'],
+  ['/dashboard/admin/vets', 'Vet and rescuer approval – Administration'],
   ['/dashboard/admin/clinics', 'Clinics – Administration'],
   ['/dashboard/admin/clinics/new', 'Add a clinic – Administration'],
   ['/dashboard/admin/clinics/:id', 'Edit clinic – Administration'],

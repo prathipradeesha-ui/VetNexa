@@ -10,8 +10,12 @@ const include = {
 } satisfies Prisma.RescueReportInclude;
 type ReportRow = Prisma.RescueReportGetPayload<{ include: typeof include }>;
 
-/** Rescuers and administrators work the rescue board; everyone else sees their own reports. */
-const isResponder = (user: AuthUser) => user.role === 'RESCUER' || user.role === 'ADMIN';
+/**
+ * Approved rescuers and administrators work the rescue board; everyone else, including a rescuer
+ * still waiting for approval, sees only the reports they made.
+ */
+const isResponder = (user: AuthUser) =>
+  user.role === 'ADMIN' || (user.role === 'RESCUER' && user.isVerifiedRescuer);
 const URGENCY_ORDER = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 } as const;
 
 /** About 1.1 km: shown to rescuers who have not taken the report on yet. */
@@ -20,16 +24,18 @@ const roundTo = (value: number, decimals: number) =>
   Math.round(value * 10 ** decimals) / 10 ** decimals;
 
 /**
- * Phone numbers are personal: responders see the reporter's contact details so they can find
- * the animal, and the reporter sees who is handling their report.
+ * Phone numbers are personal, so they go only to people with a reason to call:
+ * - the reporter's number to the rescuer who took the report on, and to administrators;
+ * - the handling rescuer's number to the reporter, that rescuer and administrators.
+ * Other rescuers browsing the board see neither until they take the report on.
  */
 export function toReportResponse(row: ReportRow, viewer: AuthUser) {
-  const responder = isResponder(viewer);
   const isAssignee = row.assignedToId === viewer.id;
   const isReporter = row.reporterId !== null && row.reporterId === viewer.id;
   // "Location shared safely": the exact spot only for the reporter, the rescuer handling the
   // report and administrators. Other rescuers see the area (about 1 km) until they take it on.
-  const exact = isReporter || isAssignee || viewer.role === 'ADMIN';
+  const isAdmin = viewer.role === 'ADMIN';
+  const exact = isReporter || isAssignee || isAdmin;
   const coordinate = (value: unknown) =>
     value === null ? null : exact ? Number(value) : roundTo(Number(value), APPROXIMATE_DECIMALS);
   return {
@@ -51,21 +57,21 @@ export function toReportResponse(row: ReportRow, viewer: AuthUser) {
       name: row.reporter
         ? `${row.reporter.firstName} ${row.reporter.lastName.charAt(0)}.`
         : `${row.reporterName ?? 'Guest'} (no account)`,
-      phone: responder ? (row.contactPhone ?? row.reporter?.phone ?? null) : null,
+      phone: isAssignee || isAdmin ? (row.contactPhone ?? row.reporter?.phone ?? null) : null,
       isMe: isReporter,
       isGuest: row.reporterId === null,
     },
     assignedTo: row.assignedTo
       ? {
           name: `${row.assignedTo.firstName} ${row.assignedTo.lastName}`,
-          phone: row.reporterId === viewer.id || responder ? row.assignedTo.phone : null,
+          phone: isReporter || isAssignee || isAdmin ? row.assignedTo.phone : null,
           isMe: isAssignee,
         }
       : null,
     actions: {
-      canTakeOn: viewer.role === 'RESCUER' && row.status === 'OPEN',
-      canResolve: row.status === 'IN_PROGRESS' && (isAssignee || viewer.role === 'ADMIN'),
-      canClose: row.status === 'OPEN' && (viewer.role === 'ADMIN' || isReporter),
+      canTakeOn: viewer.role === 'RESCUER' && viewer.isVerifiedRescuer && row.status === 'OPEN',
+      canResolve: row.status === 'IN_PROGRESS' && (isAssignee || isAdmin),
+      canClose: row.status === 'OPEN' && (isAdmin || isReporter),
       canChangePhoto: isReporter && ['OPEN', 'IN_PROGRESS'].includes(row.status),
     },
   };

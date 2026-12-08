@@ -40,10 +40,13 @@ let userCounter = 0;
 // Hashing is slow by design, so the test password is hashed once and reused.
 let passwordHashPromise: Promise<string> | undefined;
 
-/** Creates a user directly in the database. */
+/**
+ * Creates a user directly in the database. Rescuers are approved unless `approvedRescuer` is
+ * false, so tests of the rescue workflow do not each have to approve them.
+ */
 export async function createUser(
   role: UserRole = 'OWNER',
-  overrides: { verifiedVet?: boolean; suspended?: boolean } = {},
+  overrides: { verifiedVet?: boolean; suspended?: boolean; approvedRescuer?: boolean } = {},
 ) {
   userCounter += 1;
   passwordHashPromise ??= hashPassword(TEST_PASSWORD);
@@ -55,6 +58,8 @@ export async function createUser(
       lastName: role.charAt(0) + role.slice(1).toLowerCase(),
       role,
       status: overrides.suspended ? 'SUSPENDED' : 'ACTIVE',
+      rescuerVerifiedAt:
+        role === 'RESCUER' && (overrides.approvedRescuer ?? true) ? new Date() : null,
       ...(role === 'VET' && {
         vetProfile: {
           create: {

@@ -18,6 +18,8 @@ export function toPublicUser(user: User & { vetProfile?: VetProfile | null }) {
     city: user.city,
     avatarUrl: user.avatarUrl,
     mustChangePassword: user.mustChangePassword,
+    /** Null for other roles; for rescuers, whether an administrator has approved the account. */
+    rescuerApproved: user.role === 'RESCUER' ? user.rescuerVerifiedAt !== null : null,
     createdAt: user.createdAt,
     vetProfile: user.vetProfile
       ? {

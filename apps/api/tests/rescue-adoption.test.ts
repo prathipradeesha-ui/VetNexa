@@ -27,8 +27,8 @@ async function people() {
 }
 
 describe('rescue reports', () => {
-  it('runs from report to rescue, with the reporter’s phone shown only to rescuers', async () => {
-    const { reporter, rescuer } = await people();
+  it('runs from report to rescue, with the reporter’s phone shown only to the rescuer who takes it on', async () => {
+    const { reporter, rescuer, otherRescuer } = await people();
 
     const created = await reporter.post('/api/rescue').send(report).expect(201);
     const id = created.body.report.id;
@@ -38,10 +38,11 @@ describe('rescue reports', () => {
       actions: { canTakeOn: false, canClose: true },
     });
 
+    // Browsing the board, a rescuer sees the case but not the reporter's phone.
     const board = await rescuer.get('/api/rescue').expect(200);
     expect(board.body.reports[0]).toMatchObject({
       id,
-      reporter: { phone: '0769876543' },
+      reporter: { phone: null },
       actions: { canTakeOn: true },
     });
 
@@ -49,8 +50,14 @@ describe('rescue reports', () => {
     expect(taken.body.report).toMatchObject({
       status: 'IN_PROGRESS',
       assignedTo: { isMe: true },
+      reporter: { phone: '0769876543' },
       actions: { canResolve: true },
     });
+
+    // Other rescuers see neither the reporter's phone nor the handling rescuer's.
+    const other = await otherRescuer.get(`/api/rescue/${id}`).expect(200);
+    expect(other.body.report.reporter.phone).toBeNull();
+    expect(other.body.report.assignedTo.phone).toBeNull();
 
     // The reporter can see who is helping and how to reach them.
     const seen = await reporter.get(`/api/rescue/${id}`).expect(200);
@@ -97,6 +104,58 @@ describe('rescue reports', () => {
 
     expect((await strangerAgent.get('/api/rescue')).body.reports).toHaveLength(0);
     await request(testApp()).get('/api/rescue').expect(401);
+  });
+
+  it('keeps a rescuer waiting for approval away from other people’s reports and details', async () => {
+    const { reporter } = await people();
+    const { body } = await reporter.post('/api/rescue').send(report).expect(201);
+    const id = body.report.id;
+    const pending = await createUser('RESCUER', { approvedRescuer: false });
+    const agent = await signedInAgent(pending.email);
+
+    expect((await agent.get('/api/rescue')).body.reports).toHaveLength(0);
+    await agent.get(`/api/rescue/${id}`).expect(404);
+    const takeOn = await agent.post(`/api/rescue/${id}/take-on`).expect(403);
+    expect(takeOn.body.error.message).toMatch(/waiting for approval/);
+    await agent.patch(`/api/rescue/${id}/status`).send({ status: 'RESCUED' }).expect(404);
+    // Adoption ads need approval too.
+    await agent.post('/api/adoption/listings').send(listing).expect(403);
+    await agent.get('/api/adoption/listings/mine').expect(403);
+    // They can still report an animal themselves and see that report.
+    const own = await agent.post('/api/rescue').send(report).expect(201);
+    expect(own.body.report.actions.canTakeOn).toBe(false);
+  });
+
+  it('lets an administrator approve a rescuer, after which the board opens', async () => {
+    const { reporter } = await people();
+    await reporter.post('/api/rescue').send(report).expect(201);
+    const pending = await createUser('RESCUER', { approvedRescuer: false });
+    const admin = await signedInAgent((await createUser('ADMIN')).email);
+
+    const queue = await admin.get('/api/admin/rescuers/pending').expect(200);
+    expect(queue.body.rescuers.map((r: { id: string }) => r.id)).toEqual([pending.id]);
+    const me = await signedInAgent(pending.email);
+    expect((await me.get('/api/auth/me')).body.user.rescuerApproved).toBe(false);
+
+    await admin
+      .patch(`/api/admin/rescuers/${pending.id}/verification`)
+      .send({ approved: true })
+      .expect(200);
+    expect((await admin.get('/api/admin/rescuers/pending')).body.rescuers).toHaveLength(0);
+    expect((await me.get('/api/rescue')).body.reports).toHaveLength(1);
+    expect((await me.get('/api/auth/me')).body.user.rescuerApproved).toBe(true);
+
+    // Only administrators approve, and only rescuers can be approved.
+    await me.get('/api/admin/rescuers/pending').expect(403);
+    await admin
+      .patch(`/api/admin/rescuers/${(await createUser('OWNER')).id}/verification`)
+      .send({ approved: true })
+      .expect(404);
+  });
+
+  it('hides the public page of a rescuer who is not approved', async () => {
+    const pending = await createUser('RESCUER', { approvedRescuer: false });
+    await request(testApp()).get(`/api/adoption/rescues/${pending.id}`).expect(404);
   });
 });
 

@@ -12,7 +12,13 @@ import {
 import { Router, type RequestHandler } from 'express';
 import { z } from 'zod';
 import type { PrismaClient } from '../../generated/prisma/client';
-import { authenticate, authorize, currentUser, optionalAuthenticate } from '../../middleware/auth';
+import {
+  authenticate,
+  authorize,
+  currentUser,
+  optionalAuthenticate,
+  requireVerifiedRescuer,
+} from '../../middleware/auth';
 import { singleImage } from '../../middleware/upload';
 import { validate } from '../../middleware/validate';
 import { adoptionService, type ListingFilters } from './adoption.service';
@@ -58,7 +64,8 @@ export function adoptionRouter(prisma: PrismaClient, applyLimiter: RequestHandle
   const rescues = rescuesService(prisma);
   const photos = listingPhotosService(prisma);
   const idOf = (locals: Record<string, unknown>) => (locals['params'] as { id: string }).id;
-  const rescuerOnly = [authenticate(prisma), authorize('RESCUER', 'ADMIN')];
+  // Only approved rescuers (and administrators) manage adoption ads and applications.
+  const rescuerOnly = [authenticate(prisma), authorize('RESCUER', 'ADMIN'), requireVerifiedRescuer];
   const ownerOnly = [authenticate(prisma), authorize('OWNER')];
 
   /** Maps listing id to the rescuer who posted it. */

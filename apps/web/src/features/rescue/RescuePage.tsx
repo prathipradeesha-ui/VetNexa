@@ -10,15 +10,19 @@ import { useRescueReports, type RescueView } from './useRescue';
 import './rescue.css';
 
 /**
- * Rescuers and admins: the rescue board in tabs. Everyone else: the reports they made.
+ * Approved rescuers and admins: the rescue board in tabs. Everyone else, including a rescuer
+ * waiting for approval: the reports they made.
  */
 export function RescuePage() {
   const { data: user } = useCurrentUser();
-  const isResponder = user?.role === 'RESCUER' || user?.role === 'ADMIN';
+  const rescuerPending = user?.role === 'RESCUER' && user.rescuerApproved === false;
+  const isResponder = user?.role === 'ADMIN' || (user?.role === 'RESCUER' && !rescuerPending);
   const [params, setParams] = useSearchParams();
   const tabs: { id: RescueView; label: string }[] = [
     { id: 'open', label: 'Needs help' },
-    ...(user?.role === 'RESCUER' ? [{ id: 'mine' as const, label: 'My rescues' }] : []),
+    ...(user?.role === 'RESCUER' && isResponder
+      ? [{ id: 'mine' as const, label: 'My rescues' }]
+      : []),
     { id: 'resolved', label: 'Resolved' },
   ];
   const requested = params.get('view') as RescueView | null;
@@ -53,6 +57,13 @@ export function RescuePage() {
           <Megaphone size={18} aria-hidden="true" /> Report an animal
         </Link>
       </div>
+
+      {rescuerPending && (
+        <Alert tone="warning" title="Waiting for approval">
+          You will see the rescue board once an administrator has approved your rescuer account.
+          Until then, this page shows the animals you reported yourself.
+        </Alert>
+      )}
 
       {isResponder && (
         <div className="tabs" role="tablist" aria-label="Rescue reports">

@@ -46,6 +46,9 @@ model User {
   /// Copied into every session token. Raising it (password change or reset) ends every
   /// session made before, even one created in the same second.
   sessionVersion     Int           @default(0)
+  /// Rescuers only: when an administrator approved the account. Until then the rescuer cannot
+  /// see the rescue board or reporters' details, take on reports or publish adoption ads.
+  rescuerVerifiedAt  DateTime?
   createdAt          DateTime      @default(now())
   updatedAt          DateTime      @updatedAt
 

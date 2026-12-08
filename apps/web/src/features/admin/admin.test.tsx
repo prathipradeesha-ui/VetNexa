@@ -149,6 +149,50 @@ describe('administration', () => {
     });
   });
 
+  it('approves a rescuer waiting for approval', async () => {
+    let approved = false;
+    const fetchMock = mockApi({
+      'GET /api/auth/me': signedInAdmin,
+      'GET /api/admin/vets/pending': { status: 200, body: { vets: [] } },
+      'GET /api/admin/rescuers/pending': () => ({
+        status: 200,
+        body: {
+          rescuers: approved
+            ? []
+            : [
+                {
+                  id: 'resc-1',
+                  firstName: 'Kavindu',
+                  lastName: 'Rajapaksha',
+                  email: 'new.rescuer@example.com',
+                  phone: '0751122334',
+                  city: 'Galle',
+                  rescuerProfile: { orgName: 'Galle Street Paws', about: null, website: null },
+                },
+              ],
+        },
+      }),
+      'PATCH /api/admin/rescuers/resc-1/verification': () => {
+        approved = true;
+        return { status: 200, body: { rescuer: { userId: 'resc-1' } } };
+      },
+    });
+    renderRoute('/dashboard/admin/vets');
+
+    const card = (
+      await screen.findByRole('heading', { name: /Rescuers awaiting approval/ })
+    ).closest('section')!;
+    expect(await within(card).findByText(/Galle Street Paws/)).toBeInTheDocument();
+    await userEvent.click(within(card).getByRole('button', { name: 'Approve' }));
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/admin/rescuers/resc-1/verification',
+        expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ approved: true }) }),
+      ),
+    );
+    expect(await within(card).findByText(/No rescuers are waiting/)).toBeInTheDocument();
+  });
+
   it('hides a review', async () => {
     const fetchMock = mockApi({
       'GET /api/auth/me': signedInAdmin,
