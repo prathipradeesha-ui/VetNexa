@@ -128,19 +128,21 @@ Public, except writing reviews.
 
 ## Consultations and the veterinary portal
 
-Owners and **verified** vets only. Every user sees only consultations they take part in;
-anything else returns `404`. Unverified vets receive `403` on all of these routes.
+Owners, rescuers (for the animals in their care) and **verified** vets only. Every user sees
+only consultations they take part in; anything else returns `404`. Unverified vets receive
+`403` on all of these routes.
 
-| Method | Path                          | Access     | Description                                                        |
-| ------ | ----------------------------- | ---------- | ------------------------------------------------------------------ |
-| GET    | `/vets`                       | Signed in  | Verified vets that can be booked, with their clinic.               |
-| GET    | `/consultations?view=`        | Owner, vet | `upcoming` (default), `requests`, `past` or `all`.                 |
-| POST   | `/consultations`              | Owner      | Request: `petId`, `vetId`, `type`, `date`, `time`, `reason`.       |
-| GET    | `/consultations/:id`          | Owner, vet | One consultation, including the viewer's `actions`.                |
-| PATCH  | `/consultations/:id/status`   | Owner, vet | `{ status: "CONFIRMED" \| "CANCELLED", note? }`.                   |
-| POST   | `/consultations/:id/complete` | Vet        | `diagnosis`, `treatment`, optional `vetNotes`, `followUpDate`.     |
-| GET    | `/vet/summary`                | Vet        | Pending requests, next 7 days, completed this month, today's list. |
-| GET    | `/vet/patients/:petId`        | Vet        | Patient profile and full history.                                  |
+| Method | Path                                                    | Access              | Description                                                                            |
+| ------ | ------------------------------------------------------- | ------------------- | -------------------------------------------------------------------------------------- |
+| GET    | `/vets`                                                 | Signed in           | Verified vets that can be booked, with their clinic.                                   |
+| GET    | `/consultations?view=`                                  | Owner, rescuer, vet | `upcoming` (default), `requests`, `past` or `all`.                                     |
+| POST   | `/consultations`                                        | Owner, rescuer      | Request: `petId`, `vetId`, `type`, `date`, `time`, `reason`.                           |
+| GET    | `/consultations/:id`                                    | Owner, rescuer, vet | One consultation, including the viewer's `actions` and, for video calls, `meetingUrl`. |
+| PATCH  | `/consultations/:id/status`                             | Owner, rescuer, vet | `{ status: "CONFIRMED" \| "CANCELLED", note?, meetingUrl? }`.                          |
+| POST   | `/consultations/:id/complete`                           | Vet                 | `diagnosis`, `treatment`, optional `vetNotes`, `followUpDate`.                         |
+| GET    | `/vet/summary`                                          | Vet                 | Pending requests, next 7 days, completed this month, today's list.                     |
+| GET    | `/vet/patients/:petId`                                  | Vet                 | Patient profile, full history and the 20 latest `woundChecks`.                         |
+| GET    | `/vet/patients/:petId/wound-checks/:assessmentId/photo` | Vet                 | A wound check's photo (`Cache-Control: private, no-store`).                            |
 
 **Rules**
 
@@ -152,11 +154,17 @@ anything else returns `404`. Unverified vets receive `403` on all of these route
 - Completing adds a vet-authored `TREATMENT` record to the pet's history in the same
   transaction (owners cannot edit it), with the follow-up date as its next due date.
 - A vet can open `/vet/patients/:petId` only while they have a consultation with that pet that
-  was not cancelled. Owner phone and email are shared with the vet, never the other way round.
+  was not cancelled. The same rule covers the patient's wound checks and their photos. Owner
+  phone and email are shared with the vet, never the other way round.
+- **Video calls:** confirming a `VIDEO` consultation requires `meetingUrl`, an `https://` link
+  the vet created in a meeting service (up to 300 characters; otherwise `422`). VetNexa does not
+  host the call. In-person consultations have no link.
 
 ## Rescue reports
 
-Signed in. Rescuers and administrators see the board; everyone else sees their own reports.
+Signed in. **Approved** rescuers and administrators see the board; everyone else, including a
+rescuer still waiting for approval, sees their own reports. Taking a report on needs an
+approved rescuer account (`403` until an administrator approves it).
 
 | Method | Path                  | Access         | Description                                                                                                                               |
 | ------ | --------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -168,7 +176,9 @@ Signed in. Rescuers and administrators see the board; everyone else sees their o
 | PUT    | `/rescue/:id/photo`   | Reporter       | Add or replace the photo.                                                                                                                 |
 
 The board lists waiting reports first, then by urgency (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`).
-Reporter phone numbers are only shown to rescuers and administrators.
+The reporter's phone number is shown only to the rescuer who took the report on and to
+administrators. The assigned rescuer's phone is shown to the reporter, that rescuer and
+administrators.
 
 **Location privacy:** the exact `latitude`/`longitude` is returned only to the reporter, the
 rescuer who took the report on and administrators. Other rescuers receive the position rounded
@@ -291,7 +301,7 @@ to anyone with the link and may be cached for a week. Wound check photos are nev
 
 ## AI wound assessment
 
-`OWNER` role, own dogs and cats only. The API forwards the photo to the internal AI service
+`OWNER` and `RESCUER` roles, own dogs and cats (or animals in the rescuer's care) only. The API forwards the photo to the internal AI service
 (`services/ai`, see `AI_SERVICE_URL`), stores the result and returns it. The browser never talks
 to the AI service directly.
 
@@ -387,23 +397,25 @@ Retrieval-based assistant; see [assistant.md](assistant.md) for how answers are 
 All routes require the `ADMIN` role. Lists are paginated 20 at a time and return
 `{ page, pageSize, total, pages }` alongside the items.
 
-| Method | Path                                      | Description                                                                                 |
-| ------ | ----------------------------------------- | ------------------------------------------------------------------------------------------- |
-| GET    | `/admin/stats`                            | Platform counts (users, pets, clinics, AI use, rescue, adoption).                           |
-| GET    | `/admin/users`                            | Users; filters `q` (name or email), `role`, `status`, `page`.                               |
-| PATCH  | `/admin/users/:userId/status`             | Body `{ "status": "SUSPENDED" }` or `"ACTIVE"`.                                             |
-| POST   | `/admin/users/:userId/temporary-password` | Body: the identity check (below). Returns `{ "temporaryPassword": "Kp7m-Rx4t-Qa9w" }` once. |
-| GET    | `/admin/vets/pending`                     | Active veterinarians waiting for licence verification.                                      |
-| PATCH  | `/admin/vets/:userId/verification`        | Body `{ "approved": true }` to verify, `false` to revoke.                                   |
-| GET    | `/admin/clinics`                          | All clinics, including hidden ones; optional `q`.                                           |
-| POST   | `/admin/clinics`                          | Add a clinic.                                                                               |
-| GET    | `/admin/clinics/:id`                      | One clinic with every field.                                                                |
-| PUT    | `/admin/clinics/:id`                      | Edit a clinic.                                                                              |
-| PATCH  | `/admin/clinics/:id/active`               | Body `{ "isActive": false }` hides it from the public directory.                            |
-| GET    | `/admin/reviews`                          | Reviews; filter `status` (`APPROVED`, `REJECTED`), `page`.                                  |
-| PATCH  | `/admin/reviews/:id`                      | Body `{ "status": "REJECTED" }` hides, `"APPROVED"` shows again.                            |
-| GET    | `/admin/messages`                         | Contact messages; filter `status` (`NEW`, `IN_PROGRESS`, `RESOLVED`).                       |
-| PATCH  | `/admin/messages/:id`                     | Body `{ "status": "RESOLVED" }`.                                                            |
+| Method | Path                                      | Description                                                                                                         |
+| ------ | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/admin/stats`                            | Platform counts (users, pets, clinics, AI use, rescue, adoption).                                                   |
+| GET    | `/admin/users`                            | Users; filters `q` (name or email), `role`, `status`, `page`.                                                       |
+| PATCH  | `/admin/users/:userId/status`             | Body `{ "status": "SUSPENDED" }` or `"ACTIVE"`.                                                                     |
+| POST   | `/admin/users/:userId/temporary-password` | Body: the identity check (below). Returns `{ "temporaryPassword": "Kp7m-Rx4t-Qa9w" }` once.                         |
+| GET    | `/admin/vets/pending`                     | Active veterinarians waiting for licence verification.                                                              |
+| PATCH  | `/admin/vets/:userId/verification`        | Body `{ "approved": true }` to verify, `false` to revoke.                                                           |
+| GET    | `/admin/rescuers/pending`                 | Active rescuer accounts waiting for approval.                                                                       |
+| PATCH  | `/admin/rescuers/:userId/verification`    | Body `{ "approved": true }` to approve a rescuer, `false` to withdraw approval. `404` if the user is not a rescuer. |
+| GET    | `/admin/clinics`                          | All clinics, including hidden ones; optional `q`.                                                                   |
+| POST   | `/admin/clinics`                          | Add a clinic.                                                                                                       |
+| GET    | `/admin/clinics/:id`                      | One clinic with every field.                                                                                        |
+| PUT    | `/admin/clinics/:id`                      | Edit a clinic.                                                                                                      |
+| PATCH  | `/admin/clinics/:id/active`               | Body `{ "isActive": false }` hides it from the public directory.                                                    |
+| GET    | `/admin/reviews`                          | Reviews; filter `status` (`APPROVED`, `REJECTED`), `page`.                                                          |
+| PATCH  | `/admin/reviews/:id`                      | Body `{ "status": "REJECTED" }` hides, `"APPROVED"` shows again.                                                    |
+| GET    | `/admin/messages`                         | Contact messages; filter `status` (`NEW`, `IN_PROGRESS`, `RESOLVED`).                                               |
+| PATCH  | `/admin/messages/:id`                     | Body `{ "status": "RESOLVED" }`.                                                                                    |
 
 **Rules**
 

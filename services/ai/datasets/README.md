@@ -4,14 +4,15 @@ This folder documents where every image came from and why each source was used o
 The images themselves stay out of Git (`services/ai/data/`); these files let anyone trace and
 re-create the collection.
 
-## Policy: verified original data only
+## Policy for the verified collection: original data only
 
-Decided on 21 November 2026. The collection contains **only images published by the people who
+Decided on 21 November 2026. The **verified** collection contains **only images published by the people who
 took them** (for example a research institute with a DOI and an owner-consent statement), or
 data supplied directly by a veterinary clinic.
 
-Community datasets on Kaggle and Roboflow were researched, downloaded and inspected, but are
-**not used**. Inspection found that they re-publish photos their uploaders do not own:
+Community datasets on Kaggle and Roboflow were researched, downloaded and inspected, and are
+**not part of the verified collection**. Inspection found that they re-publish photos their
+uploaders do not own:
 
 - stock photos with Shutterstock, Alamy, Getty Images and CanStockPhoto watermarks;
 - photos from veterinary websites (e.g. marked "© SeniorTailWaggers.com");
@@ -21,6 +22,11 @@ Community datasets on Kaggle and Roboflow were researched, downloaded and inspec
 
 An uploader's licence cannot cover photos they did not take, so these sets cannot serve as
 evidence of real, lawfully used data. The full inspection record is kept below.
+
+Later (21–25 November 2026) the real dog and cat photos that passed inspection in these sets
+were collected as a separate, clearly labelled **community collection** (see
+[Community collection](#community-collection-second-tier)). It trains the advisory skin check
+and is always reported as community data with uploader labels, never as verified data.
 
 ## Files
 

@@ -70,7 +70,7 @@ Share of cases that needed a veterinarian but were shown as routine care:
 \* Degraded photos fail the quality gate, so the image-only method cannot assess them at all (0 %
 coverage); it never shows them as routine because it never shows them as anything.
 
-### Out-of-distribution detection
+### Out-of-distribution detection (synthetic data)
 
 | Measure                                          | Value     |
 | ------------------------------------------------ | --------- |
@@ -107,7 +107,7 @@ the [AI evaluation report](ai-evaluation-report.md), section 5.6.
 
 ## Interpretation
 
-1. **Reliability weighting finds more urgent cases.** Urgent-case sensitivity rose from 41.7 %
+1. **Reliability weighting finds more urgent cases (on synthetic data).** Urgent-case sensitivity rose from 41.7 %
    (image only) and 68.3 % (unweighted) to 77.1 %, and under-triage fell from 8.0 % and 10.4 % to
    3.3 %. Macro-F1 was also highest (0.704).
 2. **It avoids being misled by poor evidence.** When the photo was degraded or unfamiliar and most

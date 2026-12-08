@@ -188,8 +188,10 @@ Useful commands: `npm run lint`, `npm run typecheck`, `npm test`, `npm run db:st
 
 ### Demo accounts
 
-A freshly seeded database gives every demo account the password `VetNexa@2026` (defined in
-`apps/api/prisma/seed.ts`). Development use only.
+No password is stored in the repository. Before seeding, put a password of your own in
+`SEED_DEMO_PASSWORD` (in `.env`, at least 12 characters with upper and lower case letters and a
+number); every demo account gets it. The seed refuses to run without it or with
+`NODE_ENV=production`, and never prints it. Development use only.
 
 If you can no longer sign in to a demo account (for example after giving it a private password
 before sharing, see "Sharing a demo link"), give it a temporary password from the server:
@@ -215,7 +217,9 @@ Temporary password**, after checking who is asking (see the
 | Veterinarian (verified)              | dr.ruwan@example.com           |
 | Veterinarian (verified)              | dr.anjali@example.com          |
 | Veterinarian (awaiting verification) | dr.shalini@example.com         |
-| Rescuer                              | rescue@helpingpaws.example.com |
+| Rescuer (approved)                   | rescue@helpingpaws.example.com |
+| Rescuer (approved)                   | hillcountry.rescue@example.com |
+| Rescuer (awaiting approval)          | new.rescuer@example.com        |
 
 ## Continuous integration
 
@@ -234,8 +238,10 @@ pip, GitHub Actions and Docker base images; each update must pass CI before it i
 ## Project status
 
 All 26 planned stages are complete (see the [project plan](docs/project-plan.md) and the
-[development history](docs/development-history.md)), and every idea from the project poster is
-built and tested ([poster alignment](docs/poster-alignment.md)). Owners can also plan follow-up
+[development history](docs/development-history.md)). The poster's multimodal triage, safety
+rules and evaluation method are built and tested; U-Net wound localisation (with Dice and IoU),
+veterinary review and usability testing were not carried out, for the reasons in
+[poster alignment](docs/poster-alignment.md). Owners can also plan follow-up
 check-ins after a wound check, on the web and in the installed mobile app. The wound results so
 far come from a demonstration model and simulated answers. The advisory skin check is trained
 on 767 of the 841 collected real dog and cat photos (macro-F1 0.62 on held-out photos). The
@@ -245,6 +251,7 @@ they do not. Still to do before real use:
 - train and evaluate on real, veterinarian-labelled dog and cat wound photos (PetWound and a
   partner clinic have been asked), after ethics approval;
 - veterinary review of the symptom rules, the knowledge base and the triage thresholds;
+- usability testing with rescuers, owners and vets;
 - the deployment steps in the [security review](docs/security-accessibility-review.md)
   (HTTPS, secrets, ending sessions on sign-out).
 

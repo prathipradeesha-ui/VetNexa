@@ -37,13 +37,13 @@ Everything on this page works without signing in.
 
 <img src="images/guide/emergency-phone.jpg" alt="Emergency page on a phone" width="320">
 
-| Section                            | What it does                                                                                                           |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| **Emergency clinics**              | Emergency and 24-hour clinics, nearest first as soon as the page opens; then **Call** or **Directions** with one tap.  |
-| **Check a wound with your camera** | A quick photo and symptom check (see [section 4](#4-the-wound-check)). The result is shown once and is **not saved**.  |
-| **Report an animal in need**       | For injured or abandoned dogs and cats that are not yours. Registered rescuers nearby see the report and may call you. |
-| **First-aid guides**               | Short guides for wounds, poisoning, heatstroke, seizures, snake bites, breathing problems, bloat and more.             |
-| **First steps**                    | What to do in the first minutes: stay safe, press on bleeding, keep the animal calm, call ahead.                       |
+| Section                            | What it does                                                                                                                                    |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Emergency clinics**              | Emergency and 24-hour clinics, nearest first as soon as the page opens; then **Call** or **Directions** with one tap.                           |
+| **Check a wound with your camera** | A quick photo and symptom check (see [section 4](#4-the-wound-check)). The result is shown once and is **not saved**.                           |
+| **Report an animal in need**       | For injured or abandoned dogs and cats that are not yours. Approved rescuers see it on their rescue list; the one who takes it on can call you. |
+| **First-aid guides**               | Short guides for wounds, poisoning, heatstroke, seizures, snake bites, breathing problems, bloat and more.                                      |
+| **First steps**                    | What to do in the first minutes: stay safe, press on bleeding, keep the animal calm, call ahead.                                                |
 
 The page asks for your location as soon as it opens (allow it once), then keeps it **live**:
 while you travel, the list, the **Call** button and the Google map keep showing what is nearest
@@ -77,6 +77,11 @@ page with a link to emergency help.
    uppercase letter, a lowercase letter and a number).
 4. **Veterinarians** also enter their licence number. An administrator checks it before you can
    see any patient information; until then your dashboard says your licence is being verified.
+5. **Rescuers** can report animals straight away. An administrator approves a new rescuer
+   account before it can take on rescue reports, see reporters' phone numbers or list animals
+   for adoption; until then the dashboard and the Rescue page say the account is waiting for
+   approval. This is a check that the account is genuine. VetNexa does not check a rescuer's
+   registration with any outside body.
 
 Sign in with **Sign in** at the top right. You stay signed in for 12 hours on that device. Use
 the sign-out button at the bottom of the side menu when you share a computer.
@@ -134,7 +139,12 @@ Press **Book a consultation** (under **Consultations**, on your dashboard, or on
 result) and choose your pet, a clinic, a verified vet at that clinic, **in person** or
 **video call**, a date and time and the reason. The vet confirms or declines it; you see the
 status (_Awaiting confirmation_, _Confirmed_, _Completed_,
-_Cancelled_) on your dashboard. A vet you have a consultation with can see that pet's history.
+_Cancelled_) on your dashboard. A vet you have a consultation with can see that pet's history
+and its saved wound checks.
+
+For a **video call**, the vet adds a meeting link (for example Google Meet, Zoom or Teams) when
+confirming. **Join video call** then appears on the consultation's page and opens the meeting in
+a new tab. VetNexa does not run the call itself; it only shares the link the vet created.
 
 ## 4. The wound check
 
@@ -189,7 +199,7 @@ changes), choose **Getting better**, **About the same** or **Getting worse**, ad
 like, and save. **Getting worse** always shows a clear "Please see a vet" message with links to
 nearby clinics and booking. You can also check a new photo straight from the card.
 
-Signed-in owners find past checks under **Wound check**, with notes and the full explanation.
+Signed-in owners and rescuers find past checks under **Wound check**, with notes and the full explanation.
 A dark blue **Demonstration model** box means the current AI model was trained on drawings,
 not real wound photos, so the result shows how the feature works but says nothing about your
 pet.
@@ -201,7 +211,11 @@ menu. Ask about vaccinations, parasites, feeding, symptoms, first aid or using V
 
 ![Pet-care assistant answering a question about chocolate](images/guide/assistant.jpg)
 
-Answers come only from VetNexa's reviewed articles, with their sources. If a message sounds
+Answers come only from articles written in advance for VetNexa, with their sources. The
+assistant finds the closest article by matching words (it is not a generative AI such as a
+large language model), and the articles have not yet been reviewed by a veterinarian. If a
+question is about something no article covers, such as nail trimming, bathing or training,
+it says so instead of guessing. If a message sounds
 like an emergency (poisoning, heavy bleeding, breathing problems, seizures), the assistant
 tells you to contact a vet now and shows the emergency clinics. Signed-in users' conversations
 are saved privately and can be deleted with **Clear conversation**.
@@ -253,7 +267,8 @@ animal, how urgent it is, where it is, and mark the spot on the map. You can add
 ![My rescue reports](images/guide/rescue-board.jpg)
 
 The exact spot is shown only to you, the rescuer who takes the report and administrators;
-others see an area of about 1 km. Your phone number is shared only with registered rescuers.
+others see an area of about 1 km. Your phone number is shared only with the rescuer who takes
+the report on, and with administrators.
 You can follow the status: _Open_, _In progress_, _Rescued_ or _Closed_.
 
 ### Adopting
@@ -281,8 +296,10 @@ After your licence is verified you can:
 
 - **Consultations:** accept or decline new requests, see upcoming appointments and record the
   outcome when an appointment is completed.
-- **Patients:** open a pet's health history while you have an active consultation with it, and
-  add records that the owner cannot change.
+- **Patients:** open a pet's health history and its saved AI wound checks (with their photos)
+  while you have an active consultation with it, and add records that the owner cannot change.
+- **Video consultations:** when you confirm a video call, paste the meeting link you created in
+  Google Meet, Zoom or Teams (it must start with `https://`). The owner sees **Join video call**.
 - **Professional profile:** on **My account**, add your specialisation, years of experience and
   a short introduction. Owners see it on your clinic's page. Your licence number can only be
   corrected by an administrator.
@@ -291,8 +308,16 @@ After your licence is verified you can:
 
 ## 9. Rescuers
 
-- **Rescue:** see open reports, **take one on** (only one rescuer at a time), call the
-  reporter and mark it _Rescued_ or _Closed_.
+A new rescuer account is approved by an administrator first (see
+[section 2](#2-creating-an-account-and-signing-in)). Until then you can report animals but not
+take reports on or list animals.
+
+- **Rescue:** see open reports, **take one on** (only one rescuer at a time), then call the
+  reporter (their number appears once you have taken the report on) and mark it _Rescued_ or
+  _Closed_.
+- **Animals in my care:** add the animals you are looking after, keep their health records,
+  save **wound checks** to their history and **book consultations** with a vet, just as a pet
+  owner does.
 - **Adoption listings:** **List an animal** with a photo and details, update its status and
   review applications. Approving one application marks the animal as adopted and kindly
   closes the others. On the animal's page, **More photos** adds up to four extra photos.
@@ -306,15 +331,15 @@ After your licence is verified you can:
 
 **Administration** has seven tabs:
 
-| Tab              | Use                                                                                            |
-| ---------------- | ---------------------------------------------------------------------------------------------- |
-| Statistics       | What needs attention, platform numbers and weekly charts                                       |
-| Users            | Search users, suspend or reactivate accounts (takes effect at once), give a temporary password |
-| Vet verification | Check licence numbers and approve or reject veterinarians                                      |
-| Clinics          | Add and edit clinics, opening hours and services; hide a clinic                                |
-| Reviews          | Hide unsuitable clinic reviews (the clinic's rating updates)                                   |
-| Rescue reviews   | Check reported rescue reviews: keep them, or hide them                                         |
-| Messages         | Read and close messages from the contact form                                                  |
+| Tab            | Use                                                                                            |
+| -------------- | ---------------------------------------------------------------------------------------------- |
+| Statistics     | What needs attention, platform numbers and weekly charts                                       |
+| Users          | Search users, suspend or reactivate accounts (takes effect at once), give a temporary password |
+| Approvals      | Approve or reject veterinarians (licence check) and approve new rescuer accounts               |
+| Clinics        | Add and edit clinics, opening hours and services; hide a clinic                                |
+| Reviews        | Hide unsuitable clinic reviews (the clinic's rating updates)                                   |
+| Rescue reviews | Check reported rescue reviews: keep them, or hide them                                         |
+| Messages       | Read and close messages from the contact form                                                  |
 
 **Someone forgot their password.** Anyone can claim to own an account, so check who is asking
 before you give out a temporary password:
@@ -356,7 +381,10 @@ browser.
 
 - Health records and conversations are visible only to you, and your pet's health records also
   to a vet while you have a consultation with them. Wound checks and their photos are visible
-  only to you, even to a vet you book. Another user who changes a link only sees "not found".
+  only to you and to a vet while you have an active consultation for that animal. Another user
+  who changes a link only sees "not found".
+- A rescue reporter's phone number is shown only to the rescuer who takes the report on and to
+  administrators. Other rescuers see neither the number nor the exact spot.
 - Photos are re-saved without their location data before they are stored.
 - Wound checks without an account are not stored at all.
 - Nothing private is kept on your phone for offline use: only the public clinic list and, until
@@ -376,6 +404,9 @@ works offline.
 or skin, and there were not enough answers to decide safely. Please see a veterinarian.
 
 **I am a vet but cannot see patients.** An administrator has not verified your licence yet.
+
+**I am a rescuer but cannot take reports on.** Your account is waiting for an administrator's
+approval. You can still report animals in the meantime.
 
 **I forgot my password.** Password reset by email is not available in this version. Use
 **Contact us** under the sign-in form. An administrator checks it is you and gives you a temporary

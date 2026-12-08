@@ -9,7 +9,7 @@ The final AI results are in the [AI evaluation report](ai-evaluation-report.md);
 looks and works is in the [user guide](user-guide.md).
 
 Status: **Done** = implemented and tested · **Partial** = some of it exists · **Planned** = not
-built yet.
+built yet · **Not done** = in the proposal but not carried out, with the reason given.
 
 ## AI framework (poster sections 4, 6 and 10)
 
@@ -36,16 +36,29 @@ built yet.
 | Evaluation: OOD detection                                | Done   | AUROC 0.939, FPR at 95 % TPR 48 % (synthetic)                                                                                                           | Real non-wound images | 21    |
 | Baselines and ablations                                  | Done   | Image only, unweighted and reliability-weighted; EfficientNet-B0 vs ResNet-18                                                                           | Repeat on real cases  | 21    |
 
+### Proposal items not carried out
+
+These appear in the proposal or poster but are not in the system. They are listed so that
+nothing is claimed that was not done.
+
+| Proposal idea                             | Status   | Why                                                                                                                                                                                                                                                                    |
+| ----------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| U-Net wound localisation (segmentation)   | Not done | A segmentation model needs real wound photos with the wound outlined pixel by pixel. The project has no such masks and only 19 real wound photos, so a U-Net could not be trained or tested honestly. The model classifies the whole photo                             |
+| Dice and IoU for localisation             | Not done | These measure segmentation and depend on the U-Net and the masks above                                                                                                                                                                                                 |
+| Veterinary review of rules and thresholds | Not done | The 23 symptom rules, class risks, triage thresholds and the assistant's articles are the developer's drafts from published sources. No veterinarian has reviewed them yet; this needs a qualified vet's time                                                          |
+| Usability testing with users              | Not done | No sessions with rescuers, owners or vets have been run. It needs participants and, for the university, ethics approval. Automated accessibility checks (axe) are not a substitute                                                                                     |
+| Cost-sensitive decision rules             | Partial  | The triage is deliberately asymmetric: a serious class with ≥ 25 % probability raises the severity, red flags force urgent attention and some wound types always refer to a vet. Training uses class-balanced weights, not a cost matrix. No costs were set with a vet |
+
 ## Application (poster sections 6 and 9)
 
-| Poster idea                                | Status | In VetNexa now                                                                                                                         | Work to do | Stage |
-| ------------------------------------------ | ------ | -------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ----- |
-| Assess wound: photo + symptom questions    | Done   | Three steps: pet and red flags, symptom questions, photo                                                                               | –          | 19    |
-| Triage result with confidence, explanation | Done   | Four outcomes with reliability and per-input explanation                                                                               | –          | 20    |
-| Nearby clinics on a map or list            | Done   | Live location on opening, nearest clinic card, radius filter, Google map of the user and vets around them, call and directions buttons | –          | 22    |
-| Rescue map, location shared safely         | Done   | Rescue map; exact spot only for reporter, assigned rescuer and admins, about 1 km area for others                                      | –          | 22    |
-| Web and mobile application                 | Done   | Installable app (PWA) with home-screen shortcuts; camera opens directly on phones; first aid offline                                   | –          | 24    |
-| Pet owners, rescuers, veterinary services  | Done   | Owner, rescuer, vet and admin roles                                                                                                    | –          | –     |
+| Poster idea                                | Status  | In VetNexa now                                                                                                                                                                                                                                         | Work to do                  | Stage |
+| ------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------- | ----- |
+| Assess wound: photo + symptom questions    | Done    | Three steps: pet and red flags, symptom questions, photo                                                                                                                                                                                               | –                           | 19    |
+| Triage result with confidence, explanation | Done    | Four outcomes with reliability and per-input explanation                                                                                                                                                                                               | –                           | 20    |
+| Nearby clinics on a map or list            | Partial | Live location on opening, nearest clinic card, radius filter, call and directions buttons. The Google map of the user and the vets around them needs a Google Maps API key (`VITE_GOOGLE_MAPS_API_KEY`); without one only a single-clinic map is shown | Add a Maps key for the demo | 22    |
+| Rescue map, location shared safely         | Done    | Rescue map; exact spot only for reporter, assigned rescuer and admins, about 1 km area for others                                                                                                                                                      | –                           | 22    |
+| Web and mobile application                 | Done    | Installable app (PWA) with home-screen shortcuts; camera opens directly on phones; first aid offline                                                                                                                                                   | –                           | 24    |
+| Pet owners, rescuers, veterinary services  | Done    | Owner, rescuer, vet and admin roles                                                                                                                                                                                                                    | –                           | –     |
 
 ## Technology stack (poster section 8)
 
