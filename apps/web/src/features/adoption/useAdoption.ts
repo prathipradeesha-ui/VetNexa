@@ -113,11 +113,12 @@ export function useListing(id: string) {
   });
 }
 
-export function useMyListings() {
+export function useMyListings(enabled = true) {
   return useQuery({
     queryKey: adoptionKeys.mine,
     queryFn: () =>
       api<{ listings: MyListing[] }>('/adoption/listings/mine').then((res) => res.listings),
+    enabled,
   });
 }
 

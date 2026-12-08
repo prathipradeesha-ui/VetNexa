@@ -230,6 +230,21 @@ describe('rescue', () => {
     expect(screen.queryByRole('tab', { name: 'My rescues' })).not.toBeInTheDocument();
   });
 
+  it('shows a rescuer waiting for approval a notice instead of an error on adoption listings', async () => {
+    const fetchMock = mockApi({
+      'GET /api/auth/me': {
+        status: 200,
+        body: { user: { ...rescuerUser.body.user, rescuerApproved: false } },
+      },
+    });
+    renderRoute('/dashboard/listings');
+
+    expect(await screen.findByText('Waiting for approval')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /List an animal/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Rescue profile/ })).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalledWith('/api/adoption/listings/mine', expect.anything());
+  });
+
   it('checks a new report for enough detail before sending', async () => {
     const fetchMock = mockApi({ 'GET /api/auth/me': owner });
     renderRoute('/dashboard/rescue/new');

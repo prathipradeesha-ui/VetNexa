@@ -9,9 +9,10 @@ import './adoption.css';
 
 /** Rescuer: the animals they have listed, with the number of applications waiting. */
 export function MyListingsPage() {
-  const listings = useMyListings();
   const { data: user } = useCurrentUser();
   const rescuerPending = user?.role === 'RESCUER' && user.rescuerApproved === false;
+  // A rescuer waiting for approval cannot list animals yet, so there is nothing to load.
+  const listings = useMyListings(user !== undefined && !rescuerPending);
 
   return (
     <>
@@ -34,7 +35,14 @@ export function MyListingsPage() {
         </div>
       </div>
 
-      {listings.isPending && <PageLoader />}
+      {rescuerPending ? (
+        <Alert tone="warning" title="Waiting for approval">
+          You can list animals for adoption once an administrator has approved your rescuer account.
+          Meanwhile you can fill in your rescue profile.
+        </Alert>
+      ) : (
+        listings.isPending && <PageLoader />
+      )}
       {listings.isError && <Alert tone="error">{listings.error.message}</Alert>}
       {listings.isSuccess && listings.data.length === 0 && (
         <div className="card empty-state">
