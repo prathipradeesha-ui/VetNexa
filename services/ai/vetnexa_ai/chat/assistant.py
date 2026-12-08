@@ -14,6 +14,8 @@ Every reply has the same shape so the API can store it and the web app can rende
 
 from __future__ import annotations
 
+import re
+
 from .knowledge import Article, load_knowledge
 from .retrieval import KnowledgeIndex, Match
 from .safety import normalise, triage
@@ -40,6 +42,23 @@ EMERGENCY_STEPS = (
     "Keep your pet calm, warm (or cool if overheated) and as still as possible on the way.",
     "Do not give food, drink or any medicine unless a veterinarian tells you to.",
     "Bring any packaging, plant or substance your pet may have eaten.",
+)
+
+#: Everyday care topics the knowledge base has no article about. TF-IDF matches words, not
+#: meaning, so "my dog is breathing normally now, how do I trim his nails?" would otherwise
+#: score well against the breathing-difficulty article because of the word "breathing". When a
+#: question names one of these topics and the best article does not mention it, the assistant
+#: says it has no information instead of answering a different question. Add an article to the
+#: knowledge base and the topic is answered automatically, because the article then mentions it.
+NOT_COVERED = (
+    (
+        "nail trimming",
+        re.compile(
+            r"\b(trim\w*|clip\w*)\b.*\b(nails?|claws?)\b|\b(nails?|claws?)\b.*\b(trim|clip)"
+        ),
+    ),
+    ("bathing and grooming", re.compile(r"\bbath(e|es|ed|ing|s)?\b|\bshampoo\w*|\bgroom\w*")),
+    ("training and barking", re.compile(r"\bbark(s|ing|ed)?\b|\btricks?\b|\bobedience\b")),
 )
 
 STARTER_QUESTIONS = (
@@ -98,6 +117,15 @@ class Assistant:
         matches = self.index.search(message, limit=4)
         best = matches[0] if matches and matches[0].score >= MIN_SCORE else None
         return best, matches
+
+    @staticmethod
+    def _uncovered_topic(message: str, best: Match | None) -> str | None:
+        """A topic from NOT_COVERED that the question asks about and the best article lacks."""
+        article_text = best.article.search_text().lower() if best else ""
+        for topic, pattern in NOT_COVERED:
+            if pattern.search(message) and not pattern.search(article_text):
+                return topic
+        return None
 
     # ── main entry point ──
 
@@ -180,6 +208,17 @@ class Assistant:
                 "I only have information about dogs and cats. For other animals, please ask a "
                 "veterinarian who treats that species.",
                 actions=[FIND_CLINIC],
+            )
+
+        uncovered = self._uncovered_topic(text, best)
+        if uncovered:
+            return self._reply(
+                "fallback",
+                f"Sorry, I don't have information about {uncovered} yet, so I won't guess. A "
+                "veterinarian or an experienced groomer or trainer can advise you. If your pet "
+                "seems unwell, it is always safest to contact a clinic.",
+                suggestions=list(STARTER_QUESTIONS),
+                actions=[BOOK, FIND_CLINIC],
             )
 
         if best is None:

@@ -174,6 +174,43 @@ def test_off_topic_questions_get_an_honest_fallback(assistant, message):
     assert reply["suggestions"]
 
 
+@pytest.mark.parametrize(
+    ("message", "topic"),
+    [
+        ("My dog is breathing normally now, how do I trim his nails?", "nail trimming"),
+        ("how do I clip my cat's claws", "nail trimming"),
+        ("what shampoo should I use to bath my puppy", "bathing and grooming"),
+        ("how do I stop my dog barking at night", "training and barking"),
+    ],
+)
+def test_topics_without_an_article_get_a_fallback_not_a_wrong_answer(assistant, message, topic):
+    reply = assistant.reply(message)
+    assert reply["kind"] == "fallback"
+    assert reply["article"] is None
+    assert topic in reply["text"]
+
+
+def test_not_covered_topics_really_have_no_article(assistant):
+    """If an article about one of these topics is added, it must be answered, not refused."""
+    from vetnexa_ai.chat.assistant import NOT_COVERED
+
+    for article in assistant.articles:
+        text = article.search_text().lower()
+        for topic, pattern in NOT_COVERED:
+            assert not pattern.search(text), f"{article.id} mentions {topic}"
+
+
+def test_a_torn_nail_is_still_answered_as_a_wound(assistant):
+    reply = assistant.reply("my dog tore his nail and it is bleeding a little")
+    assert reply["kind"] in {"answer", "emergency"}
+    assert reply["kind"] != "fallback"
+
+
+def test_an_emergency_still_wins_over_an_uncovered_topic(assistant):
+    reply = assistant.reply("my dog can't breathe, also how do I trim his nails")
+    assert reply["kind"] == "emergency"
+
+
 def test_small_talk(assistant):
     assert assistant.reply("Hello!")["kind"] == "smalltalk"
     assert assistant.reply("what can you do?")["kind"] == "smalltalk"

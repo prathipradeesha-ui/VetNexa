@@ -30,7 +30,12 @@ cover; it then says so honestly instead of guessing.
    Character n-grams tolerate typos such as "vommiting". If the question names a dog or cat,
    articles for the other species are down-weighted.
 3. **Answer** (`assistant.py`): if the best score is below **0.10**, an honest "I don't have
-   reliable information" fallback is returned. Otherwise, the article's summary and sections,
+   reliable information" fallback is returned. Because TF-IDF matches words rather than
+   meaning, a question can also score well on one shared word while asking about something
+   else ("my dog is breathing normally now, how do I trim his nails?" shares "breathing" with
+   the breathing-difficulty article). Everyday topics the knowledge base has no article on
+   (nail trimming, bathing and grooming, training and barking; `NOT_COVERED`) therefore get the
+   fallback whenever the best article does not mention them. Otherwise, the article's summary and sections,
    sources, up to two related articles as follow-up questions, and links into VetNexa (book a
    consultation, find a clinic, Wound check, rescue, adoption) are returned.
 
