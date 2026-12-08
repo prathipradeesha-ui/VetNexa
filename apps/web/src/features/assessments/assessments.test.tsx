@@ -159,10 +159,43 @@ describe('wound check history', () => {
 
     const row = (await screen.findByText('Bruno')).closest('a')!;
     expect(row).toHaveAttribute('href', '/dashboard/assessments/a-1');
-    expect(within(row).getByText('Cut (laceration) · 81% confidence')).toBeInTheDocument();
+    expect(
+      within(row).getByText('Photo model: Cut (laceration) · 81% confidence'),
+    ).toBeInTheDocument();
     expect(within(row).getByText('See a vet')).toBeInTheDocument();
     expect(within(row).getByText('Demo model')).toBeInTheDocument();
     expect(screen.getByText(/Emergency\?/)).toBeInTheDocument();
+  });
+
+  it('never shows a wound type or confidence for a photo that was not used or was uncertain', async () => {
+    const [photo, answers] = result.triageDetails.inputs;
+    const setAside = {
+      ...result,
+      id: 'a-2',
+      triageDetails: {
+        ...result.triageDetails,
+        inputs: [
+          { ...photo, reliability: 0, weight: 0 },
+          { ...answers, weight: 1 },
+        ],
+      },
+    };
+    const unsure = { ...result, id: 'a-3', status: 'UNCERTAIN', triage: 'UNABLE' };
+    mockApi({
+      'GET /api/auth/me': signedInOwner,
+      'GET /api/assessments': { status: 200, body: { assessments: [setAside, unsure] } },
+      'GET /api/assessments/status': available,
+    });
+    renderRoute('/dashboard/assessments');
+
+    expect(
+      await screen.findByText('Photo not used · result from your answers'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Photo model not confident enough to name a wound type'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/laceration/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/81%/)).not.toBeInTheDocument();
   });
 
   it('explains when the AI service is unavailable', async () => {
@@ -455,7 +488,7 @@ describe('wound check result', () => {
     renderRoute('/dashboard/assessments/a-1');
 
     expect(await screen.findByRole('heading', { name: result.summary })).toBeInTheDocument();
-    expect(screen.getByRole('meter', { name: 'Model confidence' })).toHaveAttribute(
+    expect(screen.getByRole('meter', { name: 'Photo model confidence' })).toHaveAttribute(
       'aria-valuenow',
       '81',
     );
@@ -495,10 +528,50 @@ describe('wound check result', () => {
     renderRoute('/dashboard/assessments/a-1');
 
     expect(await screen.findByRole('heading', { name: result.summary })).toBeInTheDocument();
-    expect(screen.queryByRole('meter', { name: 'Model confidence' })).not.toBeInTheDocument();
-    expect(screen.queryByText('Model confidence')).not.toBeInTheDocument();
+    expect(screen.queryByRole('meter', { name: /confidence/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Photo model confidence/)).not.toBeInTheDocument();
     const why = screen.getByRole('heading', { name: /Why this result/ }).closest('section')!;
-    expect(within(why).getByText('counted for 0%')).toBeInTheDocument();
+    expect(within(why).getByText('not used')).toBeInTheDocument();
+    expect(within(why).queryByText(/Looks most like/)).not.toBeInTheDocument();
+    // The left-out photo's wound-type percentages are not listed either.
+    const saw = screen.getByText('What the photo model saw').closest('details')!;
+    expect(within(saw).queryByRole('list')).not.toBeInTheDocument();
+    expect(within(saw).getByText(/its answer was left out/)).toBeInTheDocument();
+  });
+
+  it('explains that a safety rule, not the combined risk, made the result urgent', async () => {
+    const [photo, answers] = result.triageDetails.inputs;
+    const urgent = {
+      ...result,
+      triage: 'URGENT',
+      severity: 'SEVERE',
+      summary: 'Emergency signs were reported.',
+      triageDetails: {
+        ...result.triageDetails,
+        outcome: 'URGENT',
+        combinedRisk: 0,
+        inputs: [
+          { ...photo, risk: 0, level: 'ROUTINE' },
+          { ...answers, risk: 0, level: 'URGENT' },
+        ],
+        overrides: ['Emergency signs were reported, so the result is urgent.'],
+      },
+    };
+    mockApi({
+      'GET /api/auth/me': signedInOwner,
+      'GET /api/assessments/a-1': { status: 200, body: { assessment: urgent } },
+      'GET /api/clinics': clinicsNearby,
+    });
+    renderRoute('/dashboard/assessments/a-1');
+
+    const why = (await screen.findByRole('heading', { name: /Why this result/ })).closest(
+      'section',
+    )!;
+    expect(within(why).getByText(/Combined risk/)).toBeInTheDocument();
+    expect(within(why).getByText('The outcome was set by a safety rule')).toBeInTheDocument();
+    expect(
+      within(why).getByText(/Emergency signs were reported, so the result is urgent/),
+    ).toBeInTheDocument();
   });
 
   it('does not show a confidence figure for an uncertain result', async () => {

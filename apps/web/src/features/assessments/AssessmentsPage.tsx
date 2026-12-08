@@ -1,9 +1,8 @@
-import { WOUND_CLASS_LABELS } from '@vetnexa/shared';
 import { ChevronRight, ScanSearch } from 'lucide-react';
 import { Link } from 'react-router';
 import { Alert } from '../../components/ui/Alert';
 import { PageLoader } from '../../components/ui/PageLoader';
-import { EmergencyNotice, formatDateTime, percent } from './AssessmentBits';
+import { EmergencyNotice, formatDateTime, photoFinding } from './AssessmentBits';
 import { TriageBadge } from './TriageExplanation';
 import { useAssessments, useAssessmentStatus } from './useAssessments';
 import './assessments.css';
@@ -52,11 +51,7 @@ export function AssessmentsPage() {
                   <img src={item.imageUrl} alt="" className="assessment-row__thumb" />
                   <span className="assessment-row__main">
                     <strong>{item.pet.name}</strong>
-                    <span>
-                      {item.status === 'UNCERTAIN'
-                        ? 'Not confident enough to assess'
-                        : `${WOUND_CLASS_LABELS[item.predictedClass] ?? item.predictedClass} · ${percent(item.confidence)} confidence`}
-                    </span>
+                    <span>{photoFinding(item)}</span>
                     <span className="assessment-row__date">{formatDateTime(item.createdAt)}</span>
                   </span>
                   <span className="assessment-row__badges">

@@ -1,4 +1,9 @@
-import { SEVERITY_LABELS, type TriageDetails, type WoundSeverity } from '@vetnexa/shared';
+import {
+  SEVERITY_LABELS,
+  WOUND_CLASS_LABELS,
+  type TriageDetails,
+  type WoundSeverity,
+} from '@vetnexa/shared';
 import { FlaskConical, Siren } from 'lucide-react';
 import { Link } from 'react-router';
 
@@ -61,4 +66,21 @@ export const percent = (value: number) => `${Math.round(value * 100)}%`;
 export function photoWasUsed(details: TriageDetails | null): boolean {
   const photo = details?.inputs.find((input) => input.source === 'image');
   return !photo || photo.weight > 0;
+}
+
+/**
+ * One line describing a stored check in a list. The wound type and confidence are only shown
+ * when the photo model's answer was actually used: an uncertain answer, or a photo that was left
+ * out as unfamiliar, gives no wound type at all.
+ */
+export function photoFinding(result: {
+  status: 'ASSESSED' | 'UNCERTAIN';
+  predictedClass: string;
+  confidence: number;
+  triageDetails: TriageDetails | null;
+}): string {
+  if (!photoWasUsed(result.triageDetails)) return 'Photo not used · result from your answers';
+  if (result.status === 'UNCERTAIN') return 'Photo model not confident enough to name a wound type';
+  const label = WOUND_CLASS_LABELS[result.predictedClass] ?? result.predictedClass;
+  return `Photo model: ${label} · ${percent(result.confidence)} confidence`;
 }

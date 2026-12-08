@@ -42,6 +42,7 @@ export function AssessmentResultPage() {
 
   const result = assessment.data;
   const uncertain = result.status === 'UNCERTAIN';
+  const photoUsed = photoWasUsed(result.triageDetails);
   const ranked = Object.entries(result.probabilities).sort(([, a], [, b]) => b - a);
 
   return (
@@ -76,16 +77,16 @@ export function AssessmentResultPage() {
           </div>
           <p className="assessment-verdict__meaning">{OUTCOME_MEANING[result.triage]}</p>
 
-          {!uncertain && photoWasUsed(result.triageDetails) && (
+          {!uncertain && photoUsed && (
             <div className="result-confidence">
               <div className="result-confidence__label">
-                <span>Model confidence</span>
+                <span>Photo model confidence</span>
                 <strong>{percent(result.confidence)}</strong>
               </div>
               <div
                 className="result-confidence__bar"
                 role="meter"
-                aria-label="Model confidence"
+                aria-label="Photo model confidence"
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={Math.round(result.confidence * 100)}
@@ -93,7 +94,8 @@ export function AssessmentResultPage() {
                 <span style={{ width: percent(result.confidence) }} />
               </div>
               <p className="field__hint">
-                Confidence is how sure the model is, not a measure of how serious the wound is.
+                How sure the photo model is about the wound type. It is not a measure of how serious
+                the wound is; the urgency above also uses your answers and safety rules.
               </p>
             </div>
           )}
@@ -149,22 +151,32 @@ export function AssessmentResultPage() {
       <EmergencyNotice />
 
       <details className="card model-details">
-        <summary>What the model saw</summary>
-        <p className="field__hint">
-          Probability the model gave to each wound type. These numbers come from a research
-          prototype and can be wrong.
-        </p>
-        <ul className="probability-list">
-          {ranked.map(([name, value]) => (
-            <li key={name}>
-              <span>{WOUND_CLASS_LABELS[name] ?? name}</span>
-              <span className="probability-list__bar" aria-hidden="true">
-                <span style={{ width: percent(value) }} />
-              </span>
-              <strong>{percent(value)}</strong>
-            </li>
-          ))}
-        </ul>
+        <summary>What the photo model saw</summary>
+        {photoUsed ? (
+          <>
+            <p className="field__hint">
+              Probability the photo model gave to each wound type. These numbers come from a
+              research prototype and can be wrong.
+              {uncertain && ' No wound type was clear enough, so none was named.'}
+            </p>
+            <ul className="probability-list">
+              {ranked.map(([name, value]) => (
+                <li key={name}>
+                  <span>{WOUND_CLASS_LABELS[name] ?? name}</span>
+                  <span className="probability-list__bar" aria-hidden="true">
+                    <span style={{ width: percent(value) }} />
+                  </span>
+                  <strong>{percent(value)}</strong>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p className="field__hint">
+            The photo did not look like the wound photos the model knows, so its answer was left out
+            and is not shown. This result comes from your answers only.
+          </p>
+        )}
         <p className="field__hint">Model version {result.modelVersion}</p>
       </details>
 

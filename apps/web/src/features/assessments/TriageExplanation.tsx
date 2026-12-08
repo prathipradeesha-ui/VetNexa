@@ -58,20 +58,34 @@ function Meter({ label, value }: { label: string; value: number }) {
 function InputCard({ input }: { input: TriageInput }) {
   const isImage = input.source === 'image';
   const Icon = isImage ? Camera : ClipboardList;
+  // A photo with no weight was left out (it did not look like the photos the model knows), so
+  // nothing the model said about it is shown as if it counted.
+  const leftOut = isImage && input.weight === 0;
   return (
     <li className="triage-input">
       <h4>
-        <Icon size={18} aria-hidden="true" /> {isImage ? 'Your photo' : 'Your answers'}
-        <span className="triage-input__weight">counted for {percent(input.weight)}</span>
+        <Icon size={18} aria-hidden="true" />{' '}
+        {isImage ? 'Your photo (image model)' : 'Your answers (symptom rules)'}
+        <span className="triage-input__weight">
+          {leftOut ? 'not used' : `counted for ${percent(input.weight)}`}
+        </span>
       </h4>
-      <p className="triage-input__says">
-        {isImage && input.topClass
-          ? `Looks most like ${WOUND_CLASS_LABELS[input.topClass]?.toLowerCase() ?? input.topClass}; suggests ${LEVEL_LABEL[input.level]}.`
-          : `Suggest ${LEVEL_LABEL[input.level]}.`}
-      </p>
-      <Meter label="Risk" value={input.risk} />
-      <Meter label="Reliability" value={input.reliability} />
-      {isImage && (
+      {leftOut ? (
+        <p className="triage-input__says">
+          The photo was not used, so it did not affect this result.
+        </p>
+      ) : (
+        <>
+          <p className="triage-input__says">
+            {isImage && input.topClass
+              ? `Looks most like ${WOUND_CLASS_LABELS[input.topClass]?.toLowerCase() ?? input.topClass}; suggests ${LEVEL_LABEL[input.level]}.`
+              : `Suggest ${LEVEL_LABEL[input.level]}.`}
+          </p>
+          <Meter label="Risk" value={input.risk} />
+          <Meter label="Reliability" value={input.reliability} />
+        </>
+      )}
+      {isImage && !leftOut && (
         <p className="field__hint">
           Reliability combines photo quality
           {input.quality != null && ` (${percent(input.quality)})`}, how familiar the photo looks to
@@ -80,11 +94,13 @@ function InputCard({ input }: { input: TriageInput }) {
           {input.certainty != null && ` (${percent(input.certainty)})`}.
         </p>
       )}
-      {input.notes.map((note) => (
-        <p key={note} className="triage-input__note">
-          {note}
-        </p>
-      ))}
+      {(leftOut ? input.notes.filter((note) => note.includes('not used')) : input.notes).map(
+        (note) => (
+          <p key={note} className="triage-input__note">
+            {note}
+          </p>
+        ),
+      )}
     </li>
   );
 }
@@ -116,6 +132,12 @@ export function TriageExplanation({ details }: { details: TriageDetails | null }
             )}{' '}
             Overall reliability: <strong>{percent(details.reliability)}</strong>.
           </p>
+          {details.overrides.length > 0 && (
+            <p className="triage-overrides__lead">
+              <strong>The outcome was set by a safety rule</strong>, not by the combined risk alone,
+              so it can be more urgent than that number suggests. The rule is listed below.
+            </p>
+          )}
           <ul className="triage-inputs">
             {details.inputs.map((input) => (
               <InputCard key={input.source} input={input} />

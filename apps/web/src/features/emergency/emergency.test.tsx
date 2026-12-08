@@ -249,7 +249,8 @@ describe('emergency page without an account', () => {
   it('hides the photo confidence when the photo was assessed but set aside', async () => {
     const section = await checkWithPhotoWeight(0);
     expect(section).not.toHaveTextContent('Photo model confidence');
-    expect(section).toHaveTextContent('counted for 0%');
+    expect(section).toHaveTextContent('not used');
+    expect(section).not.toHaveTextContent('Looks most like');
   });
 
   it('shows the photo confidence when the photo counted towards the result', async () => {
