@@ -271,6 +271,8 @@ they do not. Still to do before real use:
 - [Development history (commits for each stage)](docs/development-history.md)
 - [Brand guidelines](docs/brand-guidelines.md)
 - [AI wound assessment – model card](docs/ai-model.md)
+- [Real-photo dataset, audit and skin models](docs/dataset-audit-and-skin-models.md)
+- [Final demonstration script](docs/demo-script.md)
 - [AI service setup](services/ai/README.md)
 - [Pet-care assistant](docs/assistant.md)
 - [Triage evaluation](docs/evaluation.md)

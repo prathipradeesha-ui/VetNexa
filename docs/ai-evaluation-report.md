@@ -242,6 +242,10 @@ maggots and an anal gland abscess). It never changes the triage, but those three
 are not relevant to an injury. Since this run, the skin check is no longer shown when the
 answers report an open wound, heavy bleeding or a very deep wound.
 
+### 5.7 Audited real-photo dataset and skin models
+
+The 900-photo audit, the audited nine-class skin model (internal test 81.5 % accuracy, macro-F1 0.765; external verified test 0 of 37), the healthy-skin anomaly check (AUROC 0.81) and the live safety gates are reported in [dataset-audit-and-skin-models.md](dataset-audit-and-skin-models.md).
+
 ## 6. Discussion
 
 **Question 1, safety.** Reliability weighting found the most urgent cases: 77.1 % against
