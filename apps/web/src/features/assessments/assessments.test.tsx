@@ -632,7 +632,74 @@ describe('wound check result', () => {
     expect(within(panel).getByText('Advisory')).toBeInTheDocument();
     expect(within(panel).getByText(/Ringworm \(fungal, contagious\) \(74%\)/)).toBeInTheDocument();
     expect(within(panel).getByText(/does not change the advice above/)).toBeInTheDocument();
+    expect(within(panel).queryByText(/Research prototype/)).not.toBeInTheDocument();
     expect(screen.getByText('Veterinary consultation recommended')).toBeInTheDocument();
+  });
+
+  it('marks a skin model that has not passed external validation', async () => {
+    mockApi({
+      'GET /api/auth/me': signedInOwner,
+      'GET /api/assessments/a-1': {
+        status: 200,
+        body: {
+          assessment: {
+            ...result,
+            skinCheck: {
+              status: 'SUGGESTED',
+              condition: 'mange',
+              label: 'Mange or scabies (mites)',
+              confidence: 0.8,
+              advice: 'The skin looks most like mange or scabies (mites).',
+              probabilities: { dog_mange_scabies: 0.8, dog_healthy_skin: 0.2 },
+              modelVersion: 'skin-audited-test',
+              validated: false,
+            },
+          },
+        },
+      },
+    });
+    renderRoute('/dashboard/assessments/a-1');
+
+    const panel = (await screen.findByRole('heading', { name: /Skin check/ })).closest('section')!;
+    expect(within(panel).getByText(/Research prototype/)).toBeInTheDocument();
+    expect(within(panel).getAllByText('Mange or scabies').length).toBeGreaterThan(0);
+    expect(within(panel).queryByText(/Looks different from healthy skin/)).not.toBeInTheDocument();
+  });
+
+  it('adds a see-a-vet note when the photo looks unlike healthy skin', async () => {
+    mockApi({
+      'GET /api/auth/me': signedInOwner,
+      'GET /api/assessments/a-1': {
+        status: 200,
+        body: {
+          assessment: {
+            ...result,
+            skinCheck: {
+              status: 'UNSURE',
+              condition: null,
+              label: null,
+              confidence: 0.4,
+              advice: 'The check is not sure which skin condition this is.',
+              probabilities: { ringworm: 0.4, healthy: 0.35, mange: 0.25 },
+              modelVersion: 'skin-test',
+              validated: false,
+              abnormal: {
+                flagged: true,
+                score: 2500,
+                threshold: 1991.63,
+                advice:
+                  'The photo looks different from typical healthy skin, so a vet should check it.',
+              },
+            },
+          },
+        },
+      },
+    });
+    renderRoute('/dashboard/assessments/a-1');
+
+    const panel = (await screen.findByRole('heading', { name: /Skin check/ })).closest('section')!;
+    expect(within(panel).getByText(/Looks different from healthy skin/)).toBeInTheDocument();
+    expect(within(panel).getByText(/a vet should check it/)).toBeInTheDocument();
   });
 
   it('hides the skin check when none was made', async () => {

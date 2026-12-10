@@ -4,6 +4,8 @@ import { percent } from './AssessmentBits';
 
 const SKIN_LABELS: Record<string, string> = {
   healthy: 'Healthy skin',
+  healthy_skin: 'Healthy skin',
+  mange_scabies: 'Mange or scabies',
   ringworm: 'Ringworm',
   mange: 'Mange or scabies',
   fungal_infection: 'Other fungal infection',
@@ -40,18 +42,29 @@ export function SkinCheckPanel({ skinCheck }: { skinCheck: SkinCheck | null }) {
         )}
       </p>
       <p>{skinCheck.advice}</p>
+      {skinCheck.abnormal?.flagged && skinCheck.abnormal.advice && (
+        <p className="alert alert--warning skin-check__abnormal" role="note">
+          <strong>Looks different from healthy skin.</strong> {skinCheck.abnormal.advice}
+        </p>
+      )}
       <p className="field__hint">
         This is a second check for common skin conditions. It does not change the advice above and
         is not a diagnosis. Only a vet can confirm a skin condition, often with a skin scrape or
         test.
       </p>
+      {skinCheck.validated === false && (
+        <p className="field__hint" role="note">
+          Research prototype: this skin model has not passed an external validation test, so treat
+          its suggestion with extra caution.
+        </p>
+      )}
       {skinCheck.status !== 'UNFAMILIAR' && (
         <details className="skin-check__details">
           <summary>How close each condition was</summary>
           <ul className="probability-list">
             {ranked.map(([name, value]) => (
               <li key={name}>
-                <span>{SKIN_LABELS[name] ?? name}</span>
+                <span>{SKIN_LABELS[name.replace(/^(dog|cat)_/, '')] ?? name}</span>
                 <span className="probability-list__bar" aria-hidden="true">
                   <span style={{ width: percent(value) }} />
                 </span>

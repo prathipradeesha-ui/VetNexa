@@ -118,6 +118,10 @@ export interface SkinCheck {
   advice: string;
   probabilities: Record<string, number>;
   modelVersion: string;
+  /** False when the skin model has not passed an external validation test; missing on older results. */
+  validated?: boolean;
+  /** Comparison with typical healthy skin; only a "see a vet" note, never reassurance. */
+  abnormal?: { flagged: boolean; score: number; threshold: number; advice: string | null } | null;
 }
 
 export interface WoundAssessmentResult {
