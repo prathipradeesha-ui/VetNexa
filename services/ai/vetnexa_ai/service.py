@@ -16,7 +16,13 @@ Settings (environment variables):
 
     VETNEXA_AI_MODEL   checkpoint path (default models/wound-classifier.pt)
     VETNEXA_SKIN_MODEL optional skin-condition model (default models/skin/skin-classifier.pt);
-                       when present, /assess also returns an advisory `skinCheck`
+                       when present, /assess also returns an advisory `skinCheck`, but only
+                       when the owner reports a skin sign and no open wound
+    VETNEXA_SKIN_ANOMALY_MODEL optional healthy-skin anomaly check (default
+                       models/skin-anomaly/skin-anomaly.pt); adds a "see a vet" note to the skin
+                       check when the photo looks unlike healthy skin
+    VETNEXA_SUITABILITY_MODEL optional ImageNet ResNet-18 weights for the "is this an animal?"
+                       check (default models/suitability/resnet18-imagenet.pth)
     VETNEXA_AI_TOKEN   shared secret; when set, requests must send it in X-Service-Token
     VETNEXA_AI_HOST    default 127.0.0.1
     VETNEXA_AI_PORT    default 8000
@@ -37,10 +43,12 @@ from fastapi import FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
+from .anomaly_check import SkinAnomalyChecker, load_anomaly_checker
 from .assessment import Assessor
 from .chat import Assistant
 from .quality import InvalidImageError, decode_image
 from .skin_check import SkinChecker
+from .suitability import load_suitability_checker
 from .symptoms import Answers, InvalidAnswersError, parse_answers
 
 logger = logging.getLogger("vetnexa_ai.service")
@@ -52,7 +60,18 @@ DEFAULT_MODEL = Path(__file__).resolve().parent.parent / "models" / "wound-class
 DEFAULT_SKIN_MODEL = (
     Path(__file__).resolve().parent.parent / "models" / "skin" / "skin-classifier.pt"
 )
+#: ImageNet ResNet-18 weights for the "is this an animal?" check (copied in, never downloaded).
+DEFAULT_SUITABILITY_MODEL = (
+    Path(__file__).resolve().parent.parent / "models" / "suitability" / "resnet18-imagenet.pth"
+)
+#: Healthy-skin anomaly check (anomaly_check.py) and its ImageNet feature extractor.
+ANOMALY_DIR = Path(__file__).resolve().parent.parent / "models" / "skin-anomaly"
+DEFAULT_ANOMALY_MODEL = ANOMALY_DIR / "skin-anomaly.pt"
+DEFAULT_ANOMALY_BACKBONE = ANOMALY_DIR / "efficientnet_b0-imagenet-features.pth"
 
+
+#: Signs that point to a skin problem; the skin check only runs when one is reported.
+SKIN_SIGNS = frozenset({"hair_loss", "itching", "scabs", "red_hot"})
 
 #: Answers that mean the owner sees an open wound, not a skin problem.
 WOUND_SIGNS = frozenset({"open_wound"})
@@ -65,6 +84,46 @@ def reports_a_wound(answers: Answers | None) -> bool:
         return False
     signs = set(answers.signs or ())
     return bool(signs & WOUND_SIGNS or set(answers.red_flags) & WOUND_RED_FLAGS)
+
+
+def reports_skin_signs(answers: Answers | None) -> bool:
+    """Whether the owner reported at least one skin sign (itching, hair loss, scabs, red skin)."""
+    return answers is not None and bool(set(answers.signs or ()) & SKIN_SIGNS)
+
+
+NOT_HEALTHY_ADVICE = (
+    "The photo did not show a clear skin condition, but the signs you described still need "
+    "attention. A vet can examine the skin and find the cause."
+)
+
+
+def skin_check_allowed(result: dict, answers: Answers | None) -> bool:
+    """The advisory skin check runs only when it can help and cannot mislead.
+
+    * the photo passed the quality and suitability checks;
+    * the owner reported a skin sign (without answers the check would also read wound photos
+      and whole-animal photos, and often call them "healthy skin");
+    * the owner did not report an open wound (the skin model knows no wounds).
+    """
+    return (
+        bool(result["quality"]["ok"])
+        and reports_skin_signs(answers)
+        and not reports_a_wound(answers)
+    )
+
+
+def never_reassure(skin: dict) -> dict:
+    """A "healthy skin" suggestion is never shown: the owner reported skin signs, so it would
+    contradict them and could delay a visit to the vet."""
+    if skin["status"] == "SUGGESTED" and skin["condition"] == "healthy":
+        return {
+            **skin,
+            "status": "UNSURE",
+            "condition": None,
+            "label": None,
+            "advice": NOT_HEALTHY_ADVICE,
+        }
+    return skin
 
 
 def error(status: int, code: str, message: str) -> JSONResponse:
@@ -95,6 +154,7 @@ def create_app(
     token: str | None = None,
     assistant: Assistant | None = None,
     skin: SkinChecker | None = None,
+    anomaly: SkinAnomalyChecker | None = None,
 ) -> FastAPI:
     """Builds the app. Model and assistant are passed in so tests can use small versions."""
     app = FastAPI(title="VetNexa AI service", docs_url=None, redoc_url=None, openapi_url=None)
@@ -116,6 +176,9 @@ def create_app(
             "demoModel": assessor.demo if assessor else None,
             "chatArticles": len(assistant.articles) if assistant else 0,
             "skinModelVersion": skin.version if skin else None,
+            "skinModelValidated": skin.validated if skin else None,
+            "suitabilityCheck": bool(assessor and assessor.suitability),
+            "skinAnomalyCheck": anomaly is not None,
         }
 
     @app.post("/chat")
@@ -140,8 +203,13 @@ def create_app(
         # with status ASSESSED, and that photo must not be read by the skin model either.
         # It is also left out when the owner reports an open wound: the skin model only knows
         # skin conditions, so its label next to a wound would be misleading.
-        if skin is not None and result["quality"]["ok"] and not reports_a_wound(answers):
-            result["skinCheck"] = skin.check(decode_image(data))
+        if skin is not None and skin_check_allowed(result, answers):
+            image = decode_image(data)
+            check = never_reassure(skin.check(image))
+            # The healthy-skin comparison only adds a "see a vet" note; it never reassures and
+            # never changes the triage.
+            check["abnormal"] = anomaly.check(image) if anomaly is not None else None
+            result["skinCheck"] = check
         else:
             result["skinCheck"] = None
         return result
@@ -191,11 +259,20 @@ def main() -> None:
     assistant = Assistant()
     logger.info("Pet-care assistant ready with %d articles", len(assistant.articles))
     skin_path = Path(os.environ.get("VETNEXA_SKIN_MODEL", DEFAULT_SKIN_MODEL))
+    assessor = load_assessor(model_path)
+    if assessor is not None:
+        assessor.suitability = load_suitability_checker(
+            Path(os.environ.get("VETNEXA_SUITABILITY_MODEL", DEFAULT_SUITABILITY_MODEL))
+        )
     app = create_app(
-        load_assessor(model_path),
+        assessor,
         os.environ.get("VETNEXA_AI_TOKEN") or None,
         assistant,
         load_skin_checker(skin_path),
+        load_anomaly_checker(
+            Path(os.environ.get("VETNEXA_SKIN_ANOMALY_MODEL", DEFAULT_ANOMALY_MODEL)),
+            Path(os.environ.get("VETNEXA_SKIN_ANOMALY_BACKBONE", DEFAULT_ANOMALY_BACKBONE)),
+        ),
     )
     uvicorn.run(
         app,

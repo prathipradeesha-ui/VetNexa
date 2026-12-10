@@ -37,6 +37,24 @@ SKIN_ADVICE = {
 }
 
 
+GENERIC_ADVICE = "Ask a vet to look at the skin; only a vet can confirm a skin condition."
+
+#: Category names used by the audited nine-class model ("dog_mange_scabies") → advice keys.
+_CATEGORY_TO_CONDITION = {"healthy_skin": "healthy", "mange_scabies": "mange"}
+
+
+def condition_of(class_name: str) -> str:
+    """Plain condition for a class name: "dog_mange_scabies" → "mange", "ringworm" → "ringworm"."""
+    for prefix in ("dog_", "cat_"):
+        if class_name.startswith(prefix):
+            class_name = class_name[len(prefix) :]
+    return _CATEGORY_TO_CONDITION.get(class_name, class_name)
+
+
+def label_of(class_name: str) -> str:
+    return SKIN_CLASS_LABELS.get(condition_of(class_name), class_name.replace("_", " "))
+
+
 @dataclass
 class SkinChecker:
     model: torch.nn.Module
@@ -44,6 +62,8 @@ class SkinChecker:
     temperature: float
     version: str
     ood: OODDetector | None = None
+    #: True only for a model that passed an external validation test. No current model has.
+    validated: bool = False
 
     @classmethod
     def from_checkpoint(cls, path: Path) -> SkinChecker:
@@ -69,7 +89,12 @@ class SkinChecker:
         top = max(probabilities, key=probabilities.get)
         confidence = probabilities[top]
         ood = self.ood.familiarity(features, logits)[0] if self.ood else None
-        base = {"modelVersion": self.version, "probabilities": probabilities, "ood": ood}
+        base = {
+            "modelVersion": self.version,
+            "probabilities": probabilities,
+            "ood": ood,
+            "validated": self.validated,
+        }
         if ood and ood.get("outOfDistribution"):
             return {
                 **base,
@@ -93,8 +118,8 @@ class SkinChecker:
         return {
             **base,
             "status": "SUGGESTED",
-            "condition": top,
-            "label": SKIN_CLASS_LABELS[top],
+            "condition": condition_of(top),
+            "label": label_of(top),
             "confidence": round(confidence, 4),
-            "advice": SKIN_ADVICE[top],
+            "advice": SKIN_ADVICE.get(condition_of(top), GENERIC_ADVICE),
         }

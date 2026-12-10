@@ -33,6 +33,7 @@ from .model import load_checkpoint
 from .ood import OODDetector
 from .preprocessing import eval_transform
 from .quality import check_quality, decode_image
+from .suitability import NOT_SUITABLE, SuitabilityChecker
 from .symptoms import Answers, evaluate_symptoms
 from .triage import RANK, fuse, image_evidence, quality_score
 
@@ -184,6 +185,8 @@ class Assessor:
     demo: bool = False
     ood: OODDetector | None = None
     fusion: str = "reliability"
+    #: Optional "does this look like an animal?" check (suitability.py); None = off.
+    suitability: SuitabilityChecker | None = None
 
     @classmethod
     def from_checkpoint(cls, path: Path) -> Assessor:
@@ -220,12 +223,19 @@ class Assessor:
         evidence = evaluate_symptoms(answers) if answers else None
         image = decode_image(data)
         quality = check_quality(image)
+        # A photo that does not look like an animal is handled like a photo that failed the
+        # quality checks: nothing is predicted, and worrying answers still get a result.
+        suitability = self.suitability.check(image) if self.suitability and quality.ok else None
+        if suitability and not suitability["suitable"]:
+            quality.problems.append(NOT_SUITABLE)
+            quality.ok = False
         base = {
             "modelVersion": self.version,
             "demoModel": self.demo,
             "quality": quality.as_dict(),
             "disclaimer": DISCLAIMER,
             "symptoms": evidence,
+            "suitability": suitability,
         }
 
         if not quality.ok:
