@@ -2,7 +2,7 @@ import { AlertTriangle, CalendarClock, Dog, MapPin, Syringe } from 'lucide-react
 
 /**
  * A static preview of the product shown in the hero: a pet profile, an upcoming
- * vaccination and an AI assessment result. It uses the same components and styles as
+ * vaccination and an example triage result (illustrative, not a real assessment). It uses the same components and styles as
  * the real dashboard, so it reflects what users actually get. Hidden from screen
  * readers because it is illustrative.
  */
@@ -36,20 +36,21 @@ export function HeroPreview() {
 
       <div className="preview-card preview-card--ai">
         <div className="preview-ai__header">
-          <span className="preview-ai__label">AI wound assessment</span>
+          <span className="preview-ai__label">Example triage result</span>
           <span className="badge badge--warning">
-            <AlertTriangle size={12} /> Moderate
+            <AlertTriangle size={12} /> Consult
           </span>
         </div>
-        <p className="preview-ai__result">Likely a laceration (cut)</p>
+        <p className="preview-ai__result">Veterinary consultation recommended</p>
         <div className="confidence">
           <div className="confidence__bar">
-            <span style={{ width: '81%' }} />
+            <span style={{ width: '72%' }} />
           </div>
-          <span className="confidence__value">81% confident</span>
+          <span className="confidence__value">Evidence reliability 72%</span>
         </div>
         <p className="preview-ai__advice">
-          Clean gently with saline and see a vet within 24 hours.
+          Based on the photo and the symptoms you described. Keep the area clean and see a vet
+          within 24 hours.
         </p>
         <span className="preview-ai__clinic">
           <MapPin size={14} /> 3 clinics open near Colombo
