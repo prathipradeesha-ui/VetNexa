@@ -22,5 +22,8 @@ export default defineConfig({
     // tests are CPU-heavy. With one worker per CPU thread they starve each other and time out
     // on machines with many threads, so cap the number of files running at once.
     maxWorkers: 4,
+    // The first test in a file that opens a lazy page waits while that page's code is compiled,
+    // which can take several seconds on a busy machine. Vitest's default 5 seconds is too short.
+    testTimeout: 15_000,
   },
 });
