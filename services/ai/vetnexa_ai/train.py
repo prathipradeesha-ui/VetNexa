@@ -15,15 +15,24 @@ Two-stage training (e.g. human wound photos first, then dog and cat photos):
 
     python -m vetnexa_ai.train --data-dir data/human-wounds --output-dir models/stage1
     python -m vetnexa_ai.train --data-dir data/wounds --init-from models/stage1/wound-classifier.pt
+
+Interruptions: after every completed epoch the full training state (weights, optimiser, epoch,
+history, random-number generators) is written to <output-dir>/training-state/last.pt, and the
+best-so-far weights to <output-dir>/training-state/best.pt. Run the same command again with
+--resume to continue from the last completed epoch. Resuming is refused if the settings or the
+data split differ from the interrupted run, so a resumed run is the same experiment.
 """
 
 from __future__ import annotations
 
 import argparse
 import copy
+import hashlib
 import json
+import os
 import random
 import time
+from dataclasses import asdict
 from pathlib import Path
 
 import numpy as np
@@ -84,6 +93,62 @@ def run_epoch(model, loader, loss_fn, optimizer, device) -> float:
     return total / len(loader.dataset)
 
 
+STATE_DIR = "training-state"
+
+
+def run_config(args: argparse.Namespace, classes: tuple[str, ...]) -> dict:
+    """Settings that must be identical for a resumed run to be the same experiment."""
+    return {
+        "data_dir": str(Path(args.data_dir).resolve()),
+        "classes": list(classes),
+        "arch": args.arch,
+        "seed": args.seed,
+        "epochs": args.epochs,
+        "frozen_epochs": args.frozen_epochs,
+        "patience": args.patience,
+        "batch_size": args.batch_size,
+        "lr": args.lr,
+        "pretrained": not args.no_pretrained,
+        "init_from": args.init_from,
+    }
+
+
+def split_fingerprint(split) -> str:
+    """SHA-256 of the exact train / validation / test assignment."""
+    data = {key: [asdict(s) for s in getattr(split, key)] for key in ("train", "val", "test")}
+    return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
+
+
+def atomic_save(obj: dict, path: Path) -> None:
+    """Writes to a temporary file first, so an interruption never leaves a half-written file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    torch.save(obj, tmp)
+    os.replace(tmp, path)
+
+
+def rng_state() -> dict:
+    return {
+        "python": random.getstate(),
+        "numpy": np.random.get_state(),
+        "torch": torch.get_rng_state(),
+    }
+
+
+def restore_rng(state: dict) -> None:
+    random.setstate(state["python"])
+    np.random.set_state(state["numpy"])
+    torch.set_rng_state(state["torch"])
+
+
+def make_optimizer(model: nn.Module, args: argparse.Namespace, fine_tuning: bool):
+    set_backbone_trainable(model, fine_tuning)
+    lr = args.lr / 10 if fine_tuning else args.lr
+    return torch.optim.AdamW(
+        (p for p in model.parameters() if p.requires_grad), lr=lr, weight_decay=1e-4
+    )
+
+
 def train(args: argparse.Namespace) -> dict:
     set_seed(args.seed)
     device = "cuda" if torch.cuda.is_available() and not args.cpu else "cpu"
@@ -119,14 +184,51 @@ def train(args: argparse.Namespace) -> dict:
     best = {"f1": -1.0, "epoch": 0, "state": None}
     history = []
     epochs_without_improvement = 0
-    for epoch in range(1, args.epochs + 1):
-        fine_tuning = epoch > args.frozen_epochs
-        if epoch == 1 or epoch == args.frozen_epochs + 1:
-            set_backbone_trainable(model, fine_tuning)
-            lr = args.lr / 10 if fine_tuning else args.lr
-            optimizer = torch.optim.AdamW(
-                (p for p in model.parameters() if p.requires_grad), lr=lr, weight_decay=1e-4
+    optimizer = None
+    start_epoch, finished = 1, False
+    state_dir = out_dir / STATE_DIR
+    config, fingerprint = run_config(args, classes), split_fingerprint(split)
+
+    if args.resume:
+        last_path = state_dir / "last.pt"
+        if not last_path.exists():
+            raise FileNotFoundError(f"Nothing to resume: {last_path} does not exist")
+        saved = torch.load(last_path, map_location=device, weights_only=False)
+        if saved["config"] != config:
+            changed = sorted(k for k in config if saved["config"].get(k) != config[k])
+            raise ValueError(
+                f"Cannot resume: settings differ from the interrupted run ({', '.join(changed)})"
             )
+        if saved["split_fingerprint"] != fingerprint:
+            raise ValueError("Cannot resume: the data split differs from the interrupted run")
+        model.load_state_dict(saved["model"])
+        if (
+            saved["epoch"] != args.frozen_epochs
+        ):  # at the phase change the loop makes a new optimiser
+            optimizer = make_optimizer(model, args, fine_tuning=saved["epoch"] > args.frozen_epochs)
+            optimizer.load_state_dict(saved["optimizer"])
+        history = saved["history"]
+        epochs_without_improvement = saved["epochs_without_improvement"]
+        best_saved = torch.load(state_dir / "best.pt", map_location=device, weights_only=False)
+        best = {
+            "f1": best_saved["val_macro_f1"],
+            "epoch": best_saved["epoch"],
+            "state": best_saved["model"],
+        }
+        restore_rng(saved["rng"])
+        start_epoch, finished = saved["epoch"] + 1, saved["finished"]
+        print(
+            f"Resuming after epoch {saved['epoch']} (best so far: epoch {best['epoch']}, "
+            f"val macro-F1 {best['f1']:.3f})"
+            + (" - training had already finished" if finished else "")
+        )
+
+    for epoch in range(start_epoch, args.epochs + 1):
+        if finished:
+            break
+        fine_tuning = epoch > args.frozen_epochs
+        if optimizer is None or epoch == 1 or epoch == args.frozen_epochs + 1:
+            optimizer = make_optimizer(model, args, fine_tuning)
 
         started = time.time()
         train_loss = run_epoch(model, loaders["train"], loss_fn, optimizer, device)
@@ -149,11 +251,37 @@ def train(args: argparse.Namespace) -> dict:
         if val_f1 > best["f1"]:
             best = {"f1": val_f1, "epoch": epoch, "state": copy.deepcopy(model.state_dict())}
             epochs_without_improvement = 0
+            atomic_save(
+                {
+                    "model": best["state"],
+                    "epoch": epoch,
+                    "val_macro_f1": val_f1,
+                    "classes": list(classes),
+                    "config": config,
+                    "split_fingerprint": fingerprint,
+                },
+                state_dir / "best.pt",
+            )
         else:
             epochs_without_improvement += 1
-            if fine_tuning and epochs_without_improvement >= args.patience:
-                print(f"Stopping early: no improvement for {args.patience} epochs.")
-                break
+        stop_early = fine_tuning and epochs_without_improvement >= args.patience
+        atomic_save(
+            {
+                "model": model.state_dict(),
+                "optimizer": optimizer.state_dict(),
+                "epoch": epoch,
+                "history": history,
+                "epochs_without_improvement": epochs_without_improvement,
+                "finished": stop_early or epoch == args.epochs,
+                "rng": rng_state(),
+                "config": config,
+                "split_fingerprint": fingerprint,
+            },
+            state_dir / "last.pt",
+        )
+        if stop_early:
+            print(f"Stopping early: no improvement for {args.patience} epochs.")
+            break
 
     model.load_state_dict(best["state"])
     logits, labels = predict_logits(model, loaders["val"], device)
@@ -223,6 +351,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="mark the model as a demonstration model (trained on synthetic images)",
     )
     parser.add_argument("--cpu", action="store_true", help="force CPU even if a GPU is available")
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="continue an interrupted run from <output-dir>/training-state/last.pt (same settings)",
+    )
     parser.add_argument(
         "--no-pretrained",
         action="store_true",
