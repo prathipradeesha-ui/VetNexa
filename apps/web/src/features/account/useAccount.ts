@@ -2,6 +2,7 @@ import type {
   AccountDetailsData,
   ChangeEmailData,
   ChangePasswordInput,
+  NotificationSettingsData,
   VetDetailsData,
 } from '@vetnexa/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -24,6 +25,9 @@ export const useChangeEmail = () => useAccountMutation<ChangeEmailData>('/auth/m
 
 export const useChangePassword = () =>
   useAccountMutation<ChangePasswordInput>('/auth/me/password', 'PUT');
+
+export const useNotificationSettings = () =>
+  useAccountMutation<NotificationSettingsData>('/auth/me/notifications', 'PUT');
 
 export const useUpdateVetDetails = () =>
   useAccountMutation<VetDetailsData>('/auth/me/vet-details', 'PUT');

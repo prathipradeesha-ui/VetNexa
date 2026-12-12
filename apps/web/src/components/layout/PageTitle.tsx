@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { matchPath, useLocation } from 'react-router';
+import { useCurrentUser } from '../../features/auth/useAuth';
 
 const SITE = 'VetNexa';
 const HOME_TITLE = 'VetNexa – Rescue, adoption and care for dogs and cats';
@@ -18,6 +19,7 @@ const TITLES: [pattern: string, title: string][] = [
   ['/adopt/:id', 'Adopt this animal'],
   ['/emergency', 'Emergency help'],
   ['/assistant', 'Ask VetNexa'],
+  ['/feedback', 'Usability survey'],
   ['/contact', 'Contact us'],
   ['/photo-credits', 'Photo credits'],
   ['/login', 'Sign in'],
@@ -49,27 +51,38 @@ const TITLES: [pattern: string, title: string][] = [
   ['/dashboard/rescue-profile', 'Rescue profile'],
   ['/dashboard/admin', 'Administration'],
   ['/dashboard/admin/users', 'Users – Administration'],
-  ['/dashboard/admin/vets', 'Vet and rescuer approval – Administration'],
   ['/dashboard/admin/clinics', 'Clinics – Administration'],
   ['/dashboard/admin/clinics/new', 'Add a clinic – Administration'],
   ['/dashboard/admin/clinics/:id', 'Edit clinic – Administration'],
   ['/dashboard/admin/reviews', 'Reviews – Administration'],
   ['/dashboard/admin/rescue-reviews', 'Rescue reviews – Administration'],
   ['/dashboard/admin/messages', 'Messages – Administration'],
+  ['/dashboard/admin/usability', 'Usability results – Administration'],
 ];
 
+/** Rescuers look after rescued animals, so their pet pages use their own words. */
+const RESCUER_TITLES: Record<string, string> = {
+  'My pets': 'Animals in my care',
+  'Add a pet': 'Add an animal',
+  'Edit pet': 'Edit animal',
+  'Pet profile': 'Animal profile',
+};
+
 /** Title for a path; unknown paths are the "page not found" page. */
-export function titleFor(pathname: string) {
+export function titleFor(pathname: string, role?: string) {
   const match = TITLES.find(([pattern]) => matchPath(pattern, pathname));
   if (!match) return `Page not found – ${SITE}`;
-  return match[1] === HOME_TITLE ? HOME_TITLE : `${match[1]} – ${SITE}`;
+  const title = (role === 'RESCUER' && RESCUER_TITLES[match[1]]) || match[1];
+  return title === HOME_TITLE ? HOME_TITLE : `${title} – ${SITE}`;
 }
 
 /** Keeps document.title in step with the current page. Renders nothing. */
 export function PageTitle() {
   const { pathname } = useLocation();
+  const { data: user } = useCurrentUser();
+  const role = user?.role;
   useEffect(() => {
-    document.title = titleFor(pathname);
-  }, [pathname]);
+    document.title = titleFor(pathname, role);
+  }, [pathname, role]);
   return null;
 }

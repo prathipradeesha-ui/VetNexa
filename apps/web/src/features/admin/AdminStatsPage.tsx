@@ -131,11 +131,6 @@ export function AdminStatsPage() {
           <h2 className="admin-subtitle">Needs attention</h2>
           <div className="stat-grid">
             <Tile
-              label="Vets awaiting verification"
-              value={stats.data.vets.pending}
-              to="/dashboard/admin/vets"
-            />
-            <Tile
               label="New contact messages"
               value={stats.data.moderation.newMessages}
               to="/dashboard/admin/messages"

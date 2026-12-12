@@ -7,7 +7,6 @@ import { useCurrentUser } from '../auth/useAuth';
 import { CareRemindersCard } from './CareRemindersCard';
 import { MyPetsCard } from './MyPetsCard';
 import { PendingRescuersCard } from './PendingRescuersCard';
-import { PendingVetsCard } from './PendingVetsCard';
 import { RescuerOverview } from './RescuerOverview';
 import { UpcomingConsultationsCard } from './UpcomingConsultationsCard';
 import { WoundFollowUpsCard } from './WoundFollowUpsCard';
@@ -149,7 +148,6 @@ export function DashboardPage() {
         {keepsAnimals && <UpcomingConsultationsCard />}
         {keepsAnimals && <CareRemindersCard />}
         {user.role === 'OWNER' && <MyPetsCard />}
-        {user.role === 'ADMIN' && <PendingVetsCard />}
         {user.role === 'ADMIN' && <PendingRescuersCard />}
       </div>
     </>

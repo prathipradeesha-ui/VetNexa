@@ -38,7 +38,7 @@ const coco = {
 describe('adoption ad photos', () => {
   it('shows extra photos as a gallery you can switch between', async () => {
     mockApi({
-      'GET /api/auth/me': signedOut,
+      'GET /api/auth/session': signedOut,
       'GET /api/adoption/listings/l1': {
         status: 200,
         body: {
@@ -69,7 +69,7 @@ describe('adoption ad photos', () => {
 
   it('shows a single photo exactly as before when there are no extras', async () => {
     mockApi({
-      'GET /api/auth/me': signedOut,
+      'GET /api/auth/session': signedOut,
       'GET /api/adoption/listings/l1': { status: 200, body: { listing: coco } },
     });
     renderRoute('/adopt/l1');
@@ -81,7 +81,7 @@ describe('adoption ad photos', () => {
   it('lets the rescuer remove an extra photo, and stops at 5 photos', async () => {
     const photos = [1, 2, 3, 4].map((n) => ({ id: `p${n}`, url: `/uploads/adoption/${n}.webp` }));
     const fetchMock = mockApi({
-      'GET /api/auth/me': { status: 200, body: { user: rescuerUser } },
+      'GET /api/auth/session': { status: 200, body: { user: rescuerUser } },
       'GET /api/adoption/listings/l1/applications': {
         status: 200,
         body: { listing: coco, applications: [] },

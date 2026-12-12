@@ -1,4 +1,5 @@
 import { clinicLocalTime, formatHours, WEEK_DAY_LABELS, WEEK_DAYS } from '@vetnexa/shared';
+import { ClinicAppointmentRequest } from './ClinicAppointmentRequest';
 import {
   ArrowLeft,
   ExternalLink,
@@ -194,6 +195,8 @@ function ClinicProfile({ clinic }: { clinic: ClinicDetail }) {
               </div>
             )}
           </section>
+
+          <ClinicAppointmentRequest name={clinic.name} phone={clinic.phone} />
 
           <section className="card" aria-labelledby="hours-heading">
             <h2 id="hours-heading">Opening hours</h2>

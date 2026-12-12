@@ -24,6 +24,7 @@ import { useCurrentUser } from '../auth/useAuth';
 import {
   useChangeEmail,
   useChangePassword,
+  useNotificationSettings,
   useUpdateDetails,
   useUpdateVetDetails,
 } from './useAccount';
@@ -63,6 +64,7 @@ export function AccountPage() {
             <DetailsForm user={user} />
             {user.role === 'VET' && user.vetProfile && <VetDetailsForm user={user} />}
             <EmailForm user={user} />
+            <NotificationSettings user={user} />
           </>
         )}
         {!passwordFirst && <PasswordForm user={user} />}
@@ -351,5 +353,36 @@ function PasswordForm({ user }: { user: User }) {
         </Button>
       </div>
     </form>
+  );
+}
+
+/** One switch: emails about consultations and care reminders. Saves as soon as it changes. */
+function NotificationSettings({ user }: { user: User }) {
+  const save = useNotificationSettings();
+  const on = user.emailNotifications !== false;
+  return (
+    <section className="card pet-form" aria-labelledby="notifications-heading">
+      <h2 id="notifications-heading" className="form-section-title">
+        Email notifications
+      </h2>
+      <label className="pet-form__checkbox">
+        <input
+          type="checkbox"
+          checked={on}
+          disabled={save.isPending}
+          onChange={(event) => save.mutate({ emailNotifications: event.target.checked })}
+        />
+        <span>
+          Email me about consultations (new requests, confirmations, cancellations and the vet’s
+          notes) and before vaccinations or other care are due
+        </span>
+      </label>
+      {save.isError && <Alert tone="error">{save.error.message}</Alert>}
+      {save.isSuccess && (
+        <p className="field__hint" role="status">
+          {on ? 'Emails are on.' : 'Emails are off. You will still see everything in VetNexa.'}
+        </p>
+      )}
+    </section>
   );
 }

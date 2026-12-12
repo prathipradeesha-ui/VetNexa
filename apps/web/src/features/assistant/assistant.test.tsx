@@ -45,7 +45,7 @@ const emergency = {
 describe('pet-care assistant', () => {
   it('lets a visitor ask a question and shows the article answer', async () => {
     const fetchMock = mockApi({
-      'GET /api/auth/me': signedOut,
+      'GET /api/auth/session': signedOut,
       'POST /api/chat': { status: 200, body: { reply: answer, saved: false } },
     });
     renderRoute('/assistant');
@@ -73,7 +73,7 @@ describe('pet-care assistant', () => {
 
   it('sends a suggested question when a chip is clicked', async () => {
     const fetchMock = mockApi({
-      'GET /api/auth/me': signedOut,
+      'GET /api/auth/session': signedOut,
       'POST /api/chat': { status: 200, body: { reply: answer, saved: false } },
     });
     renderRoute('/assistant');
@@ -89,7 +89,7 @@ describe('pet-care assistant', () => {
 
   it('shows emergencies prominently with a link to emergency clinics', async () => {
     mockApi({
-      'GET /api/auth/me': signedOut,
+      'GET /api/auth/session': signedOut,
       'POST /api/chat': { status: 200, body: { reply: emergency, saved: false } },
     });
     renderRoute('/assistant');
@@ -108,7 +108,7 @@ describe('pet-care assistant', () => {
 
   it('loads a signed-in user’s saved conversation and can clear it', async () => {
     const fetchMock = mockApi({
-      'GET /api/auth/me': { status: 200, body: { user: demoOwner } },
+      'GET /api/auth/session': { status: 200, body: { user: demoOwner } },
       'GET /api/chat/history': {
         status: 200,
         body: {
@@ -149,7 +149,7 @@ describe('pet-care assistant', () => {
 
   it('explains when the assistant is unavailable', async () => {
     mockApi({
-      'GET /api/auth/me': signedOut,
+      'GET /api/auth/session': signedOut,
       'POST /api/chat': {
         status: 503,
         body: {

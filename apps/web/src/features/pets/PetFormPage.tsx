@@ -1,3 +1,4 @@
+import { useCurrentUser } from '../auth/useAuth';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   PET_SEX,
@@ -51,6 +52,8 @@ function toFormValues(pet?: Pet): PetInput {
 
 function PetForm({ pet }: { pet?: Pet }) {
   const navigate = useNavigate();
+  const { data: user } = useCurrentUser();
+  const rescuer = user?.role === 'RESCUER';
   const save = useSavePet(pet?.id);
   const today = new Date().toISOString().slice(0, 10);
 
@@ -76,11 +79,12 @@ function PetForm({ pet }: { pet?: Pet }) {
   return (
     <>
       <Link to={backTo} className="back-link">
-        <ArrowLeft size={16} aria-hidden="true" /> {pet ? `Back to ${pet.name}` : 'Back to my pets'}
+        <ArrowLeft size={16} aria-hidden="true" />{' '}
+        {pet ? `Back to ${pet.name}` : rescuer ? 'Back to animals in my care' : 'Back to my pets'}
       </Link>
       <div className="page-header">
         <div>
-          <h1>{pet ? `Edit ${pet.name}` : 'Add a pet'}</h1>
+          <h1>{pet ? `Edit ${pet.name}` : rescuer ? 'Add an animal' : 'Add a pet'}</h1>
           <p>Only the name and species are required. You can add the rest later.</p>
         </div>
       </div>

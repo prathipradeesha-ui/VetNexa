@@ -22,7 +22,7 @@ type MockResponse = { status: number; body?: unknown };
 
 /**
  * Replaces fetch with a fake API. `handlers` maps "METHOD /path" to a response, e.g.
- *   mockApi({ 'GET /api/auth/me': { status: 401, body: { error: {...} } } })
+ *   mockApi({ 'GET /api/auth/session': { status: 401, body: { error: {...} } } })
  * Returns the mock so tests can inspect the requests that were sent.
  */
 export function mockApi(handlers: Record<string, MockResponse | (() => MockResponse)>) {

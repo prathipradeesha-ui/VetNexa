@@ -30,7 +30,7 @@ const bruno = {
 describe('my pets list', () => {
   it('invites the owner to add a first pet when the list is empty', async () => {
     mockApi({
-      'GET /api/auth/me': signedInOwner,
+      'GET /api/auth/session': signedInOwner,
       'GET /api/pets': { status: 200, body: { pets: [] } },
     });
     renderRoute('/dashboard/pets');
@@ -45,7 +45,7 @@ describe('my pets list', () => {
   it('shows each pet with its summary and next due item', async () => {
     const dueDate = localDateFromToday(5);
     mockApi({
-      'GET /api/auth/me': signedInOwner,
+      'GET /api/auth/session': signedInOwner,
       'GET /api/pets': {
         status: 200,
         body: {
@@ -70,7 +70,7 @@ describe('my pets list', () => {
 
   it('is not available to vets or administrators', async () => {
     mockApi({
-      'GET /api/auth/me': { status: 200, body: { user: { ...demoOwner, role: 'VET' } } },
+      'GET /api/auth/session': { status: 200, body: { user: { ...demoOwner, role: 'VET' } } },
     });
     const { router } = renderRoute('/dashboard/pets');
 
@@ -79,7 +79,7 @@ describe('my pets list', () => {
 
   it('is called "Animals in my care" for rescuers', async () => {
     mockApi({
-      'GET /api/auth/me': { status: 200, body: { user: { ...demoOwner, role: 'RESCUER' } } },
+      'GET /api/auth/session': { status: 200, body: { user: { ...demoOwner, role: 'RESCUER' } } },
       'GET /api/pets': { status: 200, body: { pets: [] } },
     });
     renderRoute('/dashboard/pets');
@@ -90,7 +90,7 @@ describe('my pets list', () => {
 
 describe('add a pet', () => {
   it('validates required fields before saving', async () => {
-    const fetchMock = mockApi({ 'GET /api/auth/me': signedInOwner });
+    const fetchMock = mockApi({ 'GET /api/auth/session': signedInOwner });
     renderRoute('/dashboard/pets/new');
 
     await userEvent.click(await screen.findByRole('button', { name: 'Add pet' }));
@@ -102,7 +102,7 @@ describe('add a pet', () => {
 
   it('saves the pet and opens its profile', async () => {
     const fetchMock = mockApi({
-      'GET /api/auth/me': signedInOwner,
+      'GET /api/auth/session': signedInOwner,
       'POST /api/pets': { status: 201, body: { pet: { ...bruno, notes: null } } },
       'GET /api/pets/pet-1': { status: 200, body: { pet: { ...bruno, notes: null } } },
       'GET /api/pets': { status: 200, body: { pets: [] } },
@@ -132,7 +132,7 @@ describe('add a pet', () => {
 describe('pet profile', () => {
   it('shows recorded details and marks missing ones', async () => {
     mockApi({
-      'GET /api/auth/me': signedInOwner,
+      'GET /api/auth/session': signedInOwner,
       'GET /api/pets/pet-1': { status: 200, body: { pet: { ...bruno, color: null } } },
       'GET /api/pets/pet-1/records': { status: 200, body: { records: [] } },
     });
@@ -146,7 +146,7 @@ describe('pet profile', () => {
 
   it('asks for confirmation before deleting', async () => {
     const fetchMock = mockApi({
-      'GET /api/auth/me': signedInOwner,
+      'GET /api/auth/session': signedInOwner,
       'GET /api/pets/pet-1': { status: 200, body: { pet: bruno } },
       'GET /api/pets/pet-1/records': { status: 200, body: { records: [] } },
       'DELETE /api/pets/pet-1': { status: 204 },
@@ -167,7 +167,7 @@ describe('pet profile', () => {
 
   it('rejects unsupported photo types in the browser before uploading', async () => {
     const fetchMock = mockApi({
-      'GET /api/auth/me': signedInOwner,
+      'GET /api/auth/session': signedInOwner,
       'GET /api/pets/pet-1': { status: 200, body: { pet: bruno } },
       'GET /api/pets/pet-1/records': { status: 200, body: { records: [] } },
     });

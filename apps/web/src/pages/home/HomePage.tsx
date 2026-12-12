@@ -1,128 +1,197 @@
+import { AGE_GROUP_LABELS, SPECIES_LABELS } from '@vetnexa/shared';
 import {
-  Siren,
   ArrowRight,
-  BellRing,
-  Bot,
-  CalendarCheck,
   Camera,
   ClipboardList,
   HeartHandshake,
   Hospital,
-  LayoutDashboard,
+  ListChecks,
   MapPin,
+  MessageCircleQuestion,
+  Navigation,
   PawPrint,
+  ScanSearch,
   ShieldCheck,
+  Siren,
   Smartphone,
-  Star,
   Stethoscope,
   Users,
 } from 'lucide-react';
 import { Link } from 'react-router';
-import { HeroPreview } from './HeroPreview';
+import { useListings } from '../../features/adoption/useAdoption';
+import { useCurrentUser } from '../../features/auth/useAuth';
+import { useClinicSearch } from '../../features/clinics/useClinics';
 import './home.css';
 
 const audiences = [
   {
     icon: HeartHandshake,
     title: 'Rescuers and welfare organisations',
-    text: 'Take on rescue reports from the public, list rescued animals for adoption and choose the right new home.',
+    text: 'Take on rescue reports from the public, keep each animal’s health record and list rescued animals for adoption.',
   },
   {
     icon: PawPrint,
     title: 'Pet owners and adopters',
-    text: 'Report an animal in need, adopt a rescued dog or cat, and keep its vaccinations and vet visits in one place.',
+    text: 'Check a wound or skin problem, keep vaccinations and vet visits in one place, and adopt a rescued dog or cat.',
   },
   {
     icon: Stethoscope,
     title: 'Veterinarians',
-    text: 'See a patient’s history before the consultation and record treatment notes owners can follow.',
+    text: 'See a patient’s history and earlier wound checks before the consultation, and record treatment notes.',
   },
   {
     icon: Hospital,
     title: 'Clinics',
-    text: 'Show your services, opening hours and emergency availability to people searching nearby.',
+    text: 'Show services, opening hours and emergency availability to people searching nearby.',
+  },
+];
+
+const emergencySteps = [
+  {
+    icon: Camera,
+    title: 'Take a photo',
+    text: 'One tap opens the camera, or choose a photo from the gallery. VetNexa first checks the photo is clear and shows a dog or cat.',
+  },
+  {
+    icon: ListChecks,
+    title: 'Answer a few questions',
+    text: 'Tap any danger signs. If the photo cannot tell enough, VetNexa asks the follow-up questions that matter for this case.',
+  },
+  {
+    icon: Navigation,
+    title: 'Get first aid and the nearest vet',
+    text: 'See how urgent it is, the possible problem, first aid for the way, and the closest clinics on a map with directions.',
   },
 ];
 
 const features = [
   {
+    icon: ScanSearch,
+    title: 'Wound and skin check',
+    text: 'Photo plus symptoms give a cautious triage: routine, see a vet, urgent, or unable to assess.',
+  },
+  {
+    icon: MapPin,
+    title: 'Nearest clinics, live',
+    text: 'Your exact position on a map with the nearest vets, call buttons and turn-by-turn directions.',
+  },
+  {
     icon: Siren,
     title: 'Rescue reports',
-    text: 'Anyone can report an injured or abandoned animal. A rescuer takes it on, sees the exact spot and marks it rescued.',
+    text: 'Anyone can report an animal in need, with its location and wound check. Rescuers take it on.',
   },
   {
     icon: HeartHandshake,
     title: 'Free adoption',
-    text: 'Adoption ads with up to five photos. Rescuers read each application and choose the new home.',
-  },
-  {
-    icon: Star,
-    title: 'Rescue profiles and reviews',
-    text: 'Each rescue has a public profile, with star ratings and reviews from adopters.',
-  },
-  {
-    icon: MapPin,
-    title: 'Emergency help',
-    text: 'First-aid steps that work even offline, plus the nearest emergency clinic with directions.',
-  },
-  {
-    icon: Camera,
-    title: 'AI wound assessment',
-    text: 'Upload a photo of a dog or cat wound for a preliminary assessment and next steps.',
-  },
-  {
-    icon: Hospital,
-    title: 'Clinic discovery',
-    text: 'Find clinics by city and service, see opening hours and read honest reviews.',
-  },
-  {
-    icon: CalendarCheck,
-    title: 'Consultations',
-    text: 'Request in-person or video consultations with verified veterinarians.',
+    text: 'Adoption ads with photos. Rescuers read each application and choose the new home.',
   },
   {
     icon: ClipboardList,
-    title: 'Pet profiles and health records',
-    text: 'Breed, age, weight and photos, with a timeline of vaccinations, treatments and medication.',
+    title: 'Health records',
+    text: 'Profiles for pets and rescued animals, with vaccinations, treatments and reminders.',
   },
   {
-    icon: BellRing,
-    title: 'Care reminders',
-    text: 'Reminders before vaccinations, medication and follow-up checks are due.',
+    icon: Stethoscope,
+    title: 'Vet consultations',
+    text: 'Book in-person or video consultations with veterinarians.',
   },
   {
-    icon: Bot,
+    icon: MessageCircleQuestion,
     title: 'Pet-care assistant',
-    text: 'Ask everyday questions about feeding, grooming, vaccination and behaviour.',
-  },
-  {
-    icon: LayoutDashboard,
-    title: 'Role-based dashboards',
-    text: 'Rescuers, owners, vets and administrators each see exactly what they need.',
+    text: 'Everyday questions answered from a reviewed knowledge base, with sources.',
   },
   {
     icon: Smartphone,
-    title: 'Install on your phone',
-    text: 'Add VetNexa to your home screen and use it like an app, with emergency help offline.',
+    title: 'Works on any phone',
+    text: 'Install it on the home screen; first aid and clinic numbers still work offline.',
   },
 ];
 
-const steps = [
-  {
-    title: 'Take a clear photo',
-    text: 'Photograph the wound in good light. VetNexa checks the image is sharp and bright enough to assess.',
-  },
-  {
-    title: 'Get a preliminary assessment',
-    text: 'The model suggests the most likely wound type and how urgent it may be, with its confidence shown plainly.',
-  },
-  {
-    title: 'Know what to do next',
-    text: 'You receive first-aid guidance and, when needed, a recommendation to see a vet with nearby clinics listed.',
-  },
-];
+/** Real numbers from the live system; a dash while loading or if they cannot be read. */
+function LiveFacts() {
+  const clinics = useClinicSearch({});
+  const listings = useListings({});
+  const clinicList = clinics.data?.clinics ?? [];
+  const emergency = clinicList.filter((c) => c.hasEmergency || c.isOpen24Hours).length;
+  const facts = [
+    { value: clinics.data ? clinicList.length : null, label: 'vet clinics listed' },
+    { value: clinics.data ? emergency : null, label: 'with emergency or 24-hour care' },
+    {
+      value: listings.data ? listings.data.listings.length : null,
+      label: 'rescued animals waiting for a home',
+    },
+  ];
+  return (
+    <section className="facts" aria-label="VetNexa today">
+      <div className="container facts__grid">
+        {facts.map((fact) => (
+          <p key={fact.label} className="facts__item">
+            <strong>{fact.value ?? '–'}</strong>
+            <span>{fact.label}</span>
+          </p>
+        ))}
+        <p className="facts__item">
+          <strong>Free</strong>
+          <span>for rescuers, welfare groups and pet owners</span>
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/** The three newest adoption ads, straight from the adoption board. */
+function WaitingForHome() {
+  const { data, isError } = useListings({});
+  const latest = data?.listings.slice(0, 3) ?? [];
+  if (isError || (data && latest.length === 0)) return null;
+  return (
+    <section className="section" aria-labelledby="waiting-heading">
+      <div className="container">
+        <div className="section__header section__header--split">
+          <div>
+            <span className="eyebrow">Adoption</span>
+            <h2 id="waiting-heading">Waiting for a home</h2>
+          </div>
+          <Link to="/adopt" className="btn btn--secondary">
+            See all animals <ArrowRight size={18} aria-hidden="true" />
+          </Link>
+        </div>
+        <ul className="waiting-grid">
+          {(data ? latest : [null, null, null]).map((listing, index) =>
+            listing ? (
+              <li key={listing.id}>
+                <Link to={`/adopt/${listing.id}`} className="waiting-card">
+                  {listing.photoUrl ? (
+                    <img src={listing.photoUrl} alt="" loading="lazy" />
+                  ) : (
+                    <span className="waiting-card__no-photo" aria-hidden="true">
+                      <PawPrint size={36} />
+                    </span>
+                  )}
+                  <span className="waiting-card__body">
+                    <strong>{listing.name}</strong>
+                    <span>
+                      {SPECIES_LABELS[listing.species]} · {AGE_GROUP_LABELS[listing.ageGroup]} ·{' '}
+                      {listing.city}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ) : (
+              <li key={index} className="waiting-card waiting-card--loading" aria-hidden="true" />
+            ),
+          )}
+        </ul>
+      </div>
+    </section>
+  );
+}
 
 export function HomePage() {
+  // Signed-in visitors go to their dashboard instead of being asked to join again.
+  const { data: user } = useCurrentUser();
+  const dashboardLabel =
+    user?.role === 'RESCUER' ? 'Go to my rescue dashboard' : 'Go to my dashboard';
   return (
     <>
       {/* ── Hero ── */}
@@ -134,38 +203,151 @@ export function HomePage() {
               Every dog and cat in need,{' '}
               <span className="hero__title-accent">from rescue to a new home.</span>
             </h1>
-            <p className="lead hero__lead">
-              VetNexa is built for animal rescuers and welfare organisations. Take on rescue reports
-              from the public, find rescued animals caring homes, and reach the right vet when it
-              matters, with pet owners, veterinarians and clinics on the same platform.
+            <p className="lead hero__lead phone-only">
+              Check a wound with a photo, find the nearest vet, and manage rescues and adoptions in
+              one place.
+            </p>
+            <p className="lead hero__lead phone-hide">
+              VetNexa helps rescuers and welfare organisations respond faster: check a wound with a
+              photo, find the nearest vet, manage rescue cases and find rescued animals a caring
+              home, with pet owners and veterinarians on the same platform.
             </p>
             <div className="hero__actions">
-              <Link to="/register?role=RESCUER" className="btn btn--primary">
-                Join as a rescuer <ArrowRight size={18} aria-hidden="true" />
-              </Link>
-              <Link to="/adopt" className="btn btn--secondary">
-                Adopt an animal
-              </Link>
+              {user ? (
+                <Link to="/dashboard" className="btn btn--primary">
+                  {dashboardLabel} <ArrowRight size={18} aria-hidden="true" />
+                </Link>
+              ) : (
+                // Rescuer is pre-selected on the sign-up page; owners and vets can switch there.
+                <Link to="/register?role=RESCUER" className="btn btn--primary">
+                  Create a free account <ArrowRight size={18} aria-hidden="true" />
+                </Link>
+              )}
               <Link to="/emergency" className="btn btn--emergency">
                 <Siren size={18} aria-hidden="true" /> Emergency help
               </Link>
             </div>
+            {!user && (
+              <p className="hero__signin">
+                Already have an account? <Link to="/login">Sign in</Link>
+              </p>
+            )}
             <ul className="hero__points">
               <li>
-                <ShieldCheck size={18} aria-hidden="true" /> Verified veterinarians only
+                <ShieldCheck size={18} aria-hidden="true" /> Free, and ready to use as soon as you
+                sign up
               </li>
               <li>
-                <Users size={18} aria-hidden="true" /> Built for rescuers, welfare groups, vets and
-                owners
+                <Users size={18} aria-hidden="true" /> For rescuers, welfare groups, owners and vets
               </li>
             </ul>
           </div>
-          <HeroPreview />
+
+          <div className="hero-photos">
+            <img
+              className="hero-photos__main"
+              src="/images/home/sudu.webp"
+              alt="A street dog looking out over the hills in Sri Lanka"
+              width={1000}
+              height={666}
+              fetchPriority="high"
+            />
+            <img
+              className="hero-photos__side"
+              src="/images/home/luna.webp"
+              alt="A tabby cat with blue eyes"
+              width={832}
+              height={1000}
+            />
+            <img
+              className="hero-photos__small"
+              src="/images/home/kalu.webp"
+              alt="A black puppy sitting on sand"
+              width={750}
+              height={1000}
+            />
+            <Link to="/emergency" className="hero-photos__badge">
+              <Camera size={18} aria-hidden="true" />
+              <span>
+                <strong>Hurt animal?</strong> Photo check, first aid and the nearest vet
+              </span>
+            </Link>
+          </div>
         </div>
       </section>
 
+      <LiveFacts />
+
+      {/* ── Emergency flow ── */}
+      <section className="section" aria-labelledby="emergency-heading">
+        <div className="container">
+          <div className="section__header section__header--center">
+            <span className="eyebrow">Emergency help, no account needed</span>
+            <h2 id="emergency-heading">When a dog or cat is hurt, three steps</h2>
+          </div>
+          <ol className="flow">
+            {emergencySteps.map(({ icon: Icon, title, text }, index) => (
+              <li key={title} className="flow__step">
+                <span className="flow__icon">
+                  <Icon size={24} aria-hidden="true" />
+                </span>
+                <span className="flow__number">Step {index + 1}</span>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </li>
+            ))}
+          </ol>
+          <p className="flow__cta">
+            <Link to="/emergency" className="btn btn--emergency">
+              <Siren size={18} aria-hidden="true" /> Open emergency help
+            </Link>
+          </p>
+        </div>
+      </section>
+
+      {/* ── Rescue band ── */}
+      <section className="section section--tint" aria-labelledby="rescue-heading">
+        <div className="container rescue-band">
+          <img
+            src="/images/home/rani.webp"
+            alt="A mother dog standing beside her puppies as they eat"
+            width={1000}
+            height={666}
+            loading="lazy"
+          />
+          <div>
+            <span className="eyebrow">Built for rescuers and welfare organisations</span>
+            <h2 id="rescue-heading">From the first report to a forever home</h2>
+            <ol className="rescue-steps">
+              <li>
+                <strong>Report.</strong> Anyone can report an animal in need, with its location and
+                an attached wound check.
+              </li>
+              <li>
+                <strong>Rescue.</strong> A rescuer takes the case on, sees the exact spot and the
+                nearest clinic, and records the outcome.
+              </li>
+              <li>
+                <strong>Care.</strong> Each rescued animal gets a health record for treatments,
+                vaccinations and reminders.
+              </li>
+              <li>
+                <strong>Adopt.</strong> Publish an adoption ad, read applications and choose the new
+                home.
+              </li>
+            </ol>
+            <Link to={user ? '/dashboard' : '/register?role=RESCUER'} className="btn btn--primary">
+              {user ? dashboardLabel : 'Join as a rescuer'}{' '}
+              <ArrowRight size={18} aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <WaitingForHome />
+
       {/* ── Who it is for ── */}
-      <section className="section" aria-labelledby="audiences-heading">
+      <section className="section section--tint" aria-labelledby="audiences-heading">
         <div className="container">
           <div className="section__header">
             <span className="eyebrow">One platform, four communities</span>
@@ -186,14 +368,15 @@ export function HomePage() {
       </section>
 
       {/* ── Features ── */}
-      <section id="features" className="section section--tint" aria-labelledby="features-heading">
+      <section id="features" className="section" aria-labelledby="features-heading">
         <div className="container">
           <div className="section__header section__header--center">
             <span className="eyebrow">Features</span>
-            <h2 id="features-heading">From rescue report to forever home</h2>
+            <h2 id="features-heading">Everything in one place</h2>
             <p className="muted">
-              From the first rescue report to adoption and the vet visits that follow, each module
-              works with the others so information is entered once and used everywhere.
+              Each module works with the others, so information is entered once and used everywhere:
+              a wound check can travel with a rescue report, and a rescued animal’s record follows
+              it to adoption.
             </p>
           </div>
           <div className="feature-grid">
@@ -208,47 +391,49 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* ── AI assessment ── */}
-      <section id="how-it-works" className="section" aria-labelledby="ai-heading">
+      {/* ── How the AI works, honestly ── */}
+      <section id="how-it-works" className="section section--tint" aria-labelledby="ai-heading">
         <div className="container ai-grid">
           <div>
-            <span className="eyebrow">AI wound assessment</span>
-            <h2 id="ai-heading">Earlier answers when a dog or cat is hurt</h2>
+            <span className="eyebrow">How the check works</span>
+            <h2 id="ai-heading">Cautious AI that knows its limits</h2>
             <p className="muted">
-              Not sure if a cut or sore needs a vet tonight or can wait until morning? VetNexa’s
-              image model gives a quick, cautious first opinion. The emergency check works without
-              an account, so rescuers can use it in the field; signed-in rescuers and pet owners can
-              save checks to an animal’s history and share them with the vet they book.
+              VetNexa combines several checks and only trusts the evidence that is reliable for each
+              photo. It never says an animal is healthy, and when it cannot tell, it says so.
             </p>
-            <ol className="steps">
-              {steps.map((step, index) => (
-                <li key={step.title} className="steps__item">
-                  <span className="steps__number" aria-hidden="true">
-                    {index + 1}
-                  </span>
-                  <div>
-                    <h3>{step.title}</h3>
-                    <p>{step.text}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
+            <ul className="ai-points">
+              <li>
+                <strong>Photo checks:</strong> the photo must be clear and show a dog or cat; photos
+                unlike anything the models know are set aside instead of guessed at.
+              </li>
+              <li>
+                <strong>Skin-condition model:</strong> trained on real photos of dogs and cats to
+                suggest conditions such as mange, ringworm or dermatitis.
+              </li>
+              <li>
+                <strong>Your answers:</strong> danger signs always make the result urgent, and the
+                symptoms you describe are weighed with the photo.
+              </li>
+              <li>
+                <strong>Result:</strong> how urgent it is, the possible problem, first aid and the
+                nearest clinics.
+              </li>
+            </ul>
           </div>
           <aside className="safety-card" aria-labelledby="safety-heading">
             <ShieldCheck size={28} aria-hidden="true" />
             <h3 id="safety-heading">Decision support, not a diagnosis</h3>
             <p>
-              The assessment is a research prototype designed to support, never replace, a
-              veterinarian. Every result shows how confident the model is, and when it is unsure it
-              says so instead of guessing.
+              Every result is a preliminary check to help you act quickly and safely. It never
+              replaces a veterinarian.
             </p>
             <ul>
-              <li>Moderate or severe results always recommend a vet visit</li>
-              <li>Blurry or dark photos are rejected rather than misread</li>
-              <li>Model accuracy and limitations are published openly</li>
+              <li>Danger signs always lead to “go to a vet now”</li>
+              <li>Blurry, dark or unsuitable photos are rejected rather than misread</li>
+              <li>Each result shows how much each piece of evidence counted</li>
               <li>
-                The current model was trained on computer-made test images and has not yet been
-                validated on real wound photos
+                The wound-type photo model is still in testing on real photos, and results say so
+                clearly
               </li>
             </ul>
           </aside>
@@ -258,23 +443,42 @@ export function HomePage() {
       {/* ── Call to action ── */}
       <section className="cta-band">
         <div className="container cta-band__inner">
+          <img
+            className="cta-band__photo"
+            src="/images/home/pepper-and-salt.webp"
+            alt=""
+            width={1000}
+            height={664}
+            loading="lazy"
+          />
           <div>
             <h2>Help more animals find safe homes</h2>
             <p>
-              Free for rescuers, welfare organisations and pet owners. An administrator approves
-              each rescuer account, and veterinarians join after their licence is checked.
+              Free for rescuers, welfare organisations, pet owners and veterinarians. Sign up and
+              start straight away.
             </p>
           </div>
           <div className="cta-band__actions">
-            <Link to="/register?role=RESCUER" className="btn btn--light">
-              Join as a rescuer
-            </Link>
-            <Link to="/register" className="cta-band__link">
-              I’m a pet owner <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-            <Link to="/register?role=VET" className="cta-band__link">
-              I’m a veterinarian <ArrowRight size={16} aria-hidden="true" />
-            </Link>
+            {user ? (
+              <Link to="/dashboard" className="btn btn--light">
+                {dashboardLabel}
+              </Link>
+            ) : (
+              <>
+                <Link to="/register?role=RESCUER" className="btn btn--light">
+                  Join as a rescuer
+                </Link>
+                <Link to="/register" className="cta-band__link">
+                  I’m a pet owner <ArrowRight size={16} aria-hidden="true" />
+                </Link>
+                <Link to="/register?role=VET" className="cta-band__link">
+                  I’m a veterinarian <ArrowRight size={16} aria-hidden="true" />
+                </Link>
+                <Link to="/login" className="cta-band__link">
+                  Already have an account? Sign in <ArrowRight size={16} aria-hidden="true" />
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </section>

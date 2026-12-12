@@ -56,15 +56,14 @@ const user = (id: string, overrides: Record<string, unknown> = {}) => ({
 describe('administration', () => {
   it('shows statistics with links to the work that needs attention', async () => {
     mockApi({
-      'GET /api/auth/me': signedInAdmin,
+      'GET /api/auth/session': signedInAdmin,
       'GET /api/admin/stats': { status: 200, body: { stats } },
     });
     renderRoute('/dashboard/admin');
 
-    const pending = (await screen.findByText('Vets awaiting verification')).closest('a')!;
-    expect(pending).toHaveAttribute('href', '/dashboard/admin/vets');
-    expect(within(pending).getByText('1')).toBeInTheDocument();
-    expect(screen.getByText('2 flagged as emergencies')).toBeInTheDocument();
+    expect(await screen.findByText('2 flagged as emergencies')).toBeInTheDocument();
+    // There is no approval step any more, so nothing waits for verification.
+    expect(screen.queryByText('Vets awaiting verification')).not.toBeInTheDocument();
     // Bar charts print every value, so they can be read without colour.
     const roles = screen.getByRole('heading', { name: 'Users by role' }).closest('section')!;
     expect(within(roles).getByText('Pet owner').nextSibling).toHaveTextContent('7');
@@ -72,7 +71,7 @@ describe('administration', () => {
   });
 
   it('is only for administrators', async () => {
-    mockApi({ 'GET /api/auth/me': { status: 200, body: { user: demoOwner } } });
+    mockApi({ 'GET /api/auth/session': { status: 200, body: { user: demoOwner } } });
     const { router } = renderRoute('/dashboard/admin/users');
     await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard'));
   });
@@ -80,7 +79,7 @@ describe('administration', () => {
   it('suspends a user after confirmation, but never the admin themself', async () => {
     let suspended = false;
     const fetchMock = mockApi({
-      'GET /api/auth/me': signedInAdmin,
+      'GET /api/auth/session': signedInAdmin,
       'GET /api/admin/users?page=1': () => ({
         status: 200,
         body: {
@@ -117,7 +116,7 @@ describe('administration', () => {
 
   it('adds a clinic, sending services as a list', async () => {
     const fetchMock = mockApi({
-      'GET /api/auth/me': signedInAdmin,
+      'GET /api/auth/session': signedInAdmin,
       'POST /api/admin/clinics': { status: 201, body: { clinic: { id: 'c1' } } },
       'GET /api/admin/clinics': { status: 200, body: { clinics: [] } },
     });
@@ -149,53 +148,9 @@ describe('administration', () => {
     });
   });
 
-  it('approves a rescuer waiting for approval', async () => {
-    let approved = false;
-    const fetchMock = mockApi({
-      'GET /api/auth/me': signedInAdmin,
-      'GET /api/admin/vets/pending': { status: 200, body: { vets: [] } },
-      'GET /api/admin/rescuers/pending': () => ({
-        status: 200,
-        body: {
-          rescuers: approved
-            ? []
-            : [
-                {
-                  id: 'resc-1',
-                  firstName: 'Kavindu',
-                  lastName: 'Rajapaksha',
-                  email: 'new.rescuer@example.com',
-                  phone: '0751122334',
-                  city: 'Galle',
-                  rescuerProfile: { orgName: 'Galle Street Paws', about: null, website: null },
-                },
-              ],
-        },
-      }),
-      'PATCH /api/admin/rescuers/resc-1/verification': () => {
-        approved = true;
-        return { status: 200, body: { rescuer: { userId: 'resc-1' } } };
-      },
-    });
-    renderRoute('/dashboard/admin/vets');
-
-    const card = (
-      await screen.findByRole('heading', { name: /Rescuers awaiting approval/ })
-    ).closest('section')!;
-    expect(await within(card).findByText(/Galle Street Paws/)).toBeInTheDocument();
-    await userEvent.click(within(card).getByRole('button', { name: 'Approve' }));
-    await waitFor(() =>
-      expect(fetchMock).toHaveBeenCalledWith(
-        '/api/admin/rescuers/resc-1/verification',
-        expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ approved: true }) }),
-      ),
-    );
-    expect(await within(card).findByText(/No rescuers are waiting/)).toBeInTheDocument();
-  });
-
   it('hides a review', async () => {
     const fetchMock = mockApi({
-      'GET /api/auth/me': signedInAdmin,
+      'GET /api/auth/session': signedInAdmin,
       'GET /api/admin/reviews?page=1': {
         status: 200,
         body: {
@@ -232,7 +187,7 @@ describe('administration', () => {
 
   it('lists new contact messages and changes their status', async () => {
     const fetchMock = mockApi({
-      'GET /api/auth/me': signedInAdmin,
+      'GET /api/auth/session': signedInAdmin,
       'GET /api/admin/messages?status=NEW&page=1': {
         status: 200,
         body: {

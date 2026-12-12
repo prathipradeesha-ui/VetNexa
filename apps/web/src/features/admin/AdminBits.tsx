@@ -6,11 +6,11 @@ import type { Paged } from './useAdmin';
 const SECTIONS = [
   { to: '/dashboard/admin', label: 'Statistics', end: true },
   { to: '/dashboard/admin/users', label: 'Users' },
-  { to: '/dashboard/admin/vets', label: 'Approvals' },
   { to: '/dashboard/admin/clinics', label: 'Clinics' },
   { to: '/dashboard/admin/reviews', label: 'Reviews' },
   { to: '/dashboard/admin/rescue-reviews', label: 'Rescue reviews' },
   { to: '/dashboard/admin/messages', label: 'Messages' },
+  { to: '/dashboard/admin/usability', label: 'Usability' },
 ];
 
 /** Page heading plus tabs linking the administration sections. */
@@ -23,7 +23,7 @@ export function AdminHeader({ title, intro }: { title: string; intro: string }) 
           <p>{intro}</p>
         </div>
       </div>
-      <nav className="tabs" aria-label="Administration sections">
+      <nav className="tabs tabs--wrap" aria-label="Administration sections">
         {SECTIONS.map((section) => (
           <NavLink
             key={section.to}

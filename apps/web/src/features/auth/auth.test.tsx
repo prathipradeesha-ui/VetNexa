@@ -9,7 +9,7 @@ afterEach(() => {
 
 describe('protected routes', () => {
   it('sends signed-out visitors to the login page', async () => {
-    mockApi({ 'GET /api/auth/me': signedOut });
+    mockApi({ 'GET /api/auth/session': signedOut });
     const { router } = renderRoute('/dashboard');
 
     expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
@@ -17,7 +17,7 @@ describe('protected routes', () => {
   });
 
   it('shows the dashboard to a signed-in user', async () => {
-    mockApi({ 'GET /api/auth/me': { status: 200, body: { user: demoOwner } } });
+    mockApi({ 'GET /api/auth/session': { status: 200, body: { user: demoOwner } } });
     renderRoute('/dashboard');
 
     expect(await screen.findByRole('heading', { name: /Nimali$/ })).toBeInTheDocument();
@@ -27,7 +27,7 @@ describe('protected routes', () => {
 
 describe('login page', () => {
   it('validates the form before calling the API', async () => {
-    const fetchMock = mockApi({ 'GET /api/auth/me': signedOut });
+    const fetchMock = mockApi({ 'GET /api/auth/session': signedOut });
     renderRoute('/login');
 
     await userEvent.click(await screen.findByRole('button', { name: 'Sign in' }));
@@ -39,7 +39,7 @@ describe('login page', () => {
 
   it('shows the API error when the password is wrong', async () => {
     mockApi({
-      'GET /api/auth/me': signedOut,
+      'GET /api/auth/session': signedOut,
       'POST /api/auth/login': {
         status: 401,
         body: { error: { code: 'UNAUTHORIZED', message: 'Incorrect email or password' } },
@@ -56,7 +56,7 @@ describe('login page', () => {
 
   it('signs in and opens the dashboard', async () => {
     mockApi({
-      'GET /api/auth/me': signedOut,
+      'GET /api/auth/session': signedOut,
       'POST /api/auth/login': { status: 200, body: { user: demoOwner } },
     });
     const { router } = renderRoute('/login');
@@ -72,7 +72,7 @@ describe('login page', () => {
 
 describe('registration page', () => {
   it('asks for a licence number only when registering as a veterinarian', async () => {
-    mockApi({ 'GET /api/auth/me': signedOut });
+    mockApi({ 'GET /api/auth/session': signedOut });
     renderRoute('/register');
 
     await screen.findByRole('heading', { name: 'Create your account' });
@@ -85,7 +85,7 @@ describe('registration page', () => {
 
   it('shows a server conflict next to the email field', async () => {
     mockApi({
-      'GET /api/auth/me': signedOut,
+      'GET /api/auth/session': signedOut,
       'POST /api/auth/register': {
         status: 409,
         body: {

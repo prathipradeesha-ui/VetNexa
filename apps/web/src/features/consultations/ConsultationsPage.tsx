@@ -41,7 +41,7 @@ export function ConsultationsPage() {
           <p>
             {isVet
               ? 'Review requests, manage your schedule and record outcomes.'
-              : 'Book appointments with verified veterinarians and follow their outcome.'}
+              : 'Book appointments with veterinarians and follow their outcome.'}
           </p>
         </div>
         {!isVet && (

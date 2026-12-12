@@ -66,7 +66,7 @@ const consultation = {
 describe('booking a consultation', () => {
   const bookingApi = (extra = {}) =>
     mockApi({
-      'GET /api/auth/me': owner,
+      'GET /api/auth/session': owner,
       'GET /api/pets': {
         status: 200,
         body: { pets: [{ id: 'pet-1', name: 'Bruno', species: 'DOG', photoUrl: null }] },
@@ -162,7 +162,7 @@ describe('booking a consultation', () => {
 describe('consultation page', () => {
   it('gives the vet confirm, decline and patient history actions with owner contact', async () => {
     mockApi({
-      'GET /api/auth/me': vetUser,
+      'GET /api/auth/session': vetUser,
       'GET /api/consultations/con-1': {
         status: 200,
         body: {
@@ -199,7 +199,7 @@ describe('consultation page', () => {
       actions: { canConfirm: true, canComplete: false, canCancel: true, canViewPatient: true },
     };
     const fetchMock = mockApi({
-      'GET /api/auth/me': vetUser,
+      'GET /api/auth/session': vetUser,
       'GET /api/consultations/con-1': { status: 200, body: { consultation: video } },
       'PATCH /api/consultations/con-1/status': {
         status: 200,
@@ -236,7 +236,7 @@ describe('consultation page', () => {
 
   it('shows the owner a join link once the vet has added it', async () => {
     mockApi({
-      'GET /api/auth/me': owner,
+      'GET /api/auth/session': owner,
       'GET /api/consultations/con-1': {
         status: 200,
         body: {
@@ -258,7 +258,7 @@ describe('consultation page', () => {
 
   it('asks the owner to confirm a cancellation and sends the reason', async () => {
     const fetchMock = mockApi({
-      'GET /api/auth/me': owner,
+      'GET /api/auth/session': owner,
       'GET /api/consultations/con-1': { status: 200, body: { consultation } },
       'PATCH /api/consultations/con-1/status': {
         status: 200,
@@ -288,7 +288,7 @@ describe('consultation page', () => {
 
   it('shows the outcome of a completed consultation', async () => {
     mockApi({
-      'GET /api/auth/me': owner,
+      'GET /api/auth/session': owner,
       'GET /api/consultations/con-1': {
         status: 200,
         body: {
@@ -320,7 +320,7 @@ describe('consultation page', () => {
 describe('vet dashboard', () => {
   it('shows pending requests and today’s schedule', async () => {
     mockApi({
-      'GET /api/auth/me': vetUser,
+      'GET /api/auth/session': vetUser,
       'GET /api/vet/summary': {
         status: 200,
         body: {
@@ -376,7 +376,7 @@ describe('patient view', () => {
       ...overrides,
     });
     mockApi({
-      'GET /api/auth/me': vetUser,
+      'GET /api/auth/session': vetUser,
       'GET /api/vet/patients/pet-1': {
         status: 200,
         body: {

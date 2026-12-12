@@ -9,6 +9,7 @@ import { router } from './router';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/components.css';
+import './styles/phone.css';
 
 const queryClient = new QueryClient({
   defaultOptions: {

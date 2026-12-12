@@ -106,10 +106,6 @@ export function RegisterPage() {
 
         {role === 'VET' && (
           <>
-            <Alert tone="info">
-              We verify every veterinary licence before you can view patient records. This usually
-              takes one working day.
-            </Alert>
             <div className="field-row">
               <TextField
                 label="Licence number"

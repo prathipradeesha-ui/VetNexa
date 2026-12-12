@@ -75,6 +75,10 @@ export const routes: RouteObject[] = [
             lazy: lazyPage(() => import('./pages/contact/ContactPage'), 'ContactPage'),
           },
           {
+            path: '/feedback',
+            lazy: lazyPage(() => import('./pages/feedback/FeedbackPage'), 'FeedbackPage'),
+          },
+          {
             path: '/photo-credits',
             lazy: lazyPage(() => import('./pages/credits/PhotoCreditsPage'), 'PhotoCreditsPage'),
           },
@@ -202,15 +206,18 @@ export const routes: RouteObject[] = [
                     ),
                   },
                   {
+                    path: '/dashboard/admin/usability',
+                    lazy: lazyPage(
+                      () => import('./features/admin/AdminUsabilityPage'),
+                      'AdminUsabilityPage',
+                    ),
+                  },
+                  {
                     path: '/dashboard/admin/users',
                     lazy: lazyPage(
                       () => import('./features/admin/AdminUsersPage'),
                       'AdminUsersPage',
                     ),
-                  },
-                  {
-                    path: '/dashboard/admin/vets',
-                    lazy: lazyPage(() => import('./features/admin/AdminVetsPage'), 'AdminVetsPage'),
                   },
                   {
                     path: '/dashboard/admin/clinics',

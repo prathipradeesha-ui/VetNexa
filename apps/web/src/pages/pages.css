@@ -192,3 +192,109 @@
 .credits-table td:last-child {
   overflow-wrap: anywhere;
 }
+/* On phones each credit becomes a small card instead of a wide table. */
+@media (max-width: 640px) {
+  .credits-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .credits-table,
+  .credits-table tbody,
+  .credits-table tr,
+  .credits-table td {
+    display: block;
+    width: 100%;
+  }
+  .credits-table tr {
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .credits-table tr:last-child {
+    border-bottom: 0;
+  }
+  .credits-table td {
+    display: grid;
+    grid-template-columns: 7.5rem 1fr;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-4);
+    border-bottom: 0;
+  }
+  .credits-table td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    color: var(--color-navy);
+  }
+}
+
+/* ── Usability survey ── */
+.feedback {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 760px;
+}
+.feedback__card {
+  display: grid;
+  gap: var(--space-4);
+}
+.feedback__done {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  text-align: center;
+  color: var(--color-primary);
+}
+.sus-list {
+  list-style: none;
+  margin: 0;
+}
+.sus-item {
+  margin: 0;
+  padding: 0 0 var(--space-4);
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.sus-list li:last-child .sus-item {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.sus-item legend {
+  margin-bottom: var(--space-2);
+  font-weight: 600;
+  color: var(--color-navy);
+}
+.sus-item__number {
+  color: var(--color-primary);
+}
+.sus-scale {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+.sus-scale__option {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: var(--space-2) var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-xs);
+  text-align: center;
+  cursor: pointer;
+}
+.sus-scale__option:has(input:checked) {
+  border-color: var(--color-primary);
+  background: var(--color-mint);
+}
+.usability-groups,
+.usability-comments {
+  margin: 0;
+  padding-left: var(--space-5);
+  display: grid;
+  gap: var(--space-2);
+}
+.usability-comments p {
+  margin: 0;
+}

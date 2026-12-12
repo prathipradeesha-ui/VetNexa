@@ -40,7 +40,7 @@ const coco = {
 describe('adoption pages', () => {
   it('lists animals with filters kept in the address bar', async () => {
     mockApi({
-      'GET /api/auth/me': signedOut,
+      'GET /api/auth/session': signedOut,
       'GET /api/adoption/listings': {
         status: 200,
         body: { listings: [coco], cities: ['Colombo'] },
@@ -62,7 +62,7 @@ describe('adoption pages', () => {
 
   it('shows known traits only and invites visitors to sign in', async () => {
     mockApi({
-      'GET /api/auth/me': signedOut,
+      'GET /api/auth/session': signedOut,
       'GET /api/adoption/listings/l1': {
         status: 200,
         body: { listing: { ...coco, isMine: false, myApplication: null, canApply: false } },
@@ -79,7 +79,7 @@ describe('adoption pages', () => {
 
   it('lets an owner apply with their phone number filled in', async () => {
     const fetchMock = mockApi({
-      'GET /api/auth/me': owner,
+      'GET /api/auth/session': owner,
       'GET /api/adoption/listings/l1': {
         status: 200,
         body: { listing: { ...coco, isMine: false, myApplication: null, canApply: true } },
@@ -115,7 +115,7 @@ describe('adoption pages', () => {
 describe('rescuer application review', () => {
   it('sends an approval with the rescuer’s message', async () => {
     const fetchMock = mockApi({
-      'GET /api/auth/me': rescuerUser,
+      'GET /api/auth/session': rescuerUser,
       'GET /api/adoption/listings/l1/applications': {
         status: 200,
         body: {
@@ -190,7 +190,7 @@ describe('rescue', () => {
     };
     let current: typeof report | typeof takenOn = report;
     const fetchMock = mockApi({
-      'GET /api/auth/me': rescuerUser,
+      'GET /api/auth/session': rescuerUser,
       'GET /api/rescue/rep1': () => ({ status: 200, body: { report: current } }),
       'POST /api/rescue/rep1/take-on': () => {
         current = takenOn;
@@ -217,7 +217,7 @@ describe('rescue', () => {
 
   it('tells a rescuer waiting for approval why they only see their own reports', async () => {
     mockApi({
-      'GET /api/auth/me': {
+      'GET /api/auth/session': {
         status: 200,
         body: { user: { ...rescuerUser.body.user, rescuerApproved: false } },
       },
@@ -232,7 +232,7 @@ describe('rescue', () => {
 
   it('shows a rescuer waiting for approval a notice instead of an error on adoption listings', async () => {
     const fetchMock = mockApi({
-      'GET /api/auth/me': {
+      'GET /api/auth/session': {
         status: 200,
         body: { user: { ...rescuerUser.body.user, rescuerApproved: false } },
       },
@@ -246,7 +246,7 @@ describe('rescue', () => {
   });
 
   it('checks a new report for enough detail before sending', async () => {
-    const fetchMock = mockApi({ 'GET /api/auth/me': owner });
+    const fetchMock = mockApi({ 'GET /api/auth/session': owner });
     renderRoute('/dashboard/rescue/new');
 
     await userEvent.click(await screen.findByRole('button', { name: 'Send report' }));

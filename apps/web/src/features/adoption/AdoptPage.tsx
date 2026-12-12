@@ -74,7 +74,7 @@ export function AdoptPage() {
               onChange={(event) => update('city', event.target.value || undefined)}
             >
               <option value="">All cities</option>
-              {listings.data?.cities.map((city) => (
+              {(listings.data?.cities ?? []).map((city) => (
                 <option key={city} value={city}>
                   {city}
                 </option>

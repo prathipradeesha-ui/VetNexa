@@ -16,7 +16,8 @@ export function useCurrentUser() {
     queryKey: CURRENT_USER_KEY,
     queryFn: async () => {
       try {
-        const { user } = await api<{ user: User }>('/auth/me');
+        // Answers { user: null } for visitors; a 401 is still treated as signed out.
+        const { user } = await api<{ user: User | null }>('/auth/session');
         return user;
       } catch (error) {
         if (error instanceof ApiError && error.status === 401) return null;

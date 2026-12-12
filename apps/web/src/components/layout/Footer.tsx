@@ -54,6 +54,9 @@ export function Footer() {
               <Link to="/contact">Contact</Link>
             </li>
             <li>
+              <Link to="/feedback">Give feedback</Link>
+            </li>
+            <li>
               <Link to="/photo-credits">Photo credits</Link>
             </li>
           </ul>

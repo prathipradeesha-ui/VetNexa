@@ -58,7 +58,7 @@ const vetRecord = {
 
 function mockPetWithRecords(records: unknown[]) {
   return mockApi({
-    'GET /api/auth/me': signedInOwner,
+    'GET /api/auth/session': signedInOwner,
     'GET /api/pets/pet-1': { status: 200, body: { pet: bruno } },
     'GET /api/pets/pet-1/records': { status: 200, body: { records } },
   });
@@ -111,7 +111,7 @@ describe('health timeline', () => {
 
   it('asks for confirmation before deleting a record', async () => {
     const fetchMock = mockApi({
-      'GET /api/auth/me': signedInOwner,
+      'GET /api/auth/session': signedInOwner,
       'GET /api/pets/pet-1': { status: 200, body: { pet: bruno } },
       'GET /api/pets/pet-1/records': { status: 200, body: { records: [ownerRecord] } },
       'DELETE /api/pets/pet-1/records/rec-1': { status: 204 },
@@ -172,7 +172,7 @@ describe('record form', () => {
 describe('care reminders on the dashboard', () => {
   it('lists overdue care first with a count', async () => {
     mockApi({
-      'GET /api/auth/me': signedInOwner,
+      'GET /api/auth/session': signedInOwner,
       'GET /api/pets': { status: 200, body: { pets: [] } },
       'GET /api/reminders': {
         status: 200,

@@ -26,7 +26,7 @@ export function PetsPage() {
         </div>
         {pets.isSuccess && pets.data.length > 0 && (
           <Link to="/dashboard/pets/new" className="btn btn--primary">
-            <Plus size={18} aria-hidden="true" /> Add a pet
+            <Plus size={18} aria-hidden="true" /> {rescuer ? 'Add an animal' : 'Add a pet'}
           </Link>
         )}
       </div>
@@ -39,13 +39,13 @@ export function PetsPage() {
           <span className="pets-empty__icon" aria-hidden="true">
             <PawPrint size={32} />
           </span>
-          <h2>Add your first pet</h2>
+          <h2>{rescuer ? 'Add the first animal in your care' : 'Add your first pet'}</h2>
           <p className="muted">
             Create a profile to keep vaccinations, treatments and vet visits together, and get
             reminders before anything is due.
           </p>
           <Link to="/dashboard/pets/new" className="btn btn--primary">
-            <Plus size={18} aria-hidden="true" /> Add a pet
+            <Plus size={18} aria-hidden="true" /> {rescuer ? 'Add an animal' : 'Add a pet'}
           </Link>
         </section>
       )}

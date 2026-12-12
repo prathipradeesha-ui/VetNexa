@@ -15,7 +15,7 @@ function emptyApi() {
     'fetch',
     vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
-      if (url.startsWith('/api/auth/me')) {
+      if (url.startsWith('/api/auth/session')) {
         return Response.json(
           { error: { code: 'UNAUTHORIZED', message: 'Sign in' } },
           { status: 401 },
@@ -27,6 +27,7 @@ function emptyApi() {
       return Response.json({
         clinics: [],
         listings: [],
+        cities: [],
         total: 0,
         facets: { cities: [], services: [] },
         messages: [],
@@ -57,6 +58,7 @@ describe('accessibility', () => {
     ['adoption', '/adopt', /adopt|home/i],
     ['emergency help', '/emergency', /in danger/i],
     ['contact', '/contact', /here to help/i],
+    ['usability survey', '/feedback', /how easy/i],
     ['sign in', '/login', /sign in|welcome back/i],
     ['create account', '/register', /create/i],
     ['page not found', '/no-such-page', /could not find/i],

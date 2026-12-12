@@ -34,7 +34,7 @@ const vetUser = {
 describe('My account page', () => {
   it('saves name, phone and town and is accessible', async () => {
     const fetchMock = mockApi({
-      'GET /api/auth/me': me(demoOwner),
+      'GET /api/auth/session': me(demoOwner),
       'PATCH /api/auth/me': me({ ...demoOwner, city: 'Kandy' }),
     });
     renderRoute('/dashboard/account');
@@ -65,9 +65,27 @@ describe('My account page', () => {
     expect(result.violations.map((v) => v.id)).toEqual([]);
   });
 
+  it('turns emails about consultations and reminders off and on', async () => {
+    const fetchMock = mockApi({
+      'GET /api/auth/session': me(demoOwner),
+      'PUT /api/auth/me/notifications': me({ ...demoOwner, emailNotifications: false }),
+    });
+    renderRoute('/dashboard/account');
+
+    const toggle = await screen.findByRole('checkbox', { name: /Email me about consultations/ });
+    expect(toggle).toBeChecked();
+    await userEvent.click(toggle);
+
+    expect(await screen.findByText(/Emails are off/)).toBeInTheDocument();
+    expect(toggle).not.toBeChecked();
+    expect(sentBody(fetchMock, '/api/auth/me/notifications')).toEqual({
+      emailNotifications: false,
+    });
+  });
+
   it('shows a wrong current password next to the field', async () => {
     mockApi({
-      'GET /api/auth/me': me(demoOwner),
+      'GET /api/auth/session': me(demoOwner),
       'PUT /api/auth/me/password': {
         status: 422,
         body: {
@@ -96,7 +114,7 @@ describe('My account page', () => {
 
   it('asks for a new password first after a temporary one', async () => {
     const fetchMock = mockApi({
-      'GET /api/auth/me': me({ ...demoOwner, mustChangePassword: true }),
+      'GET /api/auth/session': me({ ...demoOwner, mustChangePassword: true }),
       'PUT /api/auth/me/password': me({ ...demoOwner, mustChangePassword: false }),
     });
     renderRoute('/dashboard/account');
@@ -127,7 +145,7 @@ describe('My account page', () => {
 
   it('lets a vet write a bio and set their experience', async () => {
     const fetchMock = mockApi({
-      'GET /api/auth/me': me(vetUser),
+      'GET /api/auth/session': me(vetUser),
       'PUT /api/auth/me/vet-details': me(vetUser),
     });
     renderRoute('/dashboard/account');
@@ -151,7 +169,7 @@ describe('My account page', () => {
 
   it('sends someone with a temporary password to My account after signing in', async () => {
     mockApi({
-      'GET /api/auth/me': {
+      'GET /api/auth/session': {
         status: 401,
         body: { error: { code: 'UNAUTHORIZED', message: 'Please sign in to continue' } },
       },
@@ -169,7 +187,7 @@ describe('My account page', () => {
 
 describe('temporary password: the website keeps the user on My account', () => {
   it('sends every other signed-in page to My account until the password is changed', async () => {
-    mockApi({ 'GET /api/auth/me': me({ ...demoOwner, mustChangePassword: true }) });
+    mockApi({ 'GET /api/auth/session': me({ ...demoOwner, mustChangePassword: true }) });
     const { router } = renderRoute('/dashboard/pets');
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard/account'));
@@ -195,7 +213,7 @@ const kasun = (phone: string | null) => ({
 });
 
 const usersPage = (phone: string | null) => ({
-  'GET /api/auth/me': me({ ...demoOwner, id: 'admin-1', role: 'ADMIN' }),
+  'GET /api/auth/session': me({ ...demoOwner, id: 'admin-1', role: 'ADMIN' }),
   'GET /api/admin/users?page=1': {
     status: 200,
     body: { users: [kasun(phone)], page: 1, pageSize: 20, total: 1, pages: 1 },

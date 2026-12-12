@@ -78,7 +78,7 @@ const rescue = {
 describe('rescues in the Adopt tab', () => {
   it('shows the rescue badge, name and rating on adoption cards', async () => {
     mockApi({
-      'GET /api/auth/me': signedOut,
+      'GET /api/auth/session': signedOut,
       'GET /api/adoption/listings': {
         status: 200,
         body: {
@@ -102,7 +102,7 @@ describe('rescues in the Adopt tab', () => {
 
   it('shows a public rescue page with animals and reviews, and no WCAG problems', async () => {
     mockApi({
-      'GET /api/auth/me': signedOut,
+      'GET /api/auth/session': signedOut,
       'GET /api/adoption/rescues/r1': { status: 200, body: { rescue } },
     });
     renderRoute('/adopt/rescues/r1');
@@ -130,7 +130,7 @@ describe('rescues in the Adopt tab', () => {
 
   it('lets a signed-in user post a review', async () => {
     const fetchMock = mockApi({
-      'GET /api/auth/me': { status: 200, body: { user: demoOwner } },
+      'GET /api/auth/session': { status: 200, body: { user: demoOwner } },
       'GET /api/adoption/rescues/r1': {
         status: 200,
         body: { rescue: { ...rescue, canReview: true } },
@@ -160,7 +160,7 @@ describe('rescues in the Adopt tab', () => {
 
   it('lets a signed-in user report a review with a reason', async () => {
     const fetchMock = mockApi({
-      'GET /api/auth/me': { status: 200, body: { user: demoOwner } },
+      'GET /api/auth/session': { status: 200, body: { user: demoOwner } },
       'GET /api/adoption/rescues/r1': {
         status: 200,
         body: { rescue: { ...rescue, canReview: true } },
@@ -182,7 +182,7 @@ describe('rescues in the Adopt tab', () => {
 
   it('does not offer a review form to the rescue on its own page', async () => {
     mockApi({
-      'GET /api/auth/me': { status: 200, body: { user: rescuerUser } },
+      'GET /api/auth/session': { status: 200, body: { user: rescuerUser } },
       'GET /api/adoption/rescues/r1': { status: 200, body: { rescue: { ...rescue, isMe: true } } },
     });
     renderRoute('/adopt/rescues/r1');
@@ -197,7 +197,7 @@ describe('rescues in the Adopt tab', () => {
 
   it('lets a rescuer save their rescue profile', async () => {
     const fetchMock = mockApi({
-      'GET /api/auth/me': { status: 200, body: { user: rescuerUser } },
+      'GET /api/auth/session': { status: 200, body: { user: rescuerUser } },
       'GET /api/adoption/rescue-profile': { status: 200, body: { profile: null } },
       'PUT /api/adoption/rescue-profile': {
         status: 200,
@@ -231,7 +231,7 @@ describe('rescues in the Adopt tab', () => {
 
   it('lets an admin hide a reported rescue review', async () => {
     const fetchMock = mockApi({
-      'GET /api/auth/me': { status: 200, body: { user: adminUser } },
+      'GET /api/auth/session': { status: 200, body: { user: adminUser } },
       'GET /api/adoption/rescue-reviews/reported': {
         status: 200,
         body: {

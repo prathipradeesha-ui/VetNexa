@@ -1,0 +1,82 @@
+/*
+ * Phones: fewer words and tighter spacing. Desktop shows the full text; on a small screen the
+ * secondary descriptions are left out so the main actions are reached quickly. Nothing a person
+ * needs to act safely is hidden: headings, buttons, results, warnings and form hints stay.
+ */
+.phone-only {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  body .phone-only {
+    display: revert;
+  }
+  body .phone-hide,
+  body .page-header p,
+  body .section__header .muted {
+    display: none;
+  }
+
+  /* Spacing */
+  body .section {
+    padding-block: var(--space-6);
+  }
+  body .page-hero {
+    padding-block: var(--space-5);
+  }
+  body .lead {
+    font-size: var(--text-base);
+  }
+  body .section__header {
+    margin-bottom: var(--space-4);
+  }
+
+  /* Home page: titles carry the cards; their descriptions stay on larger screens. */
+  body .hero {
+    padding-block: var(--space-5) var(--space-6);
+  }
+  body .hero__points,
+  body .audience-card p,
+  body .feature-card p,
+  body .ai-points {
+    display: none;
+  }
+  body .audience-grid,
+  body .feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+  body .audience-card,
+  body .feature-card {
+    padding: var(--space-4);
+  }
+  body .audience-card h3,
+  body .feature-card h3 {
+    margin: 0;
+    font-size: var(--text-base);
+  }
+  body .flow__step {
+    padding: var(--space-4);
+  }
+  body .flow__step p {
+    font-size: var(--text-sm);
+  }
+
+  /* Emergency page: the photo button is on the first screen. */
+  body .emergency-hero .lead {
+    display: none;
+  }
+  body .emergency-jump {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body .emergency-jump .btn {
+    justify-content: center;
+    padding-inline: var(--space-2);
+    font-size: var(--text-sm);
+  }
+  body .emergency-jump .btn--primary {
+    grid-column: 1 / -1;
+    font-size: var(--text-base);
+  }
+}

@@ -81,7 +81,7 @@ const detail = {
 describe('clinic directory', () => {
   it('shows clinics with rating and opening status', async () => {
     mockApi({
-      'GET /api/auth/me': signedOut,
+      'GET /api/auth/session': signedOut,
       'GET /api/clinics': { status: 200, body: { clinics: [summary], total: 1, facets } },
     });
     renderRoute('/clinics');
@@ -98,7 +98,7 @@ describe('clinic directory', () => {
 
   it('turns filters into a shareable address and API query', async () => {
     const fetchMock = mockApi({
-      'GET /api/auth/me': signedOut,
+      'GET /api/auth/session': signedOut,
       'GET /api/clinics': { status: 200, body: { clinics: [summary], total: 1, facets } },
       'GET /api/clinics?city=Kandy': { status: 200, body: { clinics: [], total: 0, facets } },
       'GET /api/clinics?city=Kandy&emergency=true': {
@@ -124,7 +124,7 @@ describe('clinic directory', () => {
 describe('clinic page', () => {
   it('shows contact details, hours, verified vets and reviews', async () => {
     mockApi({
-      'GET /api/auth/me': signedOut,
+      'GET /api/auth/session': signedOut,
       'GET /api/clinics/green-paws': { status: 200, body: { clinic: detail } },
     });
     renderRoute('/clinics/green-paws');
@@ -156,7 +156,7 @@ describe('clinic page', () => {
   it('shows the clinic photo when the clinic has shared one', async () => {
     const photo = '/clinic-photos/green-paws.webp';
     mockApi({
-      'GET /api/auth/me': signedOut,
+      'GET /api/auth/session': signedOut,
       'GET /api/clinics/green-paws': {
         status: 200,
         body: { clinic: { ...detail, imageUrl: photo } },
@@ -170,7 +170,7 @@ describe('clinic page', () => {
 
   it('lets a signed-in owner post a review', async () => {
     const fetchMock = mockApi({
-      'GET /api/auth/me': { status: 200, body: { user: demoOwner } },
+      'GET /api/auth/session': { status: 200, body: { user: demoOwner } },
       'GET /api/clinics/green-paws': { status: 200, body: { clinic: detail } },
       'PUT /api/clinics/green-paws/reviews/mine': {
         status: 200,
@@ -197,7 +197,7 @@ describe('clinic page', () => {
 
   it('explains why veterinarians cannot review', async () => {
     mockApi({
-      'GET /api/auth/me': { status: 200, body: { user: { ...demoOwner, role: 'VET' } } },
+      'GET /api/auth/session': { status: 200, body: { user: { ...demoOwner, role: 'VET' } } },
       'GET /api/clinics/green-paws': { status: 200, body: { clinic: detail } },
     });
     renderRoute('/clinics/green-paws');
@@ -240,7 +240,7 @@ describe('clinic map and near me', () => {
   };
   const bothClinics = () =>
     mockApi({
-      'GET /api/auth/me': signedOut,
+      'GET /api/auth/session': signedOut,
       'GET /api/clinics': { status: 200, body: { clinics: [kandy, colombo], total: 2, facets } },
     });
 
@@ -340,7 +340,7 @@ describe('clinic map and near me', () => {
     const closedNear = { ...colombo, isOpenNow: false, isOpen24Hours: false };
     const openFar = { ...located('n', 'Night Owl Vets', 6.95, 79.86), isOpenNow: true };
     mockApi({
-      'GET /api/auth/me': signedOut,
+      'GET /api/auth/session': signedOut,
       'GET /api/clinics': {
         status: 200,
         body: { clinics: [openFar, closedNear], total: 2, facets },
@@ -358,7 +358,7 @@ describe('clinic map and near me', () => {
 
   it('shows clinics near the estimated town on a computer without GPS, with no typing', async () => {
     mockApi({
-      'GET /api/auth/me': signedOut,
+      'GET /api/auth/session': signedOut,
       'GET /api/clinics': { status: 200, body: { clinics: [kandy, colombo], total: 2, facets } },
       'GET https://ipwho.is/': {
         status: 200,
@@ -398,7 +398,7 @@ describe('clinic map and near me', () => {
 
   it('lets people on a computer choose their location when the device cannot give one', async () => {
     const fetchMock = mockApi({
-      'GET /api/auth/me': signedOut,
+      'GET /api/auth/session': signedOut,
       'GET /api/clinics': { status: 200, body: { clinics: [kandy, colombo], total: 2, facets } },
       'GET https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=lk&limit=5&q=Mattakkuliya':
         {

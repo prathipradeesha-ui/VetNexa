@@ -706,3 +706,9 @@
   border-color: #a33522;
   color: var(--color-white);
 }
+/* Many tabs (administration): wrap onto a second line instead of hiding some off-screen. */
+.tabs--wrap {
+  flex-wrap: wrap;
+  overflow-x: visible;
+  row-gap: 0;
+}

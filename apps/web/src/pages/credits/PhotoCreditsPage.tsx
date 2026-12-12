@@ -103,7 +103,8 @@ export function PhotoCreditsPage() {
           <p className="lead">
             The dogs and cats in our demonstration adoption ads are shown with real photos shared
             under free licences on Wikimedia Commons. Each photo was resized and converted to WebP;
-            nothing else was changed. The animals’ names and stories are fictional.
+            nothing else was changed. The animals’ names and stories are fictional. The photos of
+            Sudu, Luna, Kalu, Rani and Pepper and Salt also appear on the home page.
           </p>
         </div>
       </section>
@@ -125,14 +126,14 @@ export function PhotoCreditsPage() {
               <tbody>
                 {credits.map((credit) => (
                   <tr key={credit.file}>
-                    <td>{credit.animal}</td>
-                    <td>{credit.author}</td>
-                    <td>
+                    <td data-label="Animal">{credit.animal}</td>
+                    <td data-label="Photographer">{credit.author}</td>
+                    <td data-label="Licence">
                       <a href={credit.licence.url} target="_blank" rel="noopener noreferrer">
                         {credit.licence.name}
                       </a>
                     </td>
-                    <td>
+                    <td data-label="Original photo">
                       <a href={commons(credit.file)} target="_blank" rel="noopener noreferrer">
                         {credit.file.replace(/_/g, ' ')}
                       </a>

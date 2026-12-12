@@ -22,7 +22,7 @@ const values = [
   {
     icon: Scale,
     title: 'Trust and transparency',
-    text: 'Veterinarians’ licences are checked before they can see patient records, an administrator approves each rescuer account, and reviews are moderated fairly.',
+    text: 'Vets register with their licence number, owners choose which vet sees each pet’s records, and reviews are moderated fairly.',
   },
 ];
 
