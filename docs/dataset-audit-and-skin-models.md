@@ -166,6 +166,27 @@ openly licensed ones; 2 of the 8 clinic lumps and swellings were called wounds.
   model is better than before but not reliable enough for a safety-related decision.
 - **What would fix it:** more real open-wound photos, ideally 150 or more from 100 or more animals.
 
+### 5e. Decision threshold chosen on validation photos (12 Dec 2026, not deployed)
+
+The 5d models were not retrained. Instead each fold's decision threshold was chosen on that
+fold's **validation** photos only, by a rule fixed before the test results were seen: the highest
+threshold whose validation open-wound recall is at least 0.80. The pass rules were not changed.
+Thresholds by fold: 0.23, 0.65, 0.36, 0.39 and 0.26.
+
+| Check                                   | Rule   | 5d (threshold 0.5) | 5e (validation thresholds)     | Pass |
+| --------------------------------------- | ------ | ------------------ | ------------------------------ | ---- |
+| Open wounds found                       | ≥ 0.80 | 0.65               | **0.77** (37 of 48; 0.64–0.87) | ❌   |
+| "No open wound" correct                 | ≥ 0.85 | 0.88               | **0.63** (336 of 533)          | ❌   |
+| Held-out skin conditions called a wound | ≤ 0.30 | 0.15               | **0.39**                       | ❌   |
+
+- **Result:** a lower threshold finds more wounds (all 5 clinic wounds, 37 of 48 in total) but
+  still not 80 %, and it raises false alarms sharply: 31 % of healthy skin and 39 % of skin
+  conditions are called wounds, and precision falls to 0.16. It fails all three rules, so it was
+  **not connected**.
+- **What it shows:** the model cannot separate open wounds from other skin well enough at any
+  threshold. Moving the threshold only trades missed wounds for false alarms; the limit is the
+  amount of real wound data (about 32 wound photos per fold), not the setting.
+
 ## 6. Safety controls in the live app
 
 | Control              | Where                              | Effect                                                                                                                                                                                                    |
