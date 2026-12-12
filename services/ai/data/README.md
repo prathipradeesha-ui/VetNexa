@@ -43,3 +43,15 @@ they contain stock and website photos their uploaders do not own. The full recor
 | Partner veterinary clinic | Requested. Needs written owner consent, removal of faces, people and house numbers, and university ethics approval |
 
 Results must always be **evaluated on dog and cat photos only**.
+
+## Wikimedia Commons wound search (12 Dec 2026)
+
+To add more real open-wound photos, Wikimedia Commons was searched for 19 dog and cat wound
+phrases (`raw/wikimedia-wounds-2026-12/search.py`). Of 779 results, 207 had an open licence and
+101 mentioned dogs or cats and were not already in the dataset (`candidates.json`). Small previews
+of the 101 were downloaded and every one was checked by eye (`screening.csv`).
+
+**None showed a visible open wound on a dog or cat** (they were paintings, historic and war
+photos, objects, other animals, bandaged or healed animals, eye injuries, or a skin disease), so
+no full-size photos were downloaded and nothing was added to the dataset. The previews are kept
+only as a record of the search.
