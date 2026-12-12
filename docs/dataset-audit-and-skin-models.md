@@ -13,7 +13,7 @@ All numbers come from the files listed at the end. Nothing here is a clinical va
 
 | Collection                | IDs           | Photos | Source                                                          | Labels                                               |
 | ------------------------- | ------------- | ------ | --------------------------------------------------------------- | ---------------------------------------------------- |
-| Clinical                  | VNX-C01–C22   | 22     | A partner veterinary clinic (Sri Lanka)                         | Preliminary AI-assisted, not veterinary-verified     |
+| Clinical                  | VNX-C01–C22   | 22     | PetsVcare Animal Hospital (Dr Sumith)                           | Preliminary AI-assisted, not veterinary-verified     |
 | Supplementary wound       | VNX-P01–P37   | 37     | Openly licensed photos (CC0, CC BY, CC BY-SA, public domain)    | Preliminary AI-assisted, not veterinary-verified     |
 | Reference skin, verified  | VNX-V001–V062 | 62     | Published research dataset (CC BY 4.0) with a consent statement | From the original dataset                            |
 | Reference skin, community | VNX-K001–K779 | 779    | Community-shared collections                                    | From the original dataset; origin not fully verified |
@@ -24,7 +24,7 @@ Each photo is stored as `<ID>_<species>_<what it shows>.jpg` and linked to its o
 - `attribution.csv`, which gives the source, author, licence and required credit for each photo;
 - `VetNexa-Dataset-Documentation-900.xlsx`, the workbook version of the same information.
 
-**Veterinary review.** The partner veterinarian reviewed and approved the 59 clinical and supplementary wound photos **for use**, as reported by the project owner. This is approval for use, not an individual clinical diagnosis. **No photo has a veterinarian-confirmed wound label.** On 12 Dec 2026 the project owner reported that the partner veterinarian also approved the clinical photos **for model training**; before that they were kept out of training and used only for testing.
+**Veterinary review.** Dr Sumith reviewed and approved the 59 clinical and supplementary wound photos **for use**, as reported by the project owner. This is approval for use, not an individual clinical diagnosis. **No photo has a veterinarian-confirmed wound label.** On 12 Dec 2026 the project owner reported that Dr Sumith also approved the clinical photos **for model training**; before that they were kept out of training and used only for testing.
 
 ## 2. Quality audit (`audit/AUDIT-REPORT.md`)
 
@@ -76,7 +76,7 @@ Each photo is stored as `<ID>_<species>_<what it shows>.jpg` and linked to its o
 
 ### 5a. Second real-photo injury model (12 Dec 2026, trained, not deployed)
 
-- **Data added:** the clinic photos approved for training by the partner veterinarian (reported by the project owner): 8 wound or abscess photos as injuries, and 10 photos with no skin wound (eye, mouth, lumps, no visible wound) as "no visible injury". The 62 verified skin photos from another camera were also added as "no visible injury", to stop the model treating an unfamiliar camera as an injury. Four uncertain clinic photos (C01, C07, C16, C20) were left out. Total: 51 injury and 303 no-injury photos, split by animal.
+- **Data added:** the clinic photos approved for training by Dr Sumith (reported by the project owner): 8 wound or abscess photos as injuries, and 10 photos with no skin wound (eye, mouth, lumps, no visible wound) as "no visible injury". The 62 verified skin photos from another camera were also added as "no visible injury", to stop the model treating an unfamiliar camera as an injury. Four uncertain clinic photos (C01, C07, C16, C20) were left out. Total: 51 injury and 303 no-injury photos, split by animal.
 - **A mistake found and fixed:** in the first run the 62 verified photos had no animal ID and were treated as one animal, so all of them landed in the test set and the model never learned from them (test accuracy 8.7 %). That run was discarded; its log is kept. Each of those photos now counts as its own animal.
 - **Pass rule, fixed before the results:** injury recall ≥ 0.80 and no-injury recall ≥ 0.85 on the internal test, and at most 30 % of unseen non-wound skin-condition photos called injuries. The earlier clinic-photo check could not be repeated, because those photos are now in training.
 - **Results (model `injury-efficientnetb0-20261211-2042`, best epoch 6):** internal test of 51 photos, accuracy 90.2 %; injuries found 6 of 7 (recall 0.86, precision 0.60); no-injury photos cleared 40 of 44 (recall 0.91). But on 529 unseen community skin-condition photos, **81.5 % were called injuries** (ringworm, mange, fungal infection and dermatitis most often).
@@ -123,6 +123,25 @@ ones 11 of 19.
   from the clinic camera) and a veterinarian's review of the 62 Needs-review photos. The pipeline
   (labels, groups, leakage audit, cross-validation, evaluation) is ready to rerun as soon as they
   arrive.
+
+### 5c. Clinic photo labels (12 Dec 2026)
+
+Dr Sumith (PetsVcare Animal Hospital) approved the 22 clinic photos for use and training and
+asked the project to label them using reference sources; the project owner reports that he also
+agreed to be named. Each photo was looked at and labelled with the condition it shows and the
+veterinary reference topic used (`clinic-labels-v2.csv`, beside `index.csv`; the photos stay
+private and are not in the repository). These are project labels, **not individual veterinary
+diagnoses**.
+
+| Category                           | Photos                                          | Used for                                        |
+| ---------------------------------- | ----------------------------------------------- | ----------------------------------------------- |
+| Open wound                         | 5 (C08, C14, C15, C21, C22)                     | open-wound examples                             |
+| No open wound: lumps and swellings | 8 (C01, C03, C04, C05, C07, C10, C11, C13)      | "no open wound" examples from the clinic camera |
+| Not a skin photo: mouth and eye    | 9 (C02, C06, C09, C12, C16, C17, C18, C19, C20) | neither task                                    |
+
+With these labels the open-wound pool has 48 open-wound and 533 "no open wound" photos, and
+**Needs review** falls from 62 to 44 (none of them clinic photos). The model results in 5b were
+measured before these labels were added; the pipeline can be rerun with them.
 
 ## 6. Safety controls in the live app
 
