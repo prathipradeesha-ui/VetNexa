@@ -47,8 +47,8 @@ export function ReportAnimalPage() {
         <div>
           <h1>Report an animal in need</h1>
           <p>
-            Your report goes on the rescue list that approved rescuers check. The rescuer who takes
-            it on can contact you.
+            Your report goes on the rescue list that rescuers check. The rescuer who takes it on can
+            contact you.
           </p>
         </div>
       </div>

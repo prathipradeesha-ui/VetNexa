@@ -35,6 +35,7 @@ export function NewAssessmentPage() {
   const status = useAssessmentStatus();
   const create = useCreateAssessment();
   const fileInput = useRef<HTMLInputElement>(null);
+  const galleryInput = useRef<HTMLInputElement>(null);
 
   const [petId, setPetId] = useState(params.get('petId') ?? '');
   const [photo, setPhoto] = useState<File | null>(null);
@@ -257,40 +258,52 @@ export function NewAssessmentPage() {
                   error={errors.photo}
                   hint={`JPG, PNG or WebP, up to ${MAX_MB} MB`}
                 >
+                  {/* On phones the first opens the camera straight away; the second the gallery. */}
                   <input
                     ref={fileInput}
                     id="assessment-photo"
                     type="file"
                     accept={TYPES.join(',')}
-                    // On phones this offers the camera straight away.
                     capture="environment"
                     className="sr-only"
                     onChange={onPhoto}
                   />
-                  <button
-                    type="button"
-                    className={`photo-drop${preview ? ' photo-drop--filled' : ''}`}
-                    onClick={() => fileInput.current?.click()}
-                    aria-describedby="assessment-photo-hint"
-                  >
-                    {preview ? (
+                  <input
+                    ref={galleryInput}
+                    type="file"
+                    accept={TYPES.join(',')}
+                    className="sr-only"
+                    aria-label="Choose a photo from the gallery"
+                    onChange={onPhoto}
+                  />
+                  {preview ? (
+                    <button
+                      type="button"
+                      className="photo-drop photo-drop--filled"
+                      onClick={() => fileInput.current?.click()}
+                      aria-describedby="assessment-photo-hint"
+                    >
                       <img src={preview} alt="Chosen wound photo" />
-                    ) : (
-                      <span className="photo-drop__empty">
-                        <ImageUp size={28} aria-hidden="true" />
-                        Choose or take a photo
-                      </span>
-                    )}
-                  </button>
-                  {preview && (
-                    <Button
-                      variant="secondary"
-                      size="sm"
+                    </button>
+                  ) : null}
+                  <div className="guest-check__photo-buttons">
+                    <button
+                      type="button"
+                      className={`btn ${preview ? 'btn--secondary btn--sm' : 'btn--primary guest-check__camera'}`}
                       onClick={() => fileInput.current?.click()}
                     >
-                      <Camera size={16} aria-hidden="true" /> Change photo
-                    </Button>
-                  )}
+                      <Camera size={preview ? 16 : 22} aria-hidden="true" />{' '}
+                      {preview ? 'Retake' : 'Take a photo'}
+                    </button>
+                    <button
+                      type="button"
+                      className={`btn btn--secondary${preview ? ' btn--sm' : ''}`}
+                      onClick={() => galleryInput.current?.click()}
+                    >
+                      <ImageUp size={preview ? 16 : 18} aria-hidden="true" />{' '}
+                      {preview ? 'Choose another' : 'Upload from gallery'}
+                    </button>
+                  </div>
                 </FieldWrapper>
 
                 <FieldWrapper

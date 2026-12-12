@@ -29,7 +29,7 @@ const clinic: ClinicSummary = {
   reviewCount: 2,
   imageUrl: null,
 };
-const clinicsUrl = 'GET /api/clinics?emergency=true';
+const clinicsUrl = 'GET /api/clinics';
 
 function goOffline() {
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
@@ -58,6 +58,7 @@ describe('saved emergency clinic list', () => {
       longitude: 79.86,
       phone: '0112345678',
       isOpen24Hours: true,
+      hasEmergency: true,
     });
   });
 
@@ -98,7 +99,7 @@ describe('danger-sign rule', () => {
 describe('emergency page offline', () => {
   it('saves the clinic list while online', async () => {
     mockApi({
-      'GET /api/auth/me': signedOut,
+      'GET /api/auth/session': signedOut,
       'GET /api/emergency/status': { status: 200, body: { available: true, demoModel: true } },
       [clinicsUrl]: { status: 200, body: { clinics: [clinic], total: 1, facets: {} } },
     });
@@ -113,7 +114,7 @@ describe('emergency page offline', () => {
     goOffline();
     renderRoute('/emergency');
 
-    const clinics = (await screen.findByRole('heading', { name: /Emergency clinics/ })).closest(
+    const clinics = (await screen.findByRole('heading', { name: /Nearest vet clinics/ })).closest(
       'section',
     )!;
     expect(
@@ -127,7 +128,7 @@ describe('emergency page offline', () => {
 
     const wound = screen.getByRole('heading', { name: /Check a wound/ }).closest('section')!;
     expect(wound).toHaveTextContent('The photo check needs an internet connection');
-    expect(within(wound).queryByLabelText('Photo of the wound or skin')).not.toBeInTheDocument();
+    expect(within(wound).queryByLabelText(/Photo of the wound or skin/)).not.toBeInTheDocument();
 
     await userEvent.click(within(wound).getByRole('checkbox', { name: /Seizure/ }));
     await userEvent.click(within(wound).getByRole('button', { name: 'Check danger signs' }));
@@ -168,7 +169,7 @@ describe('emergency page offline', () => {
     const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     let reachable = false;
     mockApi({
-      'GET /api/auth/me': signedOut,
+      'GET /api/auth/session': signedOut,
       'GET /api/emergency/status': () =>
         reachable ? { status: 200, body: { available: true, demoModel: true } } : { status: 503 },
       [clinicsUrl]: () =>
@@ -186,7 +187,7 @@ describe('emergency page offline', () => {
     });
     expect((await screen.findAllByText('Colombo 24h Animal Hospital')).length).toBeGreaterThan(0);
     expect(screen.queryByText(/clinic list saved on this phone/)).not.toBeInTheDocument();
-    expect(await screen.findByLabelText('Photo of the wound or skin')).toBeInTheDocument();
+    expect(await screen.findByLabelText(/Photo of the wound or skin/)).toBeInTheDocument();
   });
 
   it('still shows the first-aid guides', async () => {

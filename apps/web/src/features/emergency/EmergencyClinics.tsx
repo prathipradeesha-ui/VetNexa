@@ -24,7 +24,8 @@ const savedDate = (iso: string) =>
   new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 
 /**
- * Emergency and 24-hour clinics, nearest first once the user shares their location. Without
+ * Vet clinics nearest first once the user shares their location, with emergency and 24-hour
+ * clinics marked. Without
  * internet it uses the list saved on the phone, so the call buttons still work.
  */
 export function EmergencyClinics() {
@@ -88,7 +89,7 @@ export function EmergencyClinics() {
   return (
     <section className="card emergency-section" aria-labelledby="emergency-clinics-title">
       <h2 id="emergency-clinics-title" className="card-title">
-        <Siren size={20} aria-hidden="true" /> Emergency clinics
+        <Siren size={20} aria-hidden="true" /> Nearest vet clinics
       </h2>
       <div className="emergency-clinics__actions">
         <Button
@@ -129,7 +130,7 @@ export function EmergencyClinics() {
       )}
       {search.isSuccess && clinics.length === 0 && (
         <p>
-          No emergency clinics are listed yet. <Link to="/clinics">See all clinics</Link>.
+          No clinics are listed yet. <Link to="/clinics">See all clinics</Link>.
         </p>
       )}
       {me && places.length > 0 && (
@@ -147,6 +148,9 @@ export function EmergencyClinics() {
               distanceKm: distance,
             }))}
           height={300}
+          onPick={(position) =>
+            tracker.choose({ position, label: 'the spot you tapped on the map' })
+          }
         />
       )}
       {!me && places.length > 0 && (
@@ -166,7 +170,13 @@ export function EmergencyClinics() {
               <strong>{clinic.name}</strong>
               <span>
                 {clinic.city}
-                {clinic.isOpen24Hours ? ' · Open 24 hours' : clinic.isOpenNow ? ' · Open now' : ''}
+                {clinic.isOpen24Hours
+                  ? ' · Open 24 hours'
+                  : clinic.hasEmergency
+                    ? ' · Emergency care'
+                    : clinic.isOpenNow
+                      ? ' · Open now'
+                      : ''}
                 {distance !== null && ` · ${formatDistance(distance)}`}
               </span>
             </div>

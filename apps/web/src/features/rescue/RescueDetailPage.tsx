@@ -1,4 +1,5 @@
 import { RESCUE_URGENCY_LABELS, SPECIES_LABELS } from '@vetnexa/shared';
+import { TriageBadge } from '../assessments/TriageExplanation';
 import { ArrowLeft, ExternalLink, HandHeart, MapPin, Phone } from 'lucide-react';
 import { Link, useLocation, useParams } from 'react-router';
 import { MapView } from '../../components/maps/MapView';
@@ -45,8 +46,8 @@ function ReportDetail({ report }: { report: RescueReport }) {
     <>
       {(location.state as { created?: boolean } | null)?.created && (
         <Alert tone="success" title="Thank you for reporting">
-          Your report is now on the rescue list, where approved rescuers can see it. Adding a photo
-          helps them recognise the animal.
+          Your report is now on the rescue list, where rescuers can see it. Adding a photo helps
+          them recognise the animal.
         </Alert>
       )}
       <div className="page-header">
@@ -82,6 +83,14 @@ function ReportDetail({ report }: { report: RescueReport }) {
                 <dt>Urgency</dt>
                 <dd>{RESCUE_URGENCY_LABELS[report.urgency]}</dd>
               </div>
+              {report.woundCheck && (
+                <div>
+                  <dt>Wound check</dt>
+                  <dd>
+                    <TriageBadge outcome={report.woundCheck.triage} /> {report.woundCheck.summary}
+                  </dd>
+                </div>
+              )}
               <div>
                 <dt>Location</dt>
                 <dd>

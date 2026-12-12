@@ -283,6 +283,9 @@ export function ClinicsPage() {
                 accuracyM={currentAccuracyM(live.state)}
                 clinics={liveMapClinics}
                 radiusKm={radiusKm}
+                onPick={(position) =>
+                  live.choose({ position, label: 'the spot you tapped on the map' })
+                }
               />
             </section>
           )}

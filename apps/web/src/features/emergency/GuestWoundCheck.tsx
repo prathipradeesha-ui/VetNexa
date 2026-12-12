@@ -1,10 +1,13 @@
 import { TRIAGE_OUTCOME_LABELS, type GuestAssessmentResult } from '@vetnexa/shared';
-import { Camera, ImageUp, MapPin, ScanSearch, UserPlus } from 'lucide-react';
+import { Camera, ImageUp, MapPin, Megaphone, ScanSearch, UserPlus } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
 import { DemoModelNotice, percent, photoWasUsed } from '../assessments/AssessmentBits';
+import { FirstAidNow } from '../assessments/FirstAidNow';
+import { FollowUpQuestions, followUpPlan } from '../assessments/FollowUpQuestions';
+import { LikelyProblem } from '../assessments/LikelyProblem';
 import { SkinCheckPanel } from '../assessments/SkinCheckPanel';
 import { UrgentClinicFinder } from '../clinics/UrgentClinicFinder';
 import { SymptomEvidencePanel } from '../assessments/SymptomEvidencePanel';
@@ -31,11 +34,23 @@ const MAX_MB = 5;
 export function GuestResult({
   result,
   onAgain,
+  refine,
+  reportLink = false,
 }: {
   result: GuestAssessmentResult;
   onAgain: () => void;
+  /** Offer to report the animal to rescuers with this result (emergency page). */
+  reportLink?: boolean;
+  /** Follow-up questions that run the same check again with the extra answers. */
+  refine?: {
+    draft: DraftAnswers;
+    pending: boolean;
+    refined: boolean;
+    onRefine: (next: DraftAnswers) => void;
+  };
 }) {
   const { data: user } = useCurrentUser();
+  const plan = refine ? followUpPlan(result, refine.draft) : null;
   return (
     <div className="guest-result" aria-live="polite">
       {result.demoModel && <DemoModelNotice />}
@@ -48,6 +63,7 @@ export function GuestResult({
           <TriageBadge outcome={result.triage} />
         </div>
         <p className="assessment-verdict__meaning">{OUTCOME_MEANING[result.triage]}</p>
+        <LikelyProblem answers={result.answers} skinCheck={result.skinCheck} />
         {result.status === 'ASSESSED' &&
           result.confidence !== null &&
           photoWasUsed(result.triageDetails) && (
@@ -55,7 +71,8 @@ export function GuestResult({
           )}
         <h4 className="assessment-verdict__subtitle">What to do now</h4>
         <p>{result.guidance}</p>
-        {result.referToVet && (
+        <FirstAidNow answers={result.answers} skinCheck={result.skinCheck} />
+        {result.referToVet && result.triage !== 'URGENT' && result.triage !== 'CONSULT' && (
           <div className="refer-box">
             <MapPin size={20} aria-hidden="true" />
             <div>
@@ -73,7 +90,24 @@ export function GuestResult({
         )}
         <p className="chat-disclaimer">{result.disclaimer}</p>
       </div>
-      {result.triage === 'URGENT' && <UrgentClinicFinder headingLevel="h3" />}
+      {refine?.refined && (
+        <p className="follow-up__done" role="status">
+          Updated with your extra answers.
+        </p>
+      )}
+      {refine && plan && (
+        <FollowUpQuestions
+          // A new plan starts with the answers given so far.
+          key={plan.questions.join()}
+          plan={plan}
+          draft={refine.draft}
+          pending={refine.pending}
+          onRefine={refine.onRefine}
+        />
+      )}
+      {(result.triage === 'URGENT' || result.triage === 'CONSULT') && (
+        <UrgentClinicFinder headingLevel="h3" urgent={result.triage === 'URGENT'} />
+      )}
       <TriageExplanation details={result.triageDetails} />
       <SymptomEvidencePanel answers={result.answers} symptoms={result.symptoms} />
       <SkinCheckPanel skinCheck={result.skinCheck} />
@@ -82,6 +116,11 @@ export function GuestResult({
           This result was <strong>not saved</strong>, and your photo was not stored.
         </p>
         <div className="guest-result__buttons">
+          {reportLink && (
+            <a href="#report-title" className="btn btn--secondary">
+              <Megaphone size={18} aria-hidden="true" /> Not your pet? Report it to rescuers
+            </a>
+          )}
           <Button variant="secondary" onClick={onAgain}>
             <ScanSearch size={18} aria-hidden="true" /> Check another photo
           </Button>
@@ -97,18 +136,26 @@ export function GuestResult({
 }
 
 /**
- * Wound check for emergencies, without an account: choose dog or cat, tick any urgent signs,
- * optionally answer the symptom questions, then take or upload a photo.
+ * Wound check for emergencies, without an account. The photo comes first (one tap opens the
+ * camera), then dog or cat and the urgent signs as quick taps; the symptom questions are optional.
  */
-export function GuestWoundCheck() {
+export function GuestWoundCheck({
+  onResult,
+}: {
+  /** Called with each new result, so the rescue report on the page can attach it. */
+  onResult?: (result: GuestAssessmentResult | null) => void;
+} = {}) {
   const status = useEmergencyStatus();
   const check = useGuestAssessment();
-  const fileInput = useRef<HTMLInputElement>(null);
+  const cameraInput = useRef<HTMLInputElement>(null);
+  const galleryInput = useRef<HTMLInputElement>(null);
   const [species, setSpecies] = useState<'DOG' | 'CAT' | ''>('');
   const [answers, setAnswers] = useState<DraftAnswers>(emptyAnswers);
   const [photo, setPhoto] = useState<File | null>(null);
-  const [understood, setUnderstood] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // The result on screen. It stays while follow-up answers are being checked again.
+  const [result, setResult] = useState<GuestAssessmentResult | null>(null);
+  const [refined, setRefined] = useState(false);
 
   const preview = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo]);
   useEffect(
@@ -136,20 +183,59 @@ export function GuestWoundCheck() {
     const next: Record<string, string> = {};
     if (!species) next.species = 'Please choose dog or cat';
     if (!photo) next.photo = 'Please take or choose a photo';
-    if (!understood) next.understood = 'Please confirm you understand this is not a diagnosis';
     setErrors(next);
     if (Object.keys(next).length > 0 || !photo || !species) return;
-    check.mutate({ species, photo, answers: toPayload(answers) });
+    check.mutate(
+      { species, photo, answers: toPayload(answers) },
+      {
+        onSuccess: (data) => {
+          setResult(data);
+          onResult?.(data);
+        },
+      },
+    );
   };
 
   const reset = () => {
     check.reset();
+    setResult(null);
+    onResult?.(null);
+    setRefined(false);
     setPhoto(null);
     setAnswers(emptyAnswers());
-    setUnderstood(false);
   };
 
-  if (check.isSuccess) return <GuestResult result={check.data} onAgain={reset} />;
+  const onRefine = (next: DraftAnswers) => {
+    if (!photo || !species) return;
+    setAnswers(next);
+    setRefined(true);
+    check.mutate(
+      { species, photo, answers: toPayload(next) },
+      {
+        onSuccess: (data) => {
+          setResult(data);
+          onResult?.(data);
+        },
+      },
+    );
+  };
+  if (result)
+    return (
+      <>
+        <GuestResult
+          result={result}
+          onAgain={reset}
+          reportLink={Boolean(onResult)}
+          refine={{
+            draft: answers,
+            pending: check.isPending,
+            refined: refined && check.isSuccess,
+            onRefine,
+          }}
+        />
+        {refined && check.isError && <Alert tone="error">{check.error.message}</Alert>}
+      </>
+    );
 
   const qualityProblems = photoQualityProblems(check.error);
   const unavailable = status.isSuccess && !status.data.available;
@@ -163,8 +249,70 @@ export function GuestWoundCheck() {
         </Alert>
       )}
 
+      <div className="field guest-check__photo">
+        <span className="field__label" id="guest-photo-label">
+          1. Photo of the wound or skin
+        </span>
+        {/* On phones the first opens the camera straight away; the second opens the gallery. */}
+        <input
+          ref={cameraInput}
+          id="guest-photo"
+          type="file"
+          accept={TYPES.join(',')}
+          capture="environment"
+          className="sr-only"
+          aria-labelledby="guest-photo-label"
+          onChange={onPhoto}
+        />
+        <input
+          ref={galleryInput}
+          id="guest-photo-gallery"
+          type="file"
+          accept={TYPES.join(',')}
+          className="sr-only"
+          aria-label="Choose a photo from the gallery"
+          onChange={onPhoto}
+        />
+        {preview ? (
+          <button
+            type="button"
+            className="photo-drop photo-drop--filled"
+            onClick={() => cameraInput.current?.click()}
+          >
+            <img src={preview} alt="Chosen photo" />
+          </button>
+        ) : (
+          <div className="guest-check__photo-buttons">
+            <button
+              type="button"
+              className="btn btn--primary guest-check__camera"
+              onClick={() => cameraInput.current?.click()}
+            >
+              <Camera size={22} aria-hidden="true" /> Take a photo
+            </button>
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={() => galleryInput.current?.click()}
+            >
+              <ImageUp size={18} aria-hidden="true" /> Upload from gallery
+            </button>
+          </div>
+        )}
+        {preview && (
+          <div className="guest-check__photo-buttons">
+            <Button variant="secondary" size="sm" onClick={() => cameraInput.current?.click()}>
+              <Camera size={16} aria-hidden="true" /> Retake
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => galleryInput.current?.click()}>
+              <ImageUp size={16} aria-hidden="true" /> Choose another
+            </Button>
+          </div>
+        )}
+        {errors.photo && <span className="field__error">{errors.photo}</span>}
+      </div>
       <fieldset className="question">
-        <legend className="question__legend">Is it a dog or a cat?</legend>
+        <legend className="question__legend">2. Is it a dog or a cat?</legend>
         <div className="option-grid option-grid--two">
           {(['DOG', 'CAT'] as const).map((value) => (
             <label key={value} className="option">
@@ -184,44 +332,9 @@ export function GuestWoundCheck() {
       <RedFlagQuestions value={answers} onChange={setAnswers} />
 
       <details className="guest-check__symptoms">
-        <summary>Answer symptom questions (recommended, about 1 minute)</summary>
+        <summary>Add more detail (optional, makes the check more accurate)</summary>
         <SymptomQuestionList value={answers} onChange={setAnswers} />
       </details>
-
-      <div className="field">
-        <label htmlFor="guest-photo" className="field__label">
-          Photo of the wound or skin
-        </label>
-        <input
-          ref={fileInput}
-          id="guest-photo"
-          type="file"
-          accept={TYPES.join(',')}
-          capture="environment"
-          className="sr-only"
-          onChange={onPhoto}
-        />
-        <button
-          type="button"
-          className={`photo-drop${preview ? ' photo-drop--filled' : ''}`}
-          onClick={() => fileInput.current?.click()}
-        >
-          {preview ? (
-            <img src={preview} alt="Chosen photo" />
-          ) : (
-            <span className="photo-drop__empty">
-              <Camera size={28} aria-hidden="true" />
-              Take a photo or choose one
-            </span>
-          )}
-        </button>
-        {preview && (
-          <Button variant="secondary" size="sm" onClick={() => fileInput.current?.click()}>
-            <ImageUp size={16} aria-hidden="true" /> Change photo
-          </Button>
-        )}
-        {errors.photo && <span className="field__error">{errors.photo}</span>}
-      </div>
 
       {qualityProblems && (
         <Alert tone="warning" title="This photo cannot be assessed reliably">
@@ -234,19 +347,9 @@ export function GuestWoundCheck() {
       )}
       {check.isError && !qualityProblems && <Alert tone="error">{check.error.message}</Alert>}
 
-      <div className="field">
-        <label className="pet-form__checkbox">
-          <input
-            type="checkbox"
-            checked={understood}
-            onChange={(event) => setUnderstood(event.target.checked)}
-          />
-          I understand this is a preliminary AI check, not a diagnosis, and that it does not replace
-          a veterinarian.
-        </label>
-        {errors.understood && <span className="field__error">{errors.understood}</span>}
-      </div>
-
+      <p className="field__hint guest-check__notice">
+        This is a quick AI check, not a diagnosis, and it does not replace a veterinarian.
+      </p>
       <Button
         type="submit"
         loading={check.isPending}

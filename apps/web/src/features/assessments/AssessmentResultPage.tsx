@@ -14,6 +14,8 @@ import {
   photoWasUsed,
 } from './AssessmentBits';
 import { FollowUpCard } from './FollowUpCard';
+import { FirstAidNow } from './FirstAidNow';
+import { LikelyProblem } from './LikelyProblem';
 import { SkinCheckPanel } from './SkinCheckPanel';
 import { SymptomEvidencePanel } from './SymptomEvidencePanel';
 import { OUTCOME_MEANING, TriageBadge, TriageExplanation } from './TriageExplanation';
@@ -76,6 +78,7 @@ export function AssessmentResultPage() {
             <TriageBadge outcome={result.triage} />
           </div>
           <p className="assessment-verdict__meaning">{OUTCOME_MEANING[result.triage]}</p>
+          <LikelyProblem answers={result.answers} skinCheck={result.skinCheck} />
 
           {!uncertain && photoUsed && (
             <div className="result-confidence">
@@ -111,6 +114,7 @@ export function AssessmentResultPage() {
 
           <h3 className="assessment-verdict__subtitle">What to do now</h3>
           <p>{result.guidance}</p>
+          <FirstAidNow answers={result.answers} skinCheck={result.skinCheck} />
 
           {result.referToVet ? (
             <div className="refer-box">

@@ -1,4 +1,10 @@
-import type { RescueReportData, RescueStatus, RescueUrgency, Species } from '@vetnexa/shared';
+import type {
+  RescueReportData,
+  RescueStatus,
+  RescueUrgency,
+  Species,
+  TriageOutcome,
+} from '@vetnexa/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, apiUpload } from '../../lib/api';
 
@@ -16,6 +22,8 @@ export interface RescueReport {
   urgency: RescueUrgency;
   status: RescueStatus;
   photoUrl: string | null;
+  /** A wound check the reporter attached (preliminary, not a diagnosis). */
+  woundCheck: { triage: TriageOutcome; summary: string | null } | null;
   createdAt: string;
   updatedAt: string;
   reporter: { name: string; phone: string | null; isMe: boolean; isGuest: boolean };

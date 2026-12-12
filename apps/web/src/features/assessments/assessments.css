@@ -691,3 +691,103 @@ li:last-child > .assessment-row {
     flex: 1 1 auto;
   }
 }
+
+/* ── Possible problem (under the triage outcome) ── */
+.likely-problem {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  margin: var(--space-3) 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-mint);
+  border: 1px solid var(--color-border);
+}
+.likely-problem__icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--color-primary);
+}
+.likely-problem__title {
+  display: block;
+  font-size: var(--text-xs);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.likely-problem__line {
+  margin: var(--space-1) 0;
+}
+.likely-problem__line strong {
+  font-size: var(--text-lg, 1.1rem);
+  color: var(--color-navy);
+}
+.likely-problem p:last-child {
+  margin-bottom: 0;
+}
+.first-aid-now {
+  margin: var(--space-3) 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border-left: 4px solid var(--color-danger);
+  background: color-mix(in srgb, var(--color-danger) 6%, transparent);
+}
+.first-aid-now__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+}
+.first-aid-now__steps {
+  margin: 0 0 var(--space-2);
+  padding-left: var(--space-5);
+}
+.first-aid-now__steps li + li {
+  margin-top: var(--space-1);
+}
+.first-aid-now__avoid {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+.first-aid-now__avoid li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.first-aid-now__avoid svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--color-danger);
+}
+/* Follow-up questions under a result: "Help us refine this result". */
+.follow-up {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+  border-left: 4px solid var(--color-primary);
+}
+.follow-up .card-title {
+  margin: 0;
+}
+.follow-up__done {
+  margin: var(--space-3) 0 0;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+/* Photo: one big camera button, with the gallery as the second choice. */
+.guest-check__photo-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.guest-check__camera {
+  flex: 1 1 100%;
+  justify-content: center;
+  min-height: 56px;
+  font-size: var(--text-lg);
+}

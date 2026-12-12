@@ -125,6 +125,8 @@ const clinicsNearby = {
 const phoneAt = (latitude: number, longitude: number) =>
   vi.stubGlobal('navigator', {
     ...navigator,
+    userAgent: navigator.userAgent,
+    platform: navigator.platform,
     onLine: true,
     geolocation: {
       watchPosition: (ok: PositionCallback) => {
@@ -151,7 +153,7 @@ afterEach(() => {
 describe('wound check history', () => {
   it('lists earlier results with severity and a demo-model label', async () => {
     mockApi({
-      'GET /api/auth/me': signedInOwner,
+      'GET /api/auth/session': signedInOwner,
       'GET /api/assessments': { status: 200, body: { assessments: [result] } },
       'GET /api/assessments/status': available,
     });
@@ -182,7 +184,7 @@ describe('wound check history', () => {
     };
     const unsure = { ...result, id: 'a-3', status: 'UNCERTAIN', triage: 'UNABLE' };
     mockApi({
-      'GET /api/auth/me': signedInOwner,
+      'GET /api/auth/session': signedInOwner,
       'GET /api/assessments': { status: 200, body: { assessments: [setAside, unsure] } },
       'GET /api/assessments/status': available,
     });
@@ -200,7 +202,7 @@ describe('wound check history', () => {
 
   it('explains when the AI service is unavailable', async () => {
     mockApi({
-      'GET /api/auth/me': signedInOwner,
+      'GET /api/auth/session': signedInOwner,
       'GET /api/assessments': { status: 200, body: { assessments: [] } },
       'GET /api/assessments/status': {
         status: 200,
@@ -215,7 +217,7 @@ describe('wound check history', () => {
 describe('new wound check', () => {
   const setup = (extra: Record<string, unknown> = {}) =>
     mockApi({
-      'GET /api/auth/me': signedInOwner,
+      'GET /api/auth/session': signedInOwner,
       'GET /api/assessments/status': available,
       'GET /api/pets': { status: 200, body: { pets: [pet('pet-1', 'Bruno', 'DOG')] } },
       ...extra,
@@ -390,7 +392,7 @@ describe('new wound check', () => {
 describe('wound check result', () => {
   it('explains how the symptom answers were used', async () => {
     mockApi({
-      'GET /api/auth/me': signedInOwner,
+      'GET /api/auth/session': signedInOwner,
       'GET /api/assessments/a-1': {
         status: 200,
         body: {
@@ -436,7 +438,7 @@ describe('wound check result', () => {
 
   it('says when no symptom answers were given', async () => {
     mockApi({
-      'GET /api/auth/me': signedInOwner,
+      'GET /api/auth/session': signedInOwner,
       'GET /api/assessments/a-1': {
         status: 200,
         body: { assessment: { ...result, answers: null, symptoms: null } },
@@ -448,7 +450,7 @@ describe('wound check result', () => {
 
   it('shows the nearest clinic from the live location on an urgent result, with directions', async () => {
     mockApi({
-      'GET /api/auth/me': signedInOwner,
+      'GET /api/auth/session': signedInOwner,
       'GET /api/assessments/a-1': {
         status: 200,
         body: { assessment: { ...result, triage: 'URGENT', severity: 'SEVERE' } },
@@ -473,16 +475,18 @@ describe('wound check result', () => {
       'https://www.google.com/maps/dir/?api=1&destination=6.91%2C79.86',
     );
     expect(within(finder).getByText(/Live location on/)).toBeInTheDocument();
+    // The map of the user's exact location and the clinics (drawn without any key).
     expect(
-      within(finder)
-        .getByTitle(/vet clinics around you/)
-        .getAttribute('src'),
-    ).toContain('ll=6.9,79.85');
+      await within(finder).findByRole('region', { name: /exact location/ }),
+    ).toBeInTheDocument();
+    expect(
+      within(finder).getByRole('link', { name: /All vets near you in Google Maps/ }),
+    ).toHaveAttribute('href', expect.stringContaining('@6.9,79.85'));
   });
 
   it('shows severity, confidence, guidance, referral and disclaimer', async () => {
     mockApi({
-      'GET /api/auth/me': signedInOwner,
+      'GET /api/auth/session': signedInOwner,
       'GET /api/assessments/a-1': { status: 200, body: { assessment: result } },
     });
     renderRoute('/dashboard/assessments/a-1');
@@ -522,7 +526,7 @@ describe('wound check result', () => {
       },
     };
     mockApi({
-      'GET /api/auth/me': signedInOwner,
+      'GET /api/auth/session': signedInOwner,
       'GET /api/assessments/a-1': { status: 200, body: { assessment: setAside } },
     });
     renderRoute('/dashboard/assessments/a-1');
@@ -558,7 +562,7 @@ describe('wound check result', () => {
       },
     };
     mockApi({
-      'GET /api/auth/me': signedInOwner,
+      'GET /api/auth/session': signedInOwner,
       'GET /api/assessments/a-1': { status: 200, body: { assessment: urgent } },
       'GET /api/clinics': clinicsNearby,
     });
@@ -576,7 +580,7 @@ describe('wound check result', () => {
 
   it('does not show a confidence figure for an uncertain result', async () => {
     mockApi({
-      'GET /api/auth/me': signedInOwner,
+      'GET /api/auth/session': signedInOwner,
       'GET /api/assessments/a-1': {
         status: 200,
         body: {
@@ -599,9 +603,63 @@ describe('wound check result', () => {
     expect(screen.getByText(/We recommend a veterinarian/)).toBeInTheDocument();
   });
 
+  it('names the possible problem from the answers and the skin check', async () => {
+    mockApi({
+      'GET /api/auth/session': signedInOwner,
+      'GET /api/assessments/a-1': {
+        status: 200,
+        body: {
+          assessment: {
+            ...result,
+            answers: {
+              redFlags: [],
+              bodyLocation: 'head_face',
+              duration: '1_3_days',
+              cause: 'bite_fight',
+              signs: ['swelling', 'pus'],
+              appetite: null,
+              energy: null,
+              pain: null,
+            },
+            skinCheck: {
+              status: 'SUGGESTED',
+              condition: 'mange',
+              label: 'Mange or scabies (mites)',
+              confidence: 0.9,
+              advice: 'The skin looks most like mange.',
+              probabilities: { mange: 0.9, healthy: 0.1 },
+              modelVersion: 'skin-test',
+            },
+          },
+        },
+      },
+    });
+    renderRoute('/dashboard/assessments/a-1');
+
+    const box = await screen.findByRole('note', { name: 'Possible problem' });
+    expect(within(box).getByText('Possible infected wound or abscess')).toBeInTheDocument();
+    expect(within(box).getByText(/from what you described/)).toBeInTheDocument();
+    expect(within(box).getByText('Mange or scabies (mites)')).toBeInTheDocument();
+    expect(within(box).getByText(/not a diagnosis/)).toBeInTheDocument();
+  });
+
+  it('says plainly when the possible problem cannot be told', async () => {
+    mockApi({
+      'GET /api/auth/session': signedInOwner,
+      'GET /api/assessments/a-1': {
+        status: 200,
+        body: { assessment: { ...result, answers: null, skinCheck: null } },
+      },
+    });
+    renderRoute('/dashboard/assessments/a-1');
+
+    const box = await screen.findByRole('note', { name: 'Possible problem' });
+    expect(within(box).getByText(/cannot tell what the problem is/)).toBeInTheDocument();
+  });
+
   it('shows the advisory skin check without changing the triage', async () => {
     mockApi({
-      'GET /api/auth/me': signedInOwner,
+      'GET /api/auth/session': signedInOwner,
       'GET /api/assessments/a-1': {
         status: 200,
         body: {
@@ -638,7 +696,7 @@ describe('wound check result', () => {
 
   it('marks a skin model that has not passed external validation', async () => {
     mockApi({
-      'GET /api/auth/me': signedInOwner,
+      'GET /api/auth/session': signedInOwner,
       'GET /api/assessments/a-1': {
         status: 200,
         body: {
@@ -668,7 +726,7 @@ describe('wound check result', () => {
 
   it('adds a see-a-vet note when the photo looks unlike healthy skin', async () => {
     mockApi({
-      'GET /api/auth/me': signedInOwner,
+      'GET /api/auth/session': signedInOwner,
       'GET /api/assessments/a-1': {
         status: 200,
         body: {
@@ -704,7 +762,7 @@ describe('wound check result', () => {
 
   it('hides the skin check when none was made', async () => {
     mockApi({
-      'GET /api/auth/me': signedInOwner,
+      'GET /api/auth/session': signedInOwner,
       'GET /api/assessments/a-1': { status: 200, body: { assessment: result } },
     });
     renderRoute('/dashboard/assessments/a-1');
@@ -729,7 +787,7 @@ describe('wound follow-up check-ins', () => {
   it('plans a follow-up from the result', async () => {
     let planned = false;
     const fetchMock = mockApi({
-      'GET /api/auth/me': signedInOwner,
+      'GET /api/auth/session': signedInOwner,
       'GET /api/assessments/a-1': () => ({
         status: 200,
         body: { assessment: { ...result, followUps: planned ? [followUp] : [] } },
@@ -754,7 +812,7 @@ describe('wound follow-up check-ins', () => {
   it('records a worse wound and tells the owner to see a vet', async () => {
     let answered = false;
     const fetchMock = mockApi({
-      'GET /api/auth/me': signedInOwner,
+      'GET /api/auth/session': signedInOwner,
       'GET /api/assessments/a-1': () => ({
         status: 200,
         body: {

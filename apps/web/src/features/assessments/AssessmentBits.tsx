@@ -38,9 +38,13 @@ export function DemoModelNotice() {
     <div className="demo-notice" role="note">
       <FlaskConical size={20} aria-hidden="true" />
       <p>
-        <strong>Demonstration model.</strong> The model running now was trained on computer-drawn
-        test images, not real wound photos, so this result says nothing about your pet. It shows how
-        the feature works while real veterinary data is being collected.
+        <strong>Demonstration model.</strong>{' '}
+        <span className="phone-only">Do not rely on it to name the wound type.</span>
+        <span className="phone-hide">
+          The wound-type photo model is still a practice model (trained on drawn images, not real
+          wounds), so do not rely on it to name the wound. The urgency also uses your answers, and
+          any danger sign always makes the result urgent.
+        </span>
       </p>
     </div>
   );

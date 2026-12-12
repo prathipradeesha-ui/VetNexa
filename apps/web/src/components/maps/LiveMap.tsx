@@ -7,18 +7,14 @@ import {
   Pin,
   useMap,
 } from '@vis.gl/react-google-maps';
-import { ExternalLink, Phone } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Phone } from 'lucide-react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { MapLoadingMessage, useMapFrameLoading } from './MapLoading';
 import {
-  distanceKm,
   formatDistance,
   GOOGLE_MAPS_API_KEY,
   GOOGLE_MAPS_MAP_ID,
   hasInteractiveMaps,
-  nearbyVetsEmbedUrl,
-  nearbyVetsUrl,
   type LatLng,
 } from '../../lib/maps';
 
@@ -31,22 +27,18 @@ export interface LiveMapClinic {
   distanceKm: number | null;
 }
 
-interface LiveMapProps {
+export interface LiveMapProps {
   position: LatLng;
   accuracyM: number;
   clinics: LiveMapClinic[];
   /** Search radius drawn around the user; the map zooms to fit it. */
   radiusKm?: number | null;
   height?: number;
+  /** Called with the place the user taps on the map, to correct a rough location. */
+  onPick?: (position: LatLng) => void;
 }
 
-/** The keyless map reloads when it moves, so it re-centres only after a real distance. */
-const RECENTRE_AFTER_M = 300;
-
-/**
- * A zoom level for the chosen radius. Google only labels clinics when zoomed in a little, so the
- * free map never zooms out further than 13; the radius buttons still filter the list.
- */
+/** A zoom level for the chosen radius (the Google map with a key). */
 export function zoomForRadius(radiusKm: number | null | undefined) {
   if (radiusKm === null || radiusKm === undefined) return 13;
   if (radiusKm <= 2) return 15;
@@ -54,100 +46,30 @@ export function zoomForRadius(radiusKm: number | null | undefined) {
   return 13;
 }
 
-/** Metres covered by one screen pixel on a Google map at this latitude and zoom. */
-export function metresPerPixel(lat: number, zoom: number) {
-  return (156_543.03392 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom;
-}
+// The free map is loaded only when it is needed, so pages without a map stay small.
+const OsmLiveMap = lazy(() => import('./OsmLiveMap'));
 
 /**
- * Where a position sits on a map centred on `centre`, in pixels from the middle: x to the east,
- * y to the south (screen direction).
- */
-export function offsetInPixels(centre: LatLng, position: LatLng, zoom: number) {
-  const perPixel = metresPerPixel(centre.lat, zoom);
-  const east = (position.lng - centre.lng) * 111_320 * Math.cos((centre.lat * Math.PI) / 180);
-  const north = (position.lat - centre.lat) * 110_540;
-  return { x: east / perPixel, y: -north / perPixel };
-}
-
-/**
- * Google map of where the user is now. With a Google Maps key it is fully interactive: a blue dot
- * that follows the user, how accurate the position is, the chosen radius and the VetNexa clinics
- * as pins. Without a key it is Google's free embed, with a pin exactly on the user.
+ * Map of where the user is now: a blue dot that follows them, how accurate the position is, and
+ * the VetNexa clinics as pins. With a Google Maps key it is a Google map; without one it is a free
+ * OpenStreetMap map, so it works anywhere the project is run, with no key or account.
  */
 export function LiveMap(props: LiveMapProps) {
-  return hasInteractiveMaps() ? <InteractiveLiveMap {...props} /> : <EmbedLiveMap {...props} />;
-}
-
-/**
- * One free Google map (no key) with both: the vet clinics Google knows around the user, and the
- * user's live position as a blue dot. Google's free embed cannot add a pin of our own, but it
- * centres exactly on the position it is given, so the dot is drawn over it: in the middle, and
- * moved by the right number of pixels as the user walks, until the map re-centres. The map itself
- * does not drag (that would leave the dot behind); tapping it opens the Google Maps app with the
- * same clinics and the user's own blue dot.
- */
-function EmbedLiveMap({ position, accuracyM, radiusKm, height = 320 }: LiveMapProps) {
-  // Exact position at first, then only after a real move (React's "adjust state while
-  // rendering" pattern, so there is no extra render pass).
-  const [centre, setCentre] = useState(position);
-  if (distanceKm(centre, position) * 1000 > RECENTRE_AFTER_M) setCentre(position);
-  const zoom = zoomForRadius(radiusKm);
-  const { x, y } = offsetInPixels(centre, position, zoom);
-  const ringPx = Math.min(accuracyM / metresPerPixel(position.lat, zoom), 160);
-  const src = nearbyVetsEmbedUrl(centre, zoom);
-  const frame = useMapFrameLoading(src);
-
+  if (hasInteractiveMaps()) return <InteractiveLiveMap {...props} />;
   return (
-    <figure className="map-embed live-map">
-      <a
-        className="live-map__frame"
-        href={nearbyVetsUrl(position)}
-        target="_blank"
-        rel="noreferrer"
-        style={{ height }}
-        aria-label="Open Google Maps with the vet clinics around you"
-      >
-        <iframe
-          title="Google Maps: vet clinics around you, centred on where you are now"
-          src={src}
-          onLoad={frame.onLoad}
-          referrerPolicy="no-referrer-when-downgrade"
-          tabIndex={-1}
-        />
-        {!frame.loaded && (
-          <MapLoadingMessage slow={frame.slow} openUrl={nearbyVetsUrl(position)} insideLink />
-        )}
-        {ringPx > 12 && (
-          <span
-            className="live-map__ring"
-            style={{
-              width: ringPx * 2,
-              height: ringPx * 2,
-              transform: `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`,
-            }}
-            aria-hidden="true"
-          />
-        )}
-        <span
-          className="live-map__you"
-          style={{ transform: `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))` }}
-          data-testid="live-map-you"
-        >
-          <span className="map-user-dot" aria-hidden="true" />
-          <span className="live-map__you-label">You</span>
-        </span>
-      </a>
-      <figcaption>
-        <span>
-          <span className="live-map__key live-map__key--me" aria-hidden="true" /> You (live) · red
-          pins are vet clinics from Google
-        </span>
-        <a href={nearbyVetsUrl(position)} target="_blank" rel="noreferrer">
-          <ExternalLink size={14} aria-hidden="true" /> Open in Google Maps
-        </a>
-      </figcaption>
-    </figure>
+    <Suspense
+      fallback={
+        <div className="map-view" style={{ height: props.height ?? 320 }}>
+          <span className="map-loading" role="status">
+            <span>
+              <span className="map-loading__spinner" aria-hidden="true" /> Loading map…
+            </span>
+          </span>
+        </div>
+      }
+    >
+      <OsmLiveMap {...props} />
+    </Suspense>
   );
 }
 
@@ -175,6 +97,7 @@ function InteractiveLiveMap({
   clinics,
   radiusKm,
   height = 320,
+  onPick,
 }: LiveMapProps) {
   const [openId, setOpenId] = useState<string | null>(null);
   const open = clinics.find((clinic) => clinic.id === openId) ?? null;
@@ -195,7 +118,10 @@ function InteractiveLiveMap({
             gestureHandling="cooperative"
             streetViewControl={false}
             clickableIcons={false}
-            onClick={() => setOpenId(null)}
+            onClick={(event) => {
+              setOpenId(null);
+              if (onPick && event.detail.latLng) onPick(event.detail.latLng);
+            }}
           >
             <FollowUser position={position} radiusKm={radiusKm} />
             {radiusKm !== null && radiusKm !== undefined && (

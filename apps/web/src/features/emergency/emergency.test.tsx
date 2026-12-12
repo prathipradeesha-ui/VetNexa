@@ -64,12 +64,12 @@ const assessment = {
 };
 
 const baseApi = {
-  'GET /api/auth/me': signedOut,
+  'GET /api/auth/session': signedOut,
   'GET /api/emergency/status': {
     status: 200,
     body: { available: true, demoModel: true, modelVersion: 'test' },
   },
-  'GET /api/clinics?emergency=true': {
+  'GET /api/clinics': {
     status: 200,
     body: { clinics: [far, near], total: 2, facets },
   },
@@ -101,7 +101,7 @@ describe('emergency page without an account', () => {
     });
     renderRoute('/emergency');
 
-    const section = (await screen.findByRole('heading', { name: /Emergency clinics/ })).closest(
+    const section = (await screen.findByRole('heading', { name: /Nearest vet clinics/ })).closest(
       'section',
     )!;
     await within(section).findAllByText('Kandy Night Vet');
@@ -134,15 +134,18 @@ describe('emergency page without an account', () => {
 
     await userEvent.click(within(section).getByRole('radio', { name: 'Dog' }));
     await userEvent.upload(
-      within(section).getByLabelText('Photo of the wound or skin'),
+      within(section).getByLabelText(/Photo of the wound or skin/),
       new File(['jpeg'], 'wound.jpg', { type: 'image/jpeg' }),
     );
-    await userEvent.click(within(section).getByRole('checkbox', { name: /I understand/ }));
     await userEvent.click(within(section).getByRole('button', { name: 'Check wound now' }));
 
     expect(await within(section).findByText(assessment.summary)).toBeInTheDocument();
     expect(within(section).getByText('Veterinary consultation recommended')).toBeInTheDocument();
     expect(section).toHaveTextContent('This result was not saved');
+    // First aid until the vet, and no box to tick before checking.
+    expect(
+      within(section).getByRole('region', { name: 'First aid until you reach the vet' }),
+    ).toBeInTheDocument();
     expect(within(section).getByRole('link', { name: /Create a free account/ })).toHaveAttribute(
       'href',
       '/register',
@@ -151,6 +154,61 @@ describe('emergency page without an account', () => {
     const form = init!.body as FormData;
     expect(form.get('species')).toBe('DOG');
     expect(form.get('photo')).toBeInstanceOf(File);
+  });
+
+  it('asks follow-up questions chosen from the result and checks again with the answers', async () => {
+    let calls = 0;
+    const fetchMock = mockApi({
+      ...baseApi,
+      'POST /api/emergency/assess': () => {
+        calls += 1;
+        return {
+          status: 200,
+          body: {
+            assessment:
+              calls === 1
+                ? assessment
+                : { ...assessment, triage: 'ROUTINE', summary: 'Looks like a minor skin problem.' },
+            stored: false,
+          },
+        };
+      },
+    });
+    renderRoute('/emergency');
+
+    const section = (
+      await screen.findByRole('heading', { name: /Check a wound with your camera/ })
+    ).closest('section')!;
+    await userEvent.click(within(section).getByRole('radio', { name: 'Dog' }));
+    await userEvent.upload(
+      within(section).getByLabelText(/Photo of the wound or skin/),
+      new File(['jpeg'], 'wound.jpg', { type: 'image/jpeg' }),
+    );
+    await userEvent.click(within(section).getByRole('button', { name: 'Check wound now' }));
+
+    // Nothing was described, so the result asks about wound and skin signs.
+    const followUp = await within(section).findByRole('form', {
+      name: 'Help us refine this result',
+    });
+    expect(followUp).toHaveTextContent('nothing was described');
+    await userEvent.click(
+      within(followUp).getByRole('checkbox', { name: 'Scratching or itching' }),
+    );
+    await userEvent.click(
+      within(followUp).getByRole('button', { name: /Check again with these answers/ }),
+    );
+
+    expect(
+      await within(section).findByText('Looks like a minor skin problem.'),
+    ).toBeInTheDocument();
+    expect(within(section).getByRole('status', { name: '' })).toHaveTextContent(
+      'Updated with your extra answers.',
+    );
+    const posts = fetchMock.mock.calls.filter(([url]) => url === '/api/emergency/assess');
+    expect(posts).toHaveLength(2);
+    const second = posts[1]![1]!.body as FormData;
+    expect(second.get('photo')).toBeInstanceOf(File);
+    expect(JSON.parse(String(second.get('answers'))).signs).toEqual(['itching']);
   });
 
   it('shows an urgent result without a wound type when the photo could not be assessed', async () => {
@@ -181,10 +239,9 @@ describe('emergency page without an account', () => {
     ).closest('section')!;
     await userEvent.click(within(section).getByRole('radio', { name: 'Dog' }));
     await userEvent.upload(
-      within(section).getByLabelText('Photo of the wound or skin'),
+      within(section).getByLabelText(/Photo of the wound or skin/),
       new File(['jpeg'], 'wound.jpg', { type: 'image/jpeg' }),
     );
-    await userEvent.click(within(section).getByRole('checkbox', { name: /I understand/ }));
     await userEvent.click(within(section).getByRole('button', { name: 'Check wound now' }));
 
     expect(await within(section).findByText('Emergency signs were reported.')).toBeInTheDocument();
@@ -237,10 +294,9 @@ describe('emergency page without an account', () => {
     ).closest('section')!;
     await userEvent.click(within(section).getByRole('radio', { name: 'Dog' }));
     await userEvent.upload(
-      within(section).getByLabelText('Photo of the wound or skin'),
+      within(section).getByLabelText(/Photo of the wound or skin/),
       new File(['jpeg'], 'wound.jpg', { type: 'image/jpeg' }),
     );
-    await userEvent.click(within(section).getByRole('checkbox', { name: /I understand/ }));
     await userEvent.click(within(section).getByRole('button', { name: 'Check wound now' }));
     expect(await within(section).findByText(assessment.summary)).toBeInTheDocument();
     return section;
@@ -292,10 +348,9 @@ describe('emergency page without an account', () => {
     ).closest('section')!;
     await userEvent.click(within(section).getByRole('radio', { name: 'Dog' }));
     await userEvent.upload(
-      within(section).getByLabelText('Photo of the wound or skin'),
+      within(section).getByLabelText(/Photo of the wound or skin/),
       new File(['jpeg'], 'wound.jpg', { type: 'image/jpeg' }),
     );
-    await userEvent.click(within(section).getByRole('checkbox', { name: /I understand/ }));
     await userEvent.click(within(section).getByRole('button', { name: 'Check wound now' }));
 
     const finder = (
@@ -350,10 +405,74 @@ describe('emergency page without an account', () => {
   });
 });
 
+describe('wound check attached to a rescue report', () => {
+  it('offers the result to the report below and sends it with the report', async () => {
+    const fetchMock = mockApi({
+      ...baseApi,
+      'POST /api/emergency/assess': {
+        status: 200,
+        body: {
+          assessment: {
+            ...assessment,
+            triage: 'URGENT',
+            answers: { redFlags: ['heavy_bleeding'], signs: null },
+          },
+          stored: false,
+        },
+      },
+      'POST /api/emergency/rescue': {
+        status: 201,
+        body: { report: { reference: 'AB12CD34', createdAt: '2026-11-21T10:00:00Z' } },
+      },
+    });
+    renderRoute('/emergency');
+
+    const check = (
+      await screen.findByRole('heading', { name: /Check a wound with your camera/ })
+    ).closest('section')!;
+    await userEvent.click(within(check).getByRole('radio', { name: 'Dog' }));
+    await userEvent.upload(
+      within(check).getByLabelText(/Photo of the wound or skin/),
+      new File(['jpeg'], 'wound.jpg', { type: 'image/jpeg' }),
+    );
+    await userEvent.click(within(check).getByRole('button', { name: 'Check wound now' }));
+    expect(
+      await within(check).findByRole('link', { name: /Not your pet\? Report it to rescuers/ }),
+    ).toHaveAttribute('href', '#report-title');
+
+    const report = within(
+      screen.getByRole('heading', { name: /Report an animal in need/ }).closest('section')!,
+    );
+    const attach = report.getByRole('checkbox', { name: /Attach my wound check/ });
+    expect(attach).toBeChecked();
+    expect(attach.closest('label')).toHaveTextContent(
+      'Urgent veterinary attention. Possible problem: heavily bleeding wound',
+    );
+
+    await userEvent.selectOptions(report.getByLabelText('Animal'), 'DOG');
+    await userEvent.type(report.getByLabelText('Short title'), 'Injured dog near the bus stop');
+    await userEvent.type(
+      report.getByLabelText('What did you see?'),
+      'A dog with a bleeding leg is lying near the bus stop.',
+    );
+    await userEvent.type(report.getByLabelText('Where exactly?'), 'Main Street bus stop');
+    await userEvent.type(report.getByLabelText('Town or city'), 'Kandy');
+    await userEvent.type(report.getByLabelText('Your name'), 'Kamal');
+    await userEvent.type(report.getByLabelText('Your phone number'), '0771234567');
+    await userEvent.click(report.getByRole('button', { name: 'Send report' }));
+
+    expect(await report.findByText('AB12CD34')).toBeInTheDocument();
+    const [, init] = fetchMock.mock.calls.find(([url]) => url === '/api/emergency/rescue')!;
+    const body = JSON.parse(String(init!.body));
+    expect(body.woundCheckTriage).toBe('URGENT');
+    expect(body.woundCheckSummary).toContain('Possible problem: heavily bleeding wound');
+  });
+});
+
 describe('floating pet-care assistant', () => {
   it('opens from the corner, answers, and closes with Escape', async () => {
     mockApi({
-      'GET /api/auth/me': signedOut,
+      'GET /api/auth/session': signedOut,
       'POST /api/chat': {
         status: 200,
         body: {
@@ -386,7 +505,7 @@ describe('floating pet-care assistant', () => {
   });
 
   it('is not shown on the full assistant page', async () => {
-    mockApi({ 'GET /api/auth/me': signedOut });
+    mockApi({ 'GET /api/auth/session': signedOut });
     renderRoute('/assistant');
     await screen.findByRole('heading', { name: 'Ask VetNexa', level: 1 });
     expect(screen.queryByRole('button', { name: 'Ask VetNexa' })).not.toBeInTheDocument();

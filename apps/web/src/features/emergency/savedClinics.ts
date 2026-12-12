@@ -17,7 +17,7 @@ export type SavedClinic = Pick<
   | 'longitude'
   | 'phone'
   | 'isOpen24Hours'
->;
+> & { hasEmergency?: boolean };
 
 export interface SavedClinicList {
   savedAt: string;
@@ -25,7 +25,11 @@ export interface SavedClinicList {
 }
 
 export const SAVED_CLINICS_KEY = 'vetnexa-emergency-clinics';
-export const EMERGENCY_FILTERS: ClinicFilters = { emergency: true, sort: 'rating' };
+/**
+ * Every clinic, not only those marked for emergencies: in an emergency the nearest vet matters
+ * most, and the list marks which clinics offer emergency care or are open 24 hours.
+ */
+export const EMERGENCY_FILTERS: ClinicFilters = { sort: 'rating' };
 const REFRESH_AFTER_MS = 12 * 60 * 60 * 1000;
 
 export function saveClinics(clinics: ClinicSummary[], now = new Date()): void {
@@ -41,6 +45,7 @@ export function saveClinics(clinics: ClinicSummary[], now = new Date()): void {
       longitude: c.longitude,
       phone: c.phone,
       isOpen24Hours: c.isOpen24Hours,
+      hasEmergency: c.hasEmergency,
     })),
   };
   try {

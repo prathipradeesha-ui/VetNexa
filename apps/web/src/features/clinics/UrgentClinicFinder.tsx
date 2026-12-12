@@ -22,7 +22,14 @@ import './clinics.css';
  * clinic (and the nearest one open now) with Call and Directions, and a Google map of the vet
  * clinics around them. Nothing about the location is fixed: it follows the device.
  */
-export function UrgentClinicFinder({ headingLevel = 'h2' }: { headingLevel?: 'h2' | 'h3' }) {
+export function UrgentClinicFinder({
+  headingLevel = 'h2',
+  urgent = true,
+}: {
+  headingLevel?: 'h2' | 'h3';
+  /** Urgent results say to go now; others to book a visit soon. */
+  urgent?: boolean;
+}) {
   const titleId = useId();
   const Heading = headingLevel;
   const cardHeading = headingLevel === 'h2' ? 'h3' : 'h4';
@@ -46,11 +53,13 @@ export function UrgentClinicFinder({ headingLevel = 'h2' }: { headingLevel?: 'h2
   return (
     <section className="card urgent-clinics" aria-labelledby={titleId}>
       <Heading id={titleId} className="card-title">
-        <Siren size={20} aria-hidden="true" /> Get to a vet now: clinics near you
+        <Siren size={20} aria-hidden="true" />{' '}
+        {urgent ? 'Get to a vet now: clinics near you' : 'See a vet soon: clinics near you'}
       </Heading>
       <p className="field__hint">
-        Phone the clinic on the way so they are ready for your pet. If your pet is bleeding heavily,
-        press firmly on the wound with a clean cloth while you travel.
+        {urgent
+          ? 'Phone the clinic on the way so they are ready for your pet. If your pet is bleeding heavily, press firmly on the wound with a clean cloth while you travel.'
+          : 'Phone the nearest clinic to book a visit in the next day or two, sooner if your pet gets worse.'}
       </p>
 
       <LocationPanel location={location} />
@@ -79,6 +88,9 @@ export function UrgentClinicFinder({ headingLevel = 'h2' }: { headingLevel?: 'h2
           clinics={nearby}
           radiusKm={10}
           height={300}
+          onPick={(position) =>
+            location.choose({ position, label: 'the spot you tapped on the map' })
+          }
         />
       )}
 

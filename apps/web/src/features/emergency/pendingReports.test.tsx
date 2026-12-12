@@ -114,7 +114,7 @@ describe('rescue form without a connection', () => {
   it('sends saved reports once back online and shows the reference', async () => {
     queueReport(report('Kitten trapped in a drain'));
     const fetchMock = mockApi({
-      'GET /api/auth/me': signedOut,
+      'GET /api/auth/session': signedOut,
       'POST /api/emergency/rescue': {
         status: 201,
         body: { report: { reference: 'AB12CD34', createdAt: '2026-11-21T10:00:00Z' } },

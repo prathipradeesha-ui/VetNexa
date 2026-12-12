@@ -326,3 +326,42 @@
     animation: none;
   }
 }
+/* Free OpenStreetMap map: kept below the sticky header and menus. */
+.osm-map {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+}
+.osm-map .leaflet-container {
+  font: inherit;
+}
+.osm-pin {
+  display: block;
+  width: 22px;
+  height: 22px;
+  margin: 2px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: var(--color-danger);
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+}
+.osm-pin--nearest {
+  background: var(--color-primary);
+  outline: 3px solid color-mix(in srgb, var(--color-primary) 35%, transparent);
+}
+.live-map__key--nearest {
+  background: var(--color-primary);
+}
+.live-map__google {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  font-weight: 600;
+}
+.live-map__pick-hint {
+  margin: 0;
+  padding: var(--space-2) var(--space-3) 0;
+  font-size: var(--text-sm);
+}

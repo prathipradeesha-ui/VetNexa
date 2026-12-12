@@ -19,13 +19,16 @@ import { FieldWrapper, TextField } from '../../components/ui/FormField';
 import { applyServerErrors, hasFieldErrors } from '../../lib/form-errors';
 import { queueReport, shouldRetry } from './pendingReports';
 import { useGuestRescueReport } from './useEmergency';
+import type { AttachedWoundCheck } from './woundCheckSummary';
 
 /**
  * Report an animal in need without an account; rescuers call the reporter back. Without a
  * connection the report waits on the phone and is sent automatically later.
  */
-export function GuestRescueForm() {
+export function GuestRescueForm({ woundCheck = null }: { woundCheck?: AttachedWoundCheck | null }) {
   const report = useGuestRescueReport();
+  // A wound check made on this page is attached unless the reporter unticks it.
+  const [attach, setAttach] = useState(true);
   const [saved, setSaved] = useState<'queued' | 'failed' | null>(null);
   const {
     register,
@@ -79,7 +82,15 @@ export function GuestRescueForm() {
     <form
       className="guest-report"
       noValidate
-      onSubmit={handleSubmit((data) => {
+      onSubmit={handleSubmit((form) => {
+        const data =
+          woundCheck && attach
+            ? {
+                ...form,
+                woundCheckTriage: woundCheck.triage,
+                woundCheckSummary: woundCheck.summary,
+              }
+            : form;
         if (!navigator.onLine) return saveForLater(data);
         report.mutate(data, {
           onError: (error) =>
@@ -171,6 +182,19 @@ export function GuestRescueForm() {
           {...register('contactPhone')}
         />
       </div>
+      {woundCheck && (
+        <label className="pet-form__checkbox guest-report__attach">
+          <input
+            type="checkbox"
+            checked={attach}
+            onChange={(event) => setAttach(event.target.checked)}
+          />
+          <span>
+            Attach my wound check so rescuers know how urgent it is:{' '}
+            <strong>{woundCheck.summary}</strong>
+          </span>
+        </label>
+      )}
       <Button type="submit" loading={report.isPending} loadingText="Sending…">
         Send report
       </Button>

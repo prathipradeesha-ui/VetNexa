@@ -1,4 +1,5 @@
 import {
+  Camera,
   BookOpen,
   HeartPulse,
   Megaphone,
@@ -6,7 +7,7 @@ import {
   ScanSearch,
   Siren,
 } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useOnlineStatus } from '../../pwa/useOnlineStatus';
 import { useCurrentUser } from '../auth/useAuth';
@@ -16,6 +17,7 @@ import { useEmergencyStatus } from './useEmergency';
 import { EmergencyClinics } from './EmergencyClinics';
 import { GuestRescueForm } from './GuestRescueForm';
 import { GuestWoundCheck } from './GuestWoundCheck';
+import { woundCheckForReport, type AttachedWoundCheck } from './woundCheckSummary';
 import '../../pages/pages.css';
 import '../pets/pets.css';
 import './emergency.css';
@@ -32,6 +34,8 @@ const FIRST_STEPS = [
 export function EmergencyPage() {
   const { data: user } = useCurrentUser();
   const online = useOnlineStatus();
+  // The latest wound check on this page, offered to the rescue report below.
+  const [woundCheck, setWoundCheck] = useState<AttachedWoundCheck | null>(null);
   // The photo check needs the server; if it cannot be reached, offer the offline check instead.
   const status = useEmergencyStatus();
   const { isError: statusFailed, refetch: recheckStatus } = status;
@@ -49,15 +53,15 @@ export function EmergencyPage() {
           </span>
           <h1>Is your dog or cat in danger?</h1>
           <p className="lead">
-            Find the nearest emergency clinic, check a wound with your phone camera, or report an
-            animal in need. Everything on this page works without signing in.
+            Take a photo of the wound for a quick check, then see the nearest vet clinics and
+            directions from where you are. No account needed.
           </p>
           <nav className="emergency-jump" aria-label="Emergency options">
-            <a href="#emergency-clinics-title" className="btn btn--primary">
-              <Siren size={18} aria-hidden="true" /> Nearest clinic
+            <a href="#wound-check-title" className="btn btn--primary">
+              <Camera size={18} aria-hidden="true" /> Take a photo
             </a>
-            <a href="#wound-check-title" className="btn btn--secondary">
-              <ScanSearch size={18} aria-hidden="true" /> Check a wound
+            <a href="#emergency-clinics-title" className="btn btn--secondary">
+              <Siren size={18} aria-hidden="true" /> Nearest clinic
             </a>
             <a href="#report-title" className="btn btn--secondary">
               <Megaphone size={18} aria-hidden="true" /> Report an animal
@@ -72,19 +76,19 @@ export function EmergencyPage() {
       <section className="section">
         <div className="container emergency-layout">
           <div className="emergency-layout__main">
-            <EmergencyClinics />
-
             <section className="card emergency-section" aria-labelledby="wound-check-title">
               <h2 id="wound-check-title" className="card-title">
                 <ScanSearch size={20} aria-hidden="true" /> Check a wound with your camera
               </h2>
               {canCheckPhoto ? (
                 <>
-                  <p className="field__hint">
+                  <p className="field__hint phone-hide">
                     A quick, cautious first look at a wound or skin problem, combining your photo
                     with what you tell us. It is not a diagnosis.
                   </p>
-                  <GuestWoundCheck />
+                  <GuestWoundCheck
+                    onResult={(result) => setWoundCheck(result && woundCheckForReport(result))}
+                  />
                 </>
               ) : (
                 <>
@@ -97,15 +101,17 @@ export function EmergencyPage() {
               )}
             </section>
 
+            <EmergencyClinics />
+
             <section className="card emergency-section" aria-labelledby="report-title">
               <h2 id="report-title" className="card-title">
                 <Megaphone size={20} aria-hidden="true" /> Report an animal in need
               </h2>
               <p className="field__hint">
                 For injured or abandoned dogs and cats that are not yours. Your report goes on the
-                rescue list that approved rescuers check.
+                rescue list that rescuers check.
               </p>
-              <GuestRescueForm />
+              <GuestRescueForm woundCheck={woundCheck} />
             </section>
 
             <FirstAidGuides />
