@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { PET_SEX, SPECIES, SPECIES_ERROR } from '../enums';
+import { TRIAGE_OUTCOMES } from './assessment';
 import { optionalText, phoneSchema } from './auth';
 
 // ─────────────────────────────── Rescue reports ───────────────────────────────
@@ -57,6 +58,9 @@ export const rescueReportSchema = z.object({
   contactPhone: optionalPhone,
   latitude: optionalCoordinate(5.5, 10),
   longitude: optionalCoordinate(79.4, 82),
+  /** A wound check made with the report (emergency page), attached by the reporter. */
+  woundCheckTriage: z.enum(TRIAGE_OUTCOMES).nullable().optional(),
+  woundCheckSummary: z.string().trim().max(300).nullable().optional(),
 });
 export type RescueReportInput = z.input<typeof rescueReportSchema>;
 export type RescueReportData = z.output<typeof rescueReportSchema>;
