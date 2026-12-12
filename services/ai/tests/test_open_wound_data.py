@@ -3,9 +3,24 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from vetnexa_ai.dataset import Sample, group_of, split_dataset
+from vetnexa_ai.dataset import Sample, Split, group_of, split_dataset
 from vetnexa_ai.leakage_audit import audit_split
 from vetnexa_ai.open_wound_data import label_row
+
+#: Clinic labels as they appear in clinic-labels-v2.csv (the photos themselves are private).
+CLINIC = {
+    "VNX-C08": {
+        "open_wound": "yes",
+        "label": "Open wound around the eye",
+        "category": "OPEN_WOUND",
+    },
+    "VNX-C03": {
+        "open_wound": "no",
+        "label": "Swelling under the jaw",
+        "category": "NO_OPEN_WOUND_OTHER",
+    },
+    "VNX-C02": {"open_wound": "no", "label": "Oral lesion of the gums", "category": "NOT_SKIN"},
+}
 
 
 def row(image_id, section, category):
@@ -20,32 +35,36 @@ def row(image_id, section, category):
 
 def test_skin_conditions_are_never_open_wounds():
     for condition in ("ringworm", "mange_scabies", "dermatitis", "fungal_infection"):
-        item = label_row(row("VNX-K1", "4-reference-skin-collection-community", condition))
+        item = label_row(row("VNX-K1", "4-reference-skin-collection-community", condition), CLINIC)
         assert (item.open_wound, item.category) == ("no", "SKIN_CONDITION")
         assert item.skin == condition
 
 
 def test_uncertain_and_borderline_photos_need_a_vet():
     cases = [
-        row("VNX-C03", "1-clinical-collection", "wound-type-uncertain"),  # abscess
-        row("VNX-C02", "1-clinical-collection", "other-condition-not-a-wound"),  # mouth
+        row("VNX-C99", "1-clinical-collection", "wound-type-uncertain"),  # no clinic label yet
         row("VNX-K9", "4-reference-skin-collection-community", "hot_spot"),
         row("VNX-K8", "4-reference-skin-collection-community", "uninjured"),
     ]
     for case in cases:
-        assert label_row(case).category == "NEEDS_REVIEW", case["image_id"]
+        assert label_row(case, CLINIC).category == "NEEDS_REVIEW", case["image_id"]
+
+
+def test_clinic_photos_use_their_labels():
+    wound = label_row(row("VNX-C08", "1-clinical-collection", "wound-type-uncertain"), CLINIC)
+    assert (wound.open_wound, wound.category) == ("yes", "OPEN_WOUND")
+    lump = label_row(row("VNX-C03", "1-clinical-collection", "wound-type-uncertain"), CLINIC)
+    assert (lump.open_wound, lump.category) == ("no", "NO_OPEN_WOUND_OTHER")
+    mouth = label_row(row("VNX-C02", "1-clinical-collection", "other-condition"), CLINIC)
+    assert mouth.category == "NOT_SKIN"
 
 
 def test_open_wounds_and_healthy_skin():
-    assert (
-        label_row(row("VNX-C08", "1-clinical-collection", "wound-type-uncertain")).category
-        == "OPEN_WOUND"
+    community = row("VNX-K7", "4-reference-skin-collection-community", "wound_injury")
+    assert label_row(community, CLINIC).category == "OPEN_WOUND"
+    healthy = label_row(
+        row("VNX-V1", "3-reference-skin-collection-verified", "healthy_skin"), CLINIC
     )
-    assert (
-        label_row(row("VNX-K7", "4-reference-skin-collection-community", "wound_injury")).category
-        == "OPEN_WOUND"
-    )
-    healthy = label_row(row("VNX-V1", "3-reference-skin-collection-verified", "healthy_skin"))
     assert (healthy.open_wound, healthy.skin, healthy.category) == ("no", "healthy", "HEALTHY_SKIN")
 
 
@@ -78,7 +97,6 @@ def test_the_audit_catches_a_group_and_a_near_identical_image_in_two_sets(tmp_pa
     image = (np.random.default_rng(0).random((32, 32, 3)) * 255).astype("uint8")
     for name in ("a.jpg", "b.jpg"):
         Image.fromarray(image).save(tmp_path / name)
-    from vetnexa_ai.dataset import Split
 
     split = Split(
         train=[Sample(str(tmp_path / "a.jpg"), 0, "G1")],

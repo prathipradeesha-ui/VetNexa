@@ -42,19 +42,20 @@ DATA = Path(__file__).resolve().parents[1] / "data"
 ROOT = DATA / "vetnexa-dataset"
 POOL = DATA / "open-wound" / "pool"
 
-#: Open wounds, from the preliminary labels (not yet veterinarian-confirmed).
-CLINIC_OPEN_WOUND = {"VNX-C08", "VNX-C14", "VNX-C21", "VNX-C22"}
-#: Abscesses and swellings are not necessarily open; uncertain ones need a vet.
-CLINIC_NEEDS_REVIEW_REASON = {
-    "VNX-C01": "abscess or mass, not clearly open",
-    "VNX-C03": "abscess (swelling), not clearly open",
-    "VNX-C04": "abscess (facial swelling), not clearly open",
-    "VNX-C13": "abscess (swelling), not clearly open",
-    "VNX-C15": "abscess (swelling), not clearly open",
-    "VNX-C07": "skin lesion, type uncertain",
-    "VNX-C16": "skin lesion, type uncertain",
-    "VNX-C20": "eye injury or condition, uncertain",
-}
+#: Labels for the clinic photos (clinic-labels-v2.csv): made by the project from the photos and
+#: veterinary reference sources, as Dr Sumith asked; approved for use by him, not individually
+#: vet-confirmed. Categories: OPEN_WOUND, NO_OPEN_WOUND_OTHER (lumps, swellings, no visible
+#: wound) and NOT_SKIN (mouth and eye photos, which neither task uses).
+CLINIC_LABELS_FILE = ROOT / "clinic-labels-v2.csv"
+
+
+def load_clinic_labels(path: Path = CLINIC_LABELS_FILE) -> dict[str, dict]:
+    if not path.exists():
+        return {}
+    with path.open(newline="") as handle:
+        return {row["image_id"]: row for row in csv.DictReader(handle)}
+
+
 #: Skin conditions that can look like or include an open lesion.
 BORDERLINE_SKIN = {"hot_spot", "pododermatitis", "ear_hematoma", "hygroma", "skin_tumour"}
 SKIN_CONDITIONS = {
@@ -88,7 +89,7 @@ class Labelled:
     reason: str
 
 
-def label_row(row: dict) -> Labelled:
+def label_row(row: dict, clinic_labels: dict[str, dict] | None = None) -> Labelled:
     """The two labels and the category for one index row (preliminary, not vet-confirmed)."""
     image_id, section, category = row["image_id"], row["section"], row["category"]
     path = ROOT / row["dataset_path"]
@@ -97,14 +98,12 @@ def label_row(row: dict) -> Labelled:
         return Labelled(image_id, section, path, open_wound, skin, cat, reason)
 
     if section.startswith("1-"):
-        if image_id in CLINIC_OPEN_WOUND:
-            skin = "dermatitis" if image_id == "VNX-C21" else "not_assessable"
-            return make("yes", skin, "OPEN_WOUND", "preliminary label: open wound")
-        if image_id in CLINIC_NEEDS_REVIEW_REASON:
-            return make("unsure", "unsure", "NEEDS_REVIEW", CLINIC_NEEDS_REVIEW_REASON[image_id])
-        return make(
-            "no", "not_assessable", "NEEDS_REVIEW", "not a skin or wound photo (eye, mouth or lump)"
-        )
+        clinic = (load_clinic_labels() if clinic_labels is None else clinic_labels).get(image_id)
+        if clinic is None:
+            return make("unsure", "unsure", "NEEDS_REVIEW", "clinic photo without a label")
+        category = clinic["category"]
+        skin = "dermatitis" if "skin disease" in clinic["label"].lower() else "not_assessable"
+        return make(clinic["open_wound"], skin, category, f"clinic label: {clinic['label']}")
     if section.startswith("2-"):
         if category in ("clear-wound-type-preliminary", "wound-type-uncertain"):
             return make("yes", "not_assessable", "OPEN_WOUND", "preliminary label: wound")
@@ -215,7 +214,8 @@ def build_groups(rows: list[dict], items: dict[str, Labelled]):
 
 def build(verbose: bool = True) -> dict:
     rows = read_csv(ROOT / "index.csv")
-    items = {row["image_id"]: label_row(row) for row in rows}
+    clinic_labels = load_clinic_labels()
+    items = {row["image_id"]: label_row(row, clinic_labels) for row in rows}
 
     groups, evidence, near_pairs = build_groups(rows, items)
 
@@ -306,6 +306,7 @@ def build(verbose: bool = True) -> dict:
             "OPEN_WOUND",
             "HEALTHY_SKIN",
             "SKIN_CONDITION",
+            "NO_OPEN_WOUND_OTHER",
         ):
             continue
         folder = "open_wound" if it.category == "OPEN_WOUND" else "no_open_wound"
