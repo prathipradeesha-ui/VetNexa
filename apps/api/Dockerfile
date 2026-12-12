@@ -45,7 +45,8 @@ RUN npm ci --omit=dev --workspace=@vetnexa/api --no-audit --no-fund \
     && mkdir -p /data/uploads \
     && chown -R node:node /data
 COPY --from=build /app/apps/api/dist apps/api/dist
-# Real photos for the demo adoption ads (used by dist/add-demo-photos.js).
+# Real photos for the demo adoption ads and demo wound checks (dist/add-demo-photos.js,
+# dist/add-demo-assessments.js).
 COPY --from=build /app/apps/api/demo-photos apps/api/demo-photos
 
 USER node

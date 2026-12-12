@@ -1,6 +1,6 @@
 # Demo adoption photos
 
-Real photos used for the demo adoption ads (see `src/lib/demo-photos.ts`). All come from
+Real photos used for the demo adoption ads (see `src/lib/demo-photos.ts`). Copies of sudu, luna, kalu, rani and pepper-and-salt are also used on the web home page (`apps/web/public/images/home/`), under the same licences and credits. All come from
 Wikimedia Commons under free licences. Each was resized to at most 1000 px and converted to
 WebP; no other changes were made. Under the ShareAlike (BY-SA) licences, these resized copies
 are shared under the same licence as the original.
@@ -24,3 +24,16 @@ are shared under the same licence as the original.
 | `patches-2.webp`         | Patches         | [Black and white kitten portraits in the Philippines 02.jpg](https://commons.wikimedia.org/wiki/File:Black_and_white_kitten_portraits_in_the_Philippines_02.jpg) | Obandoeño12345               | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | `snowy.webp`             | Snowy           | [Kitten 10.jpg](https://commons.wikimedia.org/wiki/File:Kitten_10.jpg)                                                                                           | Anbarasu Thiraviyam          | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | `ginger.webp`            | Ginger          | [Cautious Tabby Red Cat.jpg](https://commons.wikimedia.org/wiki/File:Cautious_Tabby_Red_Cat.jpg)                                                                 | Etaped                       | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+
+## Demo wound checks (`wound-checks/`)
+
+Real photos used by `src/scripts/add-demo-assessments.ts`. Each was resized to at most 1000 px
+and saved as JPEG; no other changes were made.
+
+| File                    | Demo pet | Original                                                                                                                 | Author               | Licence                                                                      |
+| ----------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------- | ---------------------------------------------------------------------------- |
+| `max-neck-wound.jpg`    | Max      | [Maltrato animal.JPG](https://commons.wikimedia.org/wiki/File:Maltrato_animal.JPG)                                       | Not stated           | Public domain                                                                |
+| `max-thigh-patch.jpg`   | Max      | [9756Poblacion, Baliuag, Bulacan 17.jpg](https://commons.wikimedia.org/wiki/File:9756Poblacion,_Baliuag,_Bulacan_17.jpg) | Judgefloro           | [CC0](https://creativecommons.org/publicdomain/zero/1.0/)                    |
+| `misty-face-injury.jpg` | Misty    | [Neighborhood Cat with Injury](https://www.flickr.com/photos/101561334@N08/53106505963)                                  | Gary Lee Todd, Ph.D. | [Public Domain Mark 1.0](https://creativecommons.org/publicdomain/mark/1.0/) |
+| `misty-neck-wound.jpg`  | Misty    | [Kitten with botfly damage.jpg](https://commons.wikimedia.org/wiki/File:Kitten_with_botfly_damage.jpg)                   | Mrmiscellanious      | Public domain                                                                |
+| `misty-mange.jpg`       | Misty    | [Notoedres mange infection in a cat.jpg](https://commons.wikimedia.org/wiki/File:Notoedres_mange_infection_in_a_cat.jpg) | Aswathysmuthukulam   | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)              |

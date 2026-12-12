@@ -8,12 +8,13 @@ const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url
 const external = Object.keys(pkg.dependencies).filter((name) => !name.startsWith('@vetnexa/'));
 
 await build({
-  // The server, the photo migration script (storage:migrate) and the demo photo script
-  // (demo:photos), as separate files in dist/.
+  // The server, the photo migration script (storage:migrate), the demo photo script
+  // (demo:photos) and the demo wound-check script (demo:assessments), as separate files in dist/.
   entryPoints: {
     server: 'src/server.ts',
     'migrate-uploads': 'src/scripts/migrate-uploads.ts',
     'add-demo-photos': 'src/scripts/add-demo-photos.ts',
+    'add-demo-assessments': 'src/scripts/add-demo-assessments.ts',
     'set-password': 'src/scripts/set-password.ts',
   },
   outdir: 'dist',
