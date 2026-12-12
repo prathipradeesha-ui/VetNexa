@@ -156,7 +156,7 @@ def train(args: argparse.Namespace) -> dict:
 
     classes = tuple(args.classes.split(",")) if args.classes else CLASSES
     samples = scan_dataset(data_dir, classes)
-    split = split_dataset(samples, seed=args.seed)
+    split = split_dataset(samples, seed=args.seed, fold=args.fold, folds=args.folds)
     split.save(out_dir / "split.json")
     print(f"Images: {len(samples)} | split: {json.dumps(split.summary(classes))}")
 
@@ -335,6 +335,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("--model-file", default="wound-classifier.pt")
     parser.add_argument("--task", default="wound", help="name used in the model version")
+    parser.add_argument(
+        "--fold",
+        type=int,
+        default=None,
+        help="cross-validation: test on this fold (0 to --folds minus 1) instead of a 15%% split",
+    )
+    parser.add_argument("--folds", type=int, default=5, help="number of cross-validation folds")
     parser.add_argument("--epochs", type=int, default=25)
     parser.add_argument("--frozen-epochs", type=int, default=3)
     parser.add_argument("--patience", type=int, default=5)

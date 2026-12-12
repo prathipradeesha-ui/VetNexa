@@ -42,9 +42,16 @@ class Sample:
 
 
 def group_of(path: Path) -> str:
-    """Wound/case identifier from a file name: "case014__2.jpg" → "laceration/case014"."""
+    """Wound/case identifier from a file name: "case014__2.jpg" → "laceration/case014".
+
+    A prefix starting with "G" ("Gdog-07__...") is an animal group shared across class folders,
+    so photos of the same animal in different classes are still kept in the same split.
+    """
     stem = path.stem
-    return f"{path.parent.name}/{stem.split('__')[0] if '__' in stem else stem}"
+    prefix = stem.split("__")[0] if "__" in stem else stem
+    if "__" in stem and prefix.startswith("G"):
+        return prefix
+    return f"{path.parent.name}/{prefix}"
 
 
 def scan_dataset(root: Path, classes: tuple[str, ...] = CLASSES) -> list[Sample]:
@@ -93,8 +100,15 @@ class Split:
         return Split(**{key: [Sample(**s) for s in data[key]] for key in ("train", "val", "test")})
 
 
-def split_dataset(samples: list[Sample], seed: int = 42) -> Split:
-    """About 70% train, 15% validation, 15% test, keeping class proportions and wound groups."""
+def split_dataset(
+    samples: list[Sample], seed: int = 42, fold: int | None = None, folds: int = 5
+) -> Split:
+    """About 70% train, 15% validation, 15% test, keeping class proportions and wound groups.
+
+    With `fold` (0 to folds-1) the test set is that fold of a grouped k-fold split instead, so
+    across all folds every photo is tested exactly once (cross-validation); validation is still
+    taken from the rest.
+    """
     labels = np.array([s.label for s in samples])
     groups = np.array([s.group for s in samples])
     indices = np.arange(len(samples))
@@ -104,7 +118,14 @@ def split_dataset(samples: list[Sample], seed: int = 42) -> Split:
         rest, fold = next(splitter.split(idx, labels[idx], groups[idx]))
         return idx[rest], idx[fold]
 
-    remaining, test = take_fold(indices, n_splits=7)  # ~15% test
+    if fold is not None:
+        if not 0 <= fold < folds:
+            raise ValueError(f"fold must be between 0 and {folds - 1}")
+        splitter = StratifiedGroupKFold(n_splits=folds, shuffle=True, random_state=seed)
+        rest, test_idx = list(splitter.split(indices, labels, groups))[fold]
+        remaining, test = indices[rest], indices[test_idx]
+    else:
+        remaining, test = take_fold(indices, n_splits=7)  # ~15% test
     train, val = take_fold(remaining, n_splits=6)  # ~15% of the total for validation
     pick = lambda idx: [samples[i] for i in sorted(idx)]  # noqa: E731
     return Split(pick(train), pick(val), pick(test))
