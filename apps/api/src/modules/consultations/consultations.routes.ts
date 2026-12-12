@@ -12,6 +12,7 @@ import type { PrismaClient } from '../../generated/prisma/client';
 import { PRIVATE_CACHE, sendUpload } from '../../lib/uploads';
 import { authenticate, authorize, currentUser, requireVerifiedVet } from '../../middleware/auth';
 import { validate } from '../../middleware/validate';
+import type { ConsultationNotifier } from '../notifications/notifier';
 import { consultationsService, type ListView } from './consultations.service';
 
 const idParams = z.object({ id: z.string().min(1).max(40) });
@@ -28,9 +29,9 @@ const listQuery = z.object({
  *   PATCH /:id/status        confirm (vet) or cancel (vet or owner)
  *   POST  /:id/complete      vet records the outcome
  */
-export function consultationsRouter(prisma: PrismaClient) {
+export function consultationsRouter(prisma: PrismaClient, notify?: ConsultationNotifier) {
   const router = Router();
-  const service = consultationsService(prisma);
+  const service = consultationsService(prisma, notify);
   const idOf = (locals: Record<string, unknown>) =>
     (locals['params'] as z.infer<typeof idParams>).id;
   router.use(authenticate(prisma), authorize('OWNER', 'RESCUER', 'VET'), requireVerifiedVet);

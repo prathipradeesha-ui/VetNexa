@@ -11,6 +11,7 @@ import { HttpError } from '../../lib/http-error';
 import { keyFromUrl } from '../../lib/uploads';
 import type { AuthUser } from '../../types/express';
 import { toAssessmentResponse } from '../assessments/assessments.service';
+import type { ConsultationNotifier } from '../notifications/notifier';
 import { toRecordResponse } from '../records/records.service';
 
 /** Where a vet's browser loads a patient's wound photo (never the storage URL). */
@@ -75,7 +76,7 @@ export function toConsultationResponse(row: ConsultationRow, viewer: AuthUser) {
 
 export type ListView = 'upcoming' | 'requests' | 'past' | 'all';
 
-export function consultationsService(prisma: PrismaClient) {
+export function consultationsService(prisma: PrismaClient, notify?: ConsultationNotifier) {
   /** A vet reaches a pet's history only through a consultation with it that was not cancelled. */
   async function requirePatientLink(vet: AuthUser, petId: string) {
     const link = await prisma.consultation.findFirst({
@@ -165,6 +166,7 @@ export function consultationsService(prisma: PrismaClient) {
         },
         include,
       });
+      notify?.requested(row);
       return toConsultationResponse(row, owner);
     },
 
@@ -202,6 +204,8 @@ export function consultationsService(prisma: PrismaClient) {
         },
         include,
       });
+      if (change.status === 'CONFIRMED') notify?.confirmed(updated);
+      else notify?.cancelled(updated, viewer.role === 'VET');
       return toConsultationResponse(updated, viewer);
     },
 
@@ -244,6 +248,7 @@ export function consultationsService(prisma: PrismaClient) {
           include,
         });
       });
+      notify?.completed(updated);
       return toConsultationResponse(updated, vet);
     },
 

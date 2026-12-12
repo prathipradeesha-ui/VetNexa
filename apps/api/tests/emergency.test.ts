@@ -225,6 +225,31 @@ describe('emergency rescue report without an account', () => {
     expect(taken.body.report.reporter.phone).toBe('0771234567');
   });
 
+  it('keeps a wound check attached to the report so rescuers know how urgent it is', async () => {
+    await request(testApp())
+      .post('/api/emergency/rescue')
+      .send({
+        ...guestReport,
+        woundCheckTriage: 'URGENT',
+        woundCheckSummary: 'Urgent veterinary attention. Possible problem: heavily bleeding wound.',
+      })
+      .expect(201);
+
+    const rescuer = await createUser('RESCUER');
+    const agent = await signedInAgent(rescuer.email);
+    const [report] = (await agent.get('/api/rescue').expect(200)).body.reports;
+    expect(report.woundCheck).toEqual({
+      triage: 'URGENT',
+      summary: 'Urgent veterinary attention. Possible problem: heavily bleeding wound.',
+    });
+
+    // Without a check there is nothing attached, and an unknown outcome is refused.
+    await request(testApp())
+      .post('/api/emergency/rescue')
+      .send({ ...guestReport, woundCheckTriage: 'FINE' })
+      .expect(422);
+  });
+
   it('requires a name and a phone so rescuers can call back', async () => {
     const { reporterName: _name, contactPhone: _phone, ...withoutContact } = guestReport;
     const res = await request(testApp()).post('/api/emergency/rescue').send(withoutContact);

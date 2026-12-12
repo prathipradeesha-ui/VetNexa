@@ -41,6 +41,8 @@ model User {
   /// Until then the API refuses everything except reading their account, changing the
   /// password and signing out.
   mustChangePassword Boolean       @default(false)
+  /// Emails about consultations and care reminders; the person can turn them off.
+  emailNotifications Boolean       @default(true)
   /// When the password was last changed or reset (for the record; sessions use sessionVersion).
   passwordChangedAt  DateTime?
   /// Copied into every session token. Raising it (password change or reset) ends every
@@ -71,6 +73,7 @@ model User {
   rescueReviewReports   RescueReviewReport[]
   passwordResets        PasswordReset[]       @relation("PasswordResetUser")
   passwordResetsDone    PasswordReset[]       @relation("PasswordResetAdmin")
+  reminderEmails        ReminderEmail[]
 
   @@index([role])
 }
@@ -186,8 +189,9 @@ model HealthRecord {
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
 
-  pet       Pet   @relation(fields: [petId], references: [id], onDelete: Cascade)
-  createdBy User? @relation("RecordAuthor", fields: [createdById], references: [id], onDelete: SetNull)
+  pet            Pet             @relation(fields: [petId], references: [id], onDelete: Cascade)
+  createdBy      User?           @relation("RecordAuthor", fields: [createdById], references: [id], onDelete: SetNull)
+  reminderEmails ReminderEmail[]
 
   @@index([petId, recordDate])
   @@index([nextDueDate])
@@ -405,25 +409,28 @@ enum RescueStatus {
 /// A report of an animal that needs help (injured, abandoned or in danger).
 /// Anyone signed in can report; rescuers pick reports up and update their status.
 model RescueReport {
-  id           String        @id @default(cuid())
+  id                String         @id @default(cuid())
   /// Null for reports made without an account (emergency mode); see reporterName.
-  reporterId   String?
+  reporterId        String?
   /// Name given by a guest reporter. Guests must also give a contact phone.
-  reporterName String?       @db.VarChar(80)
-  assignedToId String?
-  species      Species
-  title        String        @db.VarChar(120)
-  description  String        @db.Text
-  locationText String        @db.VarChar(200)
-  city         String        @db.VarChar(80)
-  latitude     Decimal?      @db.Decimal(9, 6)
-  longitude    Decimal?      @db.Decimal(9, 6)
-  urgency      RescueUrgency @default(MEDIUM)
-  status       RescueStatus  @default(OPEN)
-  photoUrl     String?
-  contactPhone String?       @db.VarChar(20)
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  reporterName      String?        @db.VarChar(80)
+  assignedToId      String?
+  species           Species
+  title             String         @db.VarChar(120)
+  description       String         @db.Text
+  locationText      String         @db.VarChar(200)
+  city              String         @db.VarChar(80)
+  latitude          Decimal?       @db.Decimal(9, 6)
+  longitude         Decimal?       @db.Decimal(9, 6)
+  urgency           RescueUrgency  @default(MEDIUM)
+  status            RescueStatus   @default(OPEN)
+  photoUrl          String?
+  contactPhone      String?        @db.VarChar(20)
+  /// Result of a wound check done with the report (emergency page); not a diagnosis.
+  woundCheckTriage  TriageOutcome?
+  woundCheckSummary String?        @db.VarChar(300)
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
 
   reporter   User? @relation("RescueReporter", fields: [reporterId], references: [id], onDelete: Cascade)
   assignedTo User? @relation("RescueAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
@@ -625,4 +632,35 @@ model AdoptionListingPhoto {
   listing AdoptionListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
 
   @@index([listingId, createdAt])
+}
+
+/// A care reminder email that was sent, so each due date is emailed only once.
+model ReminderEmail {
+  id       String   @id @default(cuid())
+  userId   String
+  recordId String
+  dueDate  DateTime @db.Date
+  sentAt   DateTime @default(now())
+
+  user   User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  record HealthRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+
+  @@unique([recordId, dueDate])
+  @@index([userId])
+}
+
+/// One answer to the usability survey (System Usability Scale). Anonymous unless signed in.
+model UsabilityResponse {
+  id        String   @id @default(cuid())
+  role      String   @db.VarChar(20)
+  device    String   @db.VarChar(20)
+  /// The ten SUS answers, each from 1 to 5.
+  answers   Json
+  score     Float
+  features  Json
+  comments  String?  @db.Text
+  userId    String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }

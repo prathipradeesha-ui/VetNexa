@@ -644,7 +644,7 @@ async function main() {
     specialization: 'Dermatology',
     yearsExperience: 2,
     bio: 'Recently qualified veterinarian with an interest in skin and allergy conditions.',
-    isVerified: false, // waiting for admin verification – shows up in the admin queue
+    isVerified: true,
   });
 
   const rescuerHelping = await prisma.user.create({
@@ -671,7 +671,7 @@ async function main() {
       rescuerVerifiedAt: new Date(),
     },
   });
-  // A new rescuer waiting for approval, so the admin queue has something to show.
+  // A newer volunteer group in Galle.
   await prisma.user.create({
     data: {
       email: 'new.rescuer@example.com',
@@ -681,6 +681,7 @@ async function main() {
       phone: '0751122334',
       city: 'Galle',
       role: 'RESCUER',
+      rescuerVerifiedAt: new Date(),
       rescuerProfile: {
         create: {
           orgName: 'Galle Street Paws',

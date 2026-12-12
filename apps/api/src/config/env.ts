@@ -49,6 +49,25 @@ const envSchema = z
     AI_SERVICE_TOKEN: z.string().optional(),
     // How long to wait for one assessment before giving up, in milliseconds.
     AI_TIMEOUT_MS: z.coerce.number().int().positive().default(30000),
+    // Email (any SMTP server). Without SMTP_HOST no email is sent; in Docker the Mailpit test
+    // mailbox catches every email (http://localhost:8026).
+    SMTP_HOST: z.string().optional(),
+    SMTP_PORT: z.coerce.number().int().positive().default(587),
+    SMTP_SECURE: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
+    SMTP_USER: z.string().optional(),
+    SMTP_PASSWORD: z.string().optional(),
+    MAIL_FROM: z.string().default('VetNexa <no-reply@vetnexa.local>'),
+    // The address of the website, used for links in emails.
+    APP_URL: z.url().default('http://localhost:8080'),
+    // Care reminder emails: how many days before a due date, and whether they run at all.
+    REMINDER_DAYS_AHEAD: z.coerce.number().int().min(0).max(30).default(3),
+    REMINDER_EMAILS: z
+      .enum(['true', 'false'])
+      .default('true')
+      .transform((value) => value === 'true'),
     LOG_LEVEL: z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),

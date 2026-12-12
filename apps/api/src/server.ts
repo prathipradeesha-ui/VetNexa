@@ -1,7 +1,9 @@
 import { createApp } from './app';
 import { env } from './config/env';
 import { logger } from './lib/logger';
+import { smtpMailer } from './lib/mailer';
 import { objectStore } from './lib/storage';
+import { scheduleCareReminders } from './modules/notifications/notifier';
 import { createPrismaClient } from './lib/prisma';
 
 /** Entry point: connects to the database, starts the HTTP server and shuts down cleanly. */
@@ -13,7 +15,10 @@ async function start() {
   await store.ready();
   logger.info(`Photo storage: ${store.driver}`);
 
-  const app = createApp({ prisma });
+  const mailer = smtpMailer();
+  logger.info(`Email: ${mailer.mode === 'smtp' ? 'on' : 'off (no SMTP_HOST)'}`);
+  const app = createApp({ prisma, mailer });
+  const stopReminders = scheduleCareReminders(prisma, mailer);
   const server = app.listen(env.PORT, () => {
     logger.info(`VetNexa API listening on http://localhost:${env.PORT} (${env.NODE_ENV})`);
   });
@@ -21,6 +26,7 @@ async function start() {
   // Finish in-flight requests and close the database pool when Docker or Ctrl+C stops the process.
   const shutdown = (signal: string) => {
     logger.info(`${signal} received, shutting down`);
+    stopReminders();
     server.close(() => {
       void prisma.$disconnect().finally(() => process.exit(0));
     });

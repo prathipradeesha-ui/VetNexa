@@ -51,6 +51,9 @@ export function toReportResponse(row: ReportRow, viewer: AuthUser) {
     urgency: row.urgency,
     status: row.status,
     photoUrl: row.photoUrl,
+    woundCheck: row.woundCheckTriage
+      ? { triage: row.woundCheckTriage, summary: row.woundCheckSummary }
+      : null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     reporter: {
@@ -135,6 +138,8 @@ export function rescueService(prisma: PrismaClient) {
           contactPhone: data.contactPhone ?? null,
           latitude: data.latitude ?? null,
           longitude: data.longitude ?? null,
+          woundCheckTriage: data.woundCheckTriage ?? null,
+          woundCheckSummary: data.woundCheckSummary ?? null,
         },
         include,
       });
@@ -158,6 +163,8 @@ export function rescueService(prisma: PrismaClient) {
           contactPhone: data.contactPhone,
           latitude: data.latitude ?? null,
           longitude: data.longitude ?? null,
+          woundCheckTriage: data.woundCheckTriage ?? null,
+          woundCheckSummary: data.woundCheckSummary ?? null,
         },
         select: { id: true, createdAt: true },
       });

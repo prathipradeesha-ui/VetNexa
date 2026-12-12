@@ -109,6 +109,12 @@ services:
       DATABASE_URL: *database-url
       AI_SERVICE_URL: http://ai:8000
       CORS_ORIGIN: ${PUBLIC_URL:-http://localhost:8080}
+      # Links in emails point here.
+      APP_URL: ${PUBLIC_URL:-http://localhost:8080}
+      # Email goes to the Mailpit test mailbox unless SMTP_HOST (and SMTP_PORT, SMTP_USER,
+      # SMTP_PASSWORD, SMTP_SECURE, MAIL_FROM) are set in .env for a real email provider.
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
       # Photos are stored in MinIO; the API creates the bucket on start-up.
       STORAGE_DRIVER: s3
       S3_ENDPOINT: http://minio:9000
@@ -128,6 +134,15 @@ services:
         condition: service_healthy
       ai:
         condition: service_started
+    networks: [backend]
+
+  # Test mailbox: catches every email the app sends, so nothing reaches real people while
+  # testing. Read them at http://localhost:8026 (reachable only from this computer).
+  mailpit:
+    image: axllent/mailpit:v1.35.0
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${MAILPIT_PORT:-8026}:8025'
     networks: [backend]
 
   web:

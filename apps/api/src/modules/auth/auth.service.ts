@@ -30,12 +30,15 @@ export function authService(prisma: PrismaClient) {
           lastName: data.lastName,
           phone: data.phone ?? null,
           role: data.role,
-          // Vets start unverified; an administrator approves them after checking the licence.
+          // Rescuers and vets can work as soon as they sign up; there is no approval step.
+          ...(data.role === 'RESCUER' && { rescuerVerifiedAt: new Date() }),
           ...(data.role === 'VET' && {
             vetProfile: {
               create: {
                 licenseNumber: data.licenseNumber!,
                 specialization: data.specialization ?? null,
+                isVerified: true,
+                verifiedAt: new Date(),
               },
             },
           }),

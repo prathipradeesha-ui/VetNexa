@@ -53,7 +53,7 @@ describe('POST /api/auth/register', () => {
     expect(stored.passwordHash).toMatch(/^\$2[aby]\$12\$/); // bcrypt, cost 12
   });
 
-  it('creates an unverified vet profile when registering as a vet', async () => {
+  it('creates a vet profile that can be used straight away (no approval step)', async () => {
     const res = await request(testApp())
       .post('/api/auth/register')
       .send({
@@ -66,8 +66,17 @@ describe('POST /api/auth/register', () => {
     expect(res.status).toBe(201);
     expect(res.body.user.vetProfile).toMatchObject({
       licenseNumber: 'SLVC-2024-0001',
-      isVerified: false,
+      isVerified: true,
     });
+  });
+
+  it('lets a new rescuer work the rescue board straight away', async () => {
+    const agent = request.agent(testApp());
+    const res = await agent.post('/api/auth/register').send({ ...newOwner, role: 'RESCUER' });
+
+    expect(res.status).toBe(201);
+    expect(res.body.user.rescuerApproved).toBe(true);
+    await agent.get('/api/rescue?view=open').expect(200);
   });
 
   it('rejects a duplicate email with 409', async () => {
@@ -176,6 +185,27 @@ describe('session handling', () => {
   it('GET /me returns 401 without a session', async () => {
     const res = await request(testApp()).get('/api/auth/me');
     expect(res.status).toBe(401);
+  });
+
+  it('GET /session returns the signed-in user, or null for a visitor without an error', async () => {
+    const user = await createUser('OWNER');
+    const agent = await signedInAgent(user.email);
+
+    const signedIn = await agent.get('/api/auth/session');
+    expect(signedIn.status).toBe(200);
+    expect(signedIn.body.user).toMatchObject({ id: user.id, role: 'OWNER' });
+    expect(signedIn.body.user.passwordHash).toBeUndefined();
+
+    const visitor = await request(testApp()).get('/api/auth/session');
+    expect(visitor.status).toBe(200);
+    expect(visitor.headers['cache-control']).toBe('no-store');
+    expect(visitor.body).toEqual({ user: null });
+
+    // A suspended account counts as signed out.
+    await testPrisma.user.update({ where: { id: user.id }, data: { status: 'SUSPENDED' } });
+    const suspended = await agent.get('/api/auth/session');
+    expect(suspended.status).toBe(200);
+    expect(suspended.body).toEqual({ user: null });
   });
 
   it('rejects a token signed with a different secret', async () => {

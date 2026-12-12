@@ -7,6 +7,8 @@ import { pinoHttp } from 'pino-http';
 import { env } from './config/env';
 import type { PrismaClient } from './generated/prisma/client';
 import { httpAiClient, type AiClient } from './lib/ai-client';
+import { smtpMailer, type Mailer } from './lib/mailer';
+import { consultationNotifier } from './modules/notifications/notifier';
 import { HttpError } from './lib/http-error';
 import { logger } from './lib/logger';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
@@ -17,6 +19,7 @@ import { chatRouter } from './modules/chat/chat.routes';
 import { adoptionRouter } from './modules/adoption/adoption.routes';
 import { clinicsRouter } from './modules/clinics/clinics.routes';
 import { contactRouter } from './modules/contact/contact.routes';
+import { usabilityRouter } from './modules/usability/usability.routes';
 import { emergencyRouter } from './modules/emergency/emergency.routes';
 import {
   consultationsRouter,
@@ -35,6 +38,8 @@ export interface AppDependencies {
   rateLimits?: boolean;
   /** Client for the Python AI service. Tests pass a fake so they do not need the service. */
   aiClient?: AiClient;
+  /** Sends emails. Tests pass a memory mailer; without SMTP settings nothing is sent. */
+  mailer?: Mailer;
 }
 
 /**
@@ -46,6 +51,7 @@ export function createApp({
   prisma,
   rateLimits = env.NODE_ENV !== 'test',
   aiClient = httpAiClient(),
+  mailer = smtpMailer(),
 }: AppDependencies) {
   const app = express();
 
@@ -192,6 +198,7 @@ export function createApp({
   app.use('/api/auth', authRouter(prisma, loginLimiter));
   app.use('/api/admin', adminRouter(prisma));
   app.use('/api/contact', contactRouter(prisma, contactLimiter));
+  app.use('/api/usability', usabilityRouter(prisma, contactLimiter));
   app.use('/api/pets/:petId/records', recordsRouter(prisma));
   app.use('/api/pets', petsRouter(prisma));
   app.use('/api/reminders', remindersRouter(prisma));
@@ -202,7 +209,7 @@ export function createApp({
     emergencyRouter(prisma, aiClient, guestAssessLimiter, guestRescueLimiter),
   );
   app.use('/api/clinics', clinicsRouter(prisma, reviewLimiter));
-  app.use('/api/consultations', consultationsRouter(prisma));
+  app.use('/api/consultations', consultationsRouter(prisma, consultationNotifier(prisma, mailer)));
   app.use('/api/vet', vetPortalRouter(prisma));
   app.use('/api/vets', vetsRouter(prisma));
   app.use('/api/rescue', rescueRouter(prisma, communityLimiter));

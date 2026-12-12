@@ -3,6 +3,7 @@ import {
   changeEmailSchema,
   changePasswordSchema,
   loginSchema,
+  notificationSettingsSchema,
   registerSchema,
   vetDetailsSchema,
 } from '@vetnexa/shared';
@@ -22,11 +23,13 @@ import { toPublicUser, type PublicUser } from './user.serializer';
  *   POST /login     sign in with email and password
  *   POST /logout    clear the session cookie
  *   GET  /me        the signed-in user's profile
+ *   GET  /session   the signed-in user, or { user: null } for a visitor (never an error)
  *
  * "My account" (signed in):
  *   PATCH /me              name, phone and town
  *   PUT   /me/email        new sign-in email (needs the current password)
  *   PUT   /me/password     new password (needs the current one; signs out other devices)
+ *   PUT   /me/notifications  turn emails about consultations and reminders on or off
  *
  * With a temporary password only GET /me, PUT /me/password and POST /logout work; every
  * other protected route in the API answers 403 PASSWORD_CHANGE_REQUIRED.
@@ -80,6 +83,23 @@ export function authRouter(prisma: PrismaClient, loginLimiter: RequestHandler) {
     res.json({ user: toPublicUser(user) });
   });
 
+  // The web app asks this on every page. A visitor is a normal answer, not an error, so it
+  // never shows up as a failed request in the browser.
+  router.get('/session', (req, res, next) => {
+    // Never cached: it must change as soon as someone signs in or out.
+    res.set('Cache-Control', 'no-store');
+    allowPending(req, res, (error?: unknown) => {
+      if (error || !req.user) {
+        res.json({ user: null });
+        return;
+      }
+      prisma.user
+        .findUnique({ where: { id: req.user.id }, include: { vetProfile: true } })
+        .then((user) => res.json({ user: user ? toPublicUser(user) : null }))
+        .catch(next);
+    });
+  });
+
   // ── My account ──
 
   router.patch('/me', authenticate(prisma), validate(accountDetailsSchema), async (req, res) => {
@@ -106,6 +126,20 @@ export function authRouter(prisma: PrismaClient, loginLimiter: RequestHandler) {
       const user = await account.changePassword(currentUser(req).id, res.locals['body']);
       await startSession(res, user); // every older session, this one included, has ended
       res.json({ user });
+    },
+  );
+
+  router.put(
+    '/me/notifications',
+    authenticate(prisma),
+    validate(notificationSettingsSchema),
+    async (req, res) => {
+      const user = await prisma.user.update({
+        where: { id: currentUser(req).id },
+        data: { emailNotifications: res.locals['body'].emailNotifications },
+        include: { vetProfile: true },
+      });
+      res.json({ user: toPublicUser(user) });
     },
   );
 
