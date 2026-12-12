@@ -143,6 +143,29 @@ With these labels the open-wound pool has 48 open-wound and 533 "no open wound" 
 **Needs review** falls from 62 to 44 (none of them clinic photos). The model results in 5b were
 measured before these labels were added; the pipeline can be rerun with them.
 
+### 5d. Open-wound model retrained with the clinic labels (12 Dec 2026, not deployed)
+
+The same pipeline and the same pass rules as 5b, now with Dr Sumith's labelled clinic photos
+(5c): 48 open-wound and 533 "no open wound" photos, grouped 5-fold cross-validation, leakage
+audit clean on all folds, 260 skin-condition photos kept out of training.
+
+| Check (fixed before the results)        | Rule   | 5b (before the labels) | 5d (with the labels)             | Pass |
+| --------------------------------------- | ------ | ---------------------- | -------------------------------- | ---- |
+| Open wounds found                       | ≥ 0.80 | 0.60 (28 of 47)        | **0.65** (31 of 48; 0.50–0.77)   | ❌   |
+| "No open wound" correct                 | ≥ 0.85 | 0.90                   | **0.88** (469 of 533; 0.85–0.91) | ✅   |
+| Held-out skin conditions called a wound | ≤ 0.30 | 0.14                   | **0.15** (0.11–0.20)             | ✅   |
+
+Precision was 0.33 (31 of 95); healthy skin was cleared 89 % of the time. By source, open wounds
+were found 3 of 5 times in the clinic photos, 14 of 19 in the community ones and 14 of 24 in the
+openly licensed ones; 2 of the 8 clinic lumps and swellings were called wounds.
+
+- **Result:** open-wound recall improved a little (0.60 → 0.65) but is still below the 0.80 rule,
+  so the model was **not connected** and the demonstration notice stays. The final all-data model
+  was not trained, because it is only needed after a pass.
+- **Why:** about 32 wound photos per training fold is too few. The interval (0.50–0.77) shows the
+  model is better than before but not reliable enough for a safety-related decision.
+- **What would fix it:** more real open-wound photos, ideally 150 or more from 100 or more animals.
+
 ## 6. Safety controls in the live app
 
 | Control              | Where                              | Effect                                                                                                                                                                                                    |
