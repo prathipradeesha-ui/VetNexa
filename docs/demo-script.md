@@ -24,6 +24,31 @@ This is a rehearsed path through the wound and skin check. It shows what VetNexa
 - **Skin check:** advisory only, and it never changes the triage. Its model is a **research prototype** that has not passed external validation; the app says so.
 - **Safety:** none of this is a diagnosis. Emergency signs always lead to "urgent".
 
+## Ready-made demo wound checks (real photos)
+
+Run once on the demo database (safe to repeat; existing cases are skipped):
+
+```bash
+docker compose exec api node dist/add-demo-assessments.js
+```
+
+It adds two demo pets to the owner account `nimali.perera@example.com` and runs each case through the
+normal assessment service and the live AI service, so every stored result is real VetNexa output.
+Photos are public domain, CC0 or CC BY-SA, credited in `apps/api/demo-photos/CREDITS.md`.
+
+| Pet         | Photo       | Answers                                                  | Outcome                                                                                              |
+| ----------- | ----------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Max (dog)   | neck wound  | heavy bleeding (emergency sign), open wound, severe pain | **Urgent**                                                                                           |
+| Max (dog)   | leg         | small fresh cut from a sharp object, mild pain           | **Routine**                                                                                          |
+| Misty (cat) | face injury | bite or fight, swelling, pus, eating less                | **Urgent**                                                                                           |
+| Misty (cat) | neck wound  | none, photo only                                         | **Unable to assess safely**                                                                          |
+| Misty (cat) | crusty face | itching, hair loss, scabs for over a week                | **Consult**, plus the skin check "Mange or scabies" and the "Looks different from healthy skin" note |
+
+The demonstration-model notice stays on these results because it is true: the live wound model
+was trained on computer-drawn images. Explain that the photo is assessed, judged unfamiliar and set
+aside, so the outcome comes from the answers and the emergency rules. That is the safe abstention
+part of the design.
+
 ## Scenarios
 
 | #   | Steps                                                                                | What should happen                                                                                                                                                                                                                     | Point to show                                                                                     |

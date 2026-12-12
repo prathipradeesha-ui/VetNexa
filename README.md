@@ -14,12 +14,24 @@ VetNexa is built mainly for **animal rescuers and animal welfare organisations**
 
 - Rescue reporting with a privacy-safe map, and free adoption: ads with up to five photos,
   rescue profiles with star ratings and reviews (reported reviews are checked by an admin)
-- **Emergency mode without an account**: nearest emergency clinics, camera wound check (not
-  stored) and rescue reports
-- AI wound assessment for dogs and cats: photo plus symptom questionnaire and red flags
+- **Emergency mode without an account**: photo first (one tap opens the camera), danger signs,
+  then the result with first aid and the nearest clinics on a map of the user's exact position.
+  The check is not stored; a rescue report can carry its result.
+- AI wound and skin assessment for dogs and cats: photo checks, an advisory skin-condition
+  model, a symptom questionnaire and red flags, combined by reliability-weighted triage. The
+  result shows the possible problem, first aid until the vet, and **follow-up questions chosen
+  from what the photo check found**, which run the check again with the extra answers
+- Free OpenStreetMap map (no key needed) with the user's live position, accuracy circle and
+  clinic pins; Google Maps is used automatically when a key is set
 - Clinic discovery with Google Maps: real Sri Lankan clinics, "near me" sorting plus a map of
   every vet clinic around the user, directions and call buttons, reviews
-- Veterinary portal and consultations
+- Veterinary portal and consultations, with **email notifications** for requests,
+  confirmations, cancellations and the vet's notes, and **care reminder emails** before
+  vaccinations or other care are due (each person can turn emails off)
+- **Request an appointment from any listed clinic** by WhatsApp, SMS or a call, with the message
+  written for you
+- **Usability survey** (System Usability Scale) at `/feedback`, with results for administrators;
+  see [usability testing](docs/usability-testing.md)
 - Pet owner accounts and pet profiles
 - Health records (vaccinations, treatments, medical history)
 - AI pet-care assistant, on its own page and as a floating chat in the corner of every page
@@ -47,14 +59,29 @@ Requirements: Docker Desktop.
 
 ```bash
 cp .env.example .env                                  # then set JWT_SECRET and the passwords
+scripts/get-models.sh                                 # the trained AI models (about 100 MB)
 docker compose up -d --build                          # build and start all six services
 docker compose run --rm migrate npm run db:seed       # optional: demo data (development only)
 ```
 
+On Windows PowerShell, use `.\scripts\get-models.ps1` instead of `scripts/get-models.sh`.
+
 Open http://localhost:8080 (change `WEB_PORT` in `.env` if the port is taken). The API and AI
 service are not published on the host; Nginx in the `web` container forwards `/api` and
-`/uploads` to the API. To enable wound assessment, place a trained checkpoint at
-`services/ai/models/wound-classifier.pt`; it is mounted read-only into the AI container.
+`/uploads` to the API.
+
+### AI models
+
+The trained models are too large for git, so they are published as `vetnexa-models.tar.gz`
+on the repository's GitHub release page. `scripts/get-models.sh` (or `get-models.ps1`)
+downloads that archive, checks every file against its SHA-256 checksum and places the files in
+`services/ai/models/`, which is mounted read-only into the AI container. Without them the site
+still works, and the photo check says it is not available. To publish a new set,
+`scripts/package-models.sh` builds the archive and its checksums from the models in use.
+
+If the photo check says it is not available after the computer restarts, Docker may have
+started the AI container before the project folder was ready. Restart it with
+`docker compose restart ai`.
 
 | Container | Image                        | Role                                                 |
 | --------- | ---------------------------- | ---------------------------------------------------- |
@@ -210,16 +237,16 @@ For other people's forgotten passwords, an administrator uses **Administration â
 Temporary password**, after checking who is asking (see the
 [user guide](docs/user-guide.md#10-administrators)).
 
-| Role                                 | Email                          |
-| ------------------------------------ | ------------------------------ |
-| Administrator                        | admin@vetnexa.lk               |
-| Pet owner                            | nimali.perera@example.com      |
-| Veterinarian (verified)              | dr.ruwan@example.com           |
-| Veterinarian (verified)              | dr.anjali@example.com          |
-| Veterinarian (awaiting verification) | dr.shalini@example.com         |
-| Rescuer (approved)                   | rescue@helpingpaws.example.com |
-| Rescuer (approved)                   | hillcountry.rescue@example.com |
-| Rescuer (awaiting approval)          | new.rescuer@example.com        |
+| Role          | Email                          |
+| ------------- | ------------------------------ |
+| Administrator | admin@vetnexa.lk               |
+| Pet owner     | nimali.perera@example.com      |
+| Veterinarian  | dr.ruwan@example.com           |
+| Veterinarian  | dr.anjali@example.com          |
+| Veterinarian  | dr.shalini@example.com         |
+| Rescuer       | rescue@helpingpaws.example.com |
+| Rescuer       | hillcountry.rescue@example.com |
+| Rescuer       | new.rescuer@example.com        |
 
 ## Continuous integration
 
@@ -272,6 +299,7 @@ they do not. Still to do before real use:
 - [Brand guidelines](docs/brand-guidelines.md)
 - [AI wound assessment â€“ model card](docs/ai-model.md)
 - [Real-photo dataset, audit and skin models](docs/dataset-audit-and-skin-models.md)
+- [Usability testing](docs/usability-testing.md)
 - [Final demonstration script](docs/demo-script.md)
 - [AI service setup](services/ai/README.md)
 - [Pet-care assistant](docs/assistant.md)

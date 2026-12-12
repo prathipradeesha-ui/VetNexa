@@ -13,7 +13,7 @@ All numbers come from the files listed at the end. Nothing here is a clinical va
 
 | Collection                | IDs           | Photos | Source                                                          | Labels                                               |
 | ------------------------- | ------------- | ------ | --------------------------------------------------------------- | ---------------------------------------------------- |
-| Clinical                  | VNX-C01–C22   | 22     | A partner veterinary clinic (Sri Lanka)                          | Preliminary AI-assisted, not veterinary-verified     |
+| Clinical                  | VNX-C01–C22   | 22     | A partner veterinary clinic (Sri Lanka)                         | Preliminary AI-assisted, not veterinary-verified     |
 | Supplementary wound       | VNX-P01–P37   | 37     | Openly licensed photos (CC0, CC BY, CC BY-SA, public domain)    | Preliminary AI-assisted, not veterinary-verified     |
 | Reference skin, verified  | VNX-V001–V062 | 62     | Published research dataset (CC BY 4.0) with a consent statement | From the original dataset                            |
 | Reference skin, community | VNX-K001–K779 | 779    | Community-shared collections                                    | From the original dataset; origin not fully verified |
@@ -24,7 +24,7 @@ Each photo is stored as `<ID>_<species>_<what it shows>.jpg` and linked to its o
 - `attribution.csv`, which gives the source, author, licence and required credit for each photo;
 - `VetNexa-Dataset-Documentation-900.xlsx`, the workbook version of the same information.
 
-**Veterinary review.** The partner veterinarian reviewed and approved the 59 clinical and supplementary wound photos **for use**, as reported by the project owner. This is approval for use, not an individual clinical diagnosis. **No photo has a veterinarian-confirmed wound label.**
+**Veterinary review.** The partner veterinarian reviewed and approved the 59 clinical and supplementary wound photos **for use**, as reported by the project owner. This is approval for use, not an individual clinical diagnosis. **No photo has a veterinarian-confirmed wound label.** On 12 Dec 2026 the project owner reported that the partner veterinarian also approved the clinical photos **for model training**; before that they were kept out of training and used only for testing.
 
 ## 2. Quality audit (`audit/AUDIT-REPORT.md`)
 
@@ -66,7 +66,65 @@ Each photo is stored as `<ID>_<species>_<what it shows>.jpg` and linked to its o
 - **Other photo sets:** it flagged 82 % of real wound photos and 84 % of community injury photos. It also flagged 80 % of whole-animal photos, and it fails on the other camera (AUROC 0.46).
 - **In the app:** it only adds a "looks different from healthy skin, a vet should check it" note to the skin check. It never reassures and never changes the triage.
 
-## 5. Safety controls in the live app
+## 5. Real-photo injury model (trained, not deployed)
+
+- **Purpose:** a two-class model (`visible_injury` or `healthy_skin`) trained only on real photos. The data was 43 openly licensed and community injury photos from 37 animals, and 231 healthy-skin or uninjured photos. Clinic photos were left out because there is no training consent.
+- **Training:** EfficientNet-B0 with leak-proof animal groups. Best epoch 10, validation macro-F1 0.826. Files: `models/injury-real/`, `reports/injury-real/evaluation.json`.
+- **Internal test (39 unseen photos):** accuracy 84.6 %, AUROC 0.879. Visible injury: recall 0.67 (4 of 6), precision 0.50. Healthy skin: recall 0.88.
+- **Clinic photos (never used for training):** 12 of 13 wound photos were called injuries. But 7 of 9 non-wound conditions were also called injuries, and so were 24 of 26 healthy photos from another camera.
+- **Decision:** the pass criteria were fixed before the results were seen: injury recall ≥ 0.80, healthy recall ≥ 0.85 and clinic wound recognition ≥ 0.70. The model failed the injury-recall criterion and mostly detects "unusual photo" rather than injury, so it was **not connected**. The live app keeps the demonstration wound model and its honest notice.
+
+### 5a. Second real-photo injury model (12 Dec 2026, trained, not deployed)
+
+- **Data added:** the clinic photos approved for training by the partner veterinarian (reported by the project owner): 8 wound or abscess photos as injuries, and 10 photos with no skin wound (eye, mouth, lumps, no visible wound) as "no visible injury". The 62 verified skin photos from another camera were also added as "no visible injury", to stop the model treating an unfamiliar camera as an injury. Four uncertain clinic photos (C01, C07, C16, C20) were left out. Total: 51 injury and 303 no-injury photos, split by animal.
+- **A mistake found and fixed:** in the first run the 62 verified photos had no animal ID and were treated as one animal, so all of them landed in the test set and the model never learned from them (test accuracy 8.7 %). That run was discarded; its log is kept. Each of those photos now counts as its own animal.
+- **Pass rule, fixed before the results:** injury recall ≥ 0.80 and no-injury recall ≥ 0.85 on the internal test, and at most 30 % of unseen non-wound skin-condition photos called injuries. The earlier clinic-photo check could not be repeated, because those photos are now in training.
+- **Results (model `injury-efficientnetb0-20261211-2042`, best epoch 6):** internal test of 51 photos, accuracy 90.2 %; injuries found 6 of 7 (recall 0.86, precision 0.60); no-injury photos cleared 40 of 44 (recall 0.91). But on 529 unseen community skin-condition photos, **81.5 % were called injuries** (ringworm, mange, fungal infection and dermatitis most often).
+- **Decision:** it passes the first two checks but **fails the third**: it treats almost any abnormal-looking skin as an injury. It was **not connected**, and the demonstration notice stays. The internal test has only 7 injury photos, so even its good recall is uncertain. Next step: train with non-wound skin conditions as negatives and test on skin photos held out from training, and add veterinarian labels.
+
+### 5b. Open-wound model with the corrected dataset (12 Dec 2026, trained, not deployed)
+
+The dataset correction plan was carried out before this run. Nothing original was changed;
+the new files sit beside `index.csv` (`labels-v2.csv`, `groups-v2.csv`, `needs-review.csv`),
+built by `vetnexa_ai/open_wound_data.py`.
+
+- **Two separate labels per photo** (open wound yes / no / unsure; skin: healthy, a named
+  condition, or not assessable). Ringworm, mange, dermatitis and other skin conditions are never
+  open wounds. Abscesses, "uninjured", hot spots and near-identical photos with different labels
+  went to **Needs review** (62 photos), left out until a veterinarian checks them.
+- **Animal groups** from the clinic and supplementary records, the research photos' original case
+  names, and every near-identical pair (868 groups). Community photos have no animal records, so
+  their independence is assumed.
+- **Training pool:** 47 open-wound photos and 525 without one (230 healthy skin, 295 skin
+  conditions from both cameras). Half of the community skin-condition groups (260 photos) were
+  kept out of training completely.
+- **Evaluation:** grouped 5-fold cross-validation, so every photo is tested once by a model that
+  never saw it; the leakage audit was clean on all five folds. Pass rules unchanged.
+
+| Check (fixed before the results)        | Rule   | Result (95% interval)                 | Pass |
+| --------------------------------------- | ------ | ------------------------------------- | ---- |
+| Open wounds found                       | ≥ 0.80 | **0.60** (28 of 47; 0.45–0.72)        | ❌   |
+| "No open wound" correct                 | ≥ 0.85 | **0.90** (472 of 525; 0.87–0.92)      | ✅   |
+| Held-out skin conditions called a wound | ≤ 0.30 | **0.14** (mean of 5 folds; 0.10–0.19) | ✅   |
+
+Open-wound precision was 0.35 (28 of 81). Healthy skin was cleared 89 % of the time. By source,
+the clinic wounds were found 3 of 4 times, the openly licensed ones 14 of 24 and the community
+ones 11 of 19.
+
+- **What improved:** the skin-condition false alarms fell from 81.5 % (section 5a) to 14 %, so
+  the model no longer treats every abnormal skin photo as a wound. This shows the corrected labels
+  and the two-camera skin examples work.
+- **What still fails:** it finds only about 60 % of open wounds. With 47 wound photos (about 31 in
+  each training fold) there are too few examples to learn what an open wound looks like.
+- **Decision:** not connected. The demonstration notice stays. The models and the report are in
+  `models/open-wound/` and `reports/open-wound/cv-evaluation.json`. The final all-data model
+  was not trained, because it is only needed after a pass.
+- **What would fix it:** more open-wound photos (at least 150 from 100 or more animals, ideally
+  from the clinic camera) and a veterinarian's review of the 62 Needs-review photos. The pipeline
+  (labels, groups, leakage audit, cross-validation, evaluation) is ready to rerun as soon as they
+  arrive.
+
+## 6. Safety controls in the live app
 
 | Control              | Where                              | Effect                                                                                                                                                                                                    |
 | -------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -76,7 +134,7 @@ Each photo is stored as `<ID>_<species>_<what it shows>.jpg` and linked to its o
 | Validation label     | `skin_check.py`                    | Every skin result carries `validated: false`, and the app shows "Research prototype".                                                                                                                     |
 | Emergency override   | `triage.py`, `fuse`                | Emergency signs always give "urgent", even when the photo is unsuitable.                                                                                                                                  |
 
-## 6. Live configuration at submission
+## 7. Live configuration at submission
 
 | Component                  | Model                                                                                                               |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------- |
@@ -85,7 +143,7 @@ Each photo is stored as `<ID>_<species>_<what it shows>.jpg` and linked to its o
 | Suitability check          | ImageNet ResNet-18                                                                                                  |
 | Healthy-skin anomaly check | Section 4                                                                                                           |
 
-## 7. What is still needed
+## 8. What is still needed
 
 - **Labels:** veterinarian-confirmed wound labels for the 59 wound-collection photos. Without them, no real wound model can be trained or tested.
 - **Consent:** written owner and clinic consent for training on clinical photos.

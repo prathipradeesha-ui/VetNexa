@@ -37,13 +37,13 @@ Everything on this page works without signing in.
 
 <img src="images/guide/emergency-phone.jpg" alt="Emergency page on a phone" width="320">
 
-| Section                            | What it does                                                                                                                                    |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Emergency clinics**              | Emergency and 24-hour clinics, nearest first as soon as the page opens; then **Call** or **Directions** with one tap.                           |
-| **Check a wound with your camera** | A quick photo and symptom check (see [section 4](#4-the-wound-check)). The result is shown once and is **not saved**.                           |
-| **Report an animal in need**       | For injured or abandoned dogs and cats that are not yours. Approved rescuers see it on their rescue list; the one who takes it on can call you. |
-| **First-aid guides**               | Short guides for wounds, poisoning, heatstroke, seizures, snake bites, breathing problems, bloat and more.                                      |
-| **First steps**                    | What to do in the first minutes: stay safe, press on bleeding, keep the animal calm, call ahead.                                                |
+| Section                            | What it does                                                                                                                           |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| **Emergency clinics**              | Emergency and 24-hour clinics, nearest first as soon as the page opens; then **Call** or **Directions** with one tap.                  |
+| **Check a wound with your camera** | A quick photo and symptom check (see [section 4](#4-the-wound-check)). The result is shown once and is **not saved**.                  |
+| **Report an animal in need**       | For injured or abandoned dogs and cats that are not yours. Rescuers see it on their rescue list; the one who takes it on can call you. |
+| **First-aid guides**               | Short guides for wounds, poisoning, heatstroke, seizures, snake bites, breathing problems, bloat and more.                             |
+| **First steps**                    | What to do in the first minutes: stay safe, press on bleeding, keep the animal calm, call ahead.                                       |
 
 The page asks for your location as soon as it opens (allow it once), then keeps it **live**:
 while you travel, the list, the **Call** button and the Google map keep showing what is nearest

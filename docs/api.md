@@ -162,9 +162,10 @@ only consultations they take part in; anything else returns `404`. Unverified ve
 
 ## Rescue reports
 
-Signed in. **Approved** rescuers and administrators see the board; everyone else, including a
-rescuer still waiting for approval, sees their own reports. Taking a report on needs an
-approved rescuer account (`403` until an administrator approves it).
+Signed in. Rescuers and administrators see the board; everyone else sees their own reports.
+Rescuer and vet accounts are active as soon as they sign up (there is no approval step). An
+administrator can still withdraw a rescuer's or vet's access with the endpoints below, which
+then answers `403`.
 
 | Method | Path                  | Access         | Description                                                                                                                               |
 | ------ | --------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -403,9 +404,9 @@ All routes require the `ADMIN` role. Lists are paginated 20 at a time and return
 | GET    | `/admin/users`                            | Users; filters `q` (name or email), `role`, `status`, `page`.                                                       |
 | PATCH  | `/admin/users/:userId/status`             | Body `{ "status": "SUSPENDED" }` or `"ACTIVE"`.                                                                     |
 | POST   | `/admin/users/:userId/temporary-password` | Body: the identity check (below). Returns `{ "temporaryPassword": "Kp7m-Rx4t-Qa9w" }` once.                         |
-| GET    | `/admin/vets/pending`                     | Active veterinarians waiting for licence verification.                                                              |
+| GET    | `/admin/vets/pending`                     | Veterinarians whose access an administrator withdrew.                                                               |
 | PATCH  | `/admin/vets/:userId/verification`        | Body `{ "approved": true }` to verify, `false` to revoke.                                                           |
-| GET    | `/admin/rescuers/pending`                 | Active rescuer accounts waiting for approval.                                                                       |
+| GET    | `/admin/rescuers/pending`                 | Rescuer accounts whose access an administrator withdrew.                                                            |
 | PATCH  | `/admin/rescuers/:userId/verification`    | Body `{ "approved": true }` to approve a rescuer, `false` to withdraw approval. `404` if the user is not a rescuer. |
 | GET    | `/admin/clinics`                          | All clinics, including hidden ones; optional `q`.                                                                   |
 | POST   | `/admin/clinics`                          | Add a clinic.                                                                                                       |
@@ -445,5 +446,5 @@ All routes require the `ADMIN` role. Lists are paginated 20 at a time and return
 | User is re-loaded on every request, so suspensions and role changes apply immediately | `authenticate` middleware        |
 | Sessions issued before the last password change are refused                           | `authenticate` middleware        |
 | Route limited to certain roles                                                        | `authorize(...roles)` middleware |
-| Vets need admin verification before seeing clinical data                              | `requireVerifiedVet` middleware  |
+| Vets whose access was withdrawn cannot see clinical data                              | `requireVerifiedVet` middleware  |
 | Password hash never leaves the API                                                    | `toPublicUser` serializer        |
