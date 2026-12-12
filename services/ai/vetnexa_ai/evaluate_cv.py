@@ -63,7 +63,7 @@ def image_id(path: str) -> str:
     return Path(path).stem.split("__")[-1]
 
 
-def evaluate() -> dict:
+def evaluate(models: Path = MODELS, report_name: str = "cv-evaluation") -> dict:
     labels = {}
     with (DATA / "vetnexa-dataset" / "labels-v2.csv").open(newline="") as handle:
         for row in csv.DictReader(handle):
@@ -80,9 +80,9 @@ def evaluate() -> dict:
     ]
     skin_alarm_by_fold = []
     for fold in range(5):
-        model, checkpoint = load_checkpoint(MODELS / f"fold-{fold}" / "open-wound-classifier.pt")
+        model, checkpoint = load_checkpoint(models / f"fold-{fold}" / "open-wound-classifier.pt")
         fold_versions.append(checkpoint["version"])
-        split = Split.load(MODELS / f"fold-{fold}" / "split.json")
+        split = Split.load(models / f"fold-{fold}" / "split.json")
         audit = audit_split(split)
         audits.append({"fold": fold, "clean": audit["clean"]})
         if not audit["clean"]:
@@ -153,9 +153,15 @@ def evaluate() -> dict:
     result["passes"]["all"] = all(result["passes"].values())
 
     REPORTS.mkdir(parents=True, exist_ok=True)
-    (REPORTS / "cv-evaluation.json").write_text(json.dumps(result, indent=2))
+    (REPORTS / f"{report_name}.json").write_text(json.dumps(result, indent=2))
     return result
 
 
 if __name__ == "__main__":
-    print(json.dumps(evaluate(), indent=2))
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--models-dir", default=str(MODELS), help="folder with fold-0 … fold-4")
+    parser.add_argument("--report-name", default="cv-evaluation")
+    args = parser.parse_args()
+    print(json.dumps(evaluate(Path(args.models_dir), args.report_name), indent=2))
