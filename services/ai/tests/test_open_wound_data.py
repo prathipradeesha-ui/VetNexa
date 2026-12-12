@@ -107,3 +107,14 @@ def test_the_audit_catches_a_group_and_a_near_identical_image_in_two_sets(tmp_pa
     assert not problems["clean"]
     assert problems["shared_groups"] == ["G1 in train and test"]
     assert problems["near_identical"]
+
+
+def test_the_threshold_is_chosen_for_recall_on_validation_photos_only():
+    from vetnexa_ai.evaluate_cv import choose_threshold
+
+    labels = np.array([1, 1, 1, 1, 1, 0, 0, 0])
+    probs = np.array([0.9, 0.8, 0.7, 0.6, 0.2, 0.65, 0.3, 0.1])
+    # 4 of 5 wounds (0.80) are found at 0.60; anything higher finds fewer.
+    assert choose_threshold(probs, labels) == 0.6
+    # With no wound photos there is nothing to tune: the usual 0.5 is kept.
+    assert choose_threshold(probs[5:], labels[5:]) == 0.5

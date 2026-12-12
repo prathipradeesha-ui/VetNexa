@@ -63,7 +63,22 @@ def image_id(path: str) -> str:
     return Path(path).stem.split("__")[-1]
 
 
-def evaluate(models: Path = MODELS, report_name: str = "cv-evaluation") -> dict:
+def choose_threshold(probs: np.ndarray, labels: np.ndarray, target: float = 0.80) -> float:
+    """The highest decision threshold whose open-wound recall on these (validation) photos is at
+    least `target`; the highest keeps false alarms as low as possible. Chosen on validation photos
+    only, never on the test photos it is then used for."""
+    wounds = probs[labels == 1]
+    if len(wounds) == 0:
+        return 0.5
+    for threshold in np.round(np.arange(0.95, 0.04, -0.01), 2):
+        if (wounds >= threshold).mean() >= target:
+            return float(threshold)
+    return 0.05
+
+
+def evaluate(
+    models: Path = MODELS, report_name: str = "cv-evaluation", tune_threshold: bool = False
+) -> dict:
     labels = {}
     with (DATA / "vetnexa-dataset" / "labels-v2.csv").open(newline="") as handle:
         for row in csv.DictReader(handle):
@@ -79,6 +94,7 @@ def evaluate(models: Path = MODELS, report_name: str = "cv-evaluation") -> dict:
         for i in json.loads((DATA / "open-wound" / "held_out_skin.json").read_text())
     ]
     skin_alarm_by_fold = []
+    thresholds: list[float] = []
     for fold in range(5):
         model, checkpoint = load_checkpoint(models / f"fold-{fold}" / "open-wound-classifier.pt")
         fold_versions.append(checkpoint["version"])
@@ -87,14 +103,19 @@ def evaluate(models: Path = MODELS, report_name: str = "cv-evaluation") -> dict:
         audits.append({"fold": fold, "clean": audit["clean"]})
         if not audit["clean"]:
             raise SystemExit(f"Fold {fold} leaks: {audit}")
+        threshold = 0.5
+        if tune_threshold:
+            val_p = probabilities(model, checkpoint, split.val)
+            threshold = choose_threshold(val_p, np.array([sample.label for sample in split.val]))
+        thresholds.append(threshold)
         p = probabilities(model, checkpoint, split.test)
         for sample, prob in zip(split.test, p, strict=True):
             truth.append(sample.label)
-            predicted.append(int(prob >= 0.5))
+            predicted.append(int(prob >= threshold))
             iid = image_id(sample.path)
             kinds.append((labels[iid]["category"], SOURCES[iid[4]]))
         skin_p = probabilities(model, checkpoint, skin)
-        skin_alarm_by_fold.append(int((skin_p >= 0.5).sum()))
+        skin_alarm_by_fold.append(int((skin_p >= threshold).sum()))
 
     truth_a, pred_a = np.array(truth), np.array(predicted)
     wounds, others = truth_a == 1, truth_a == 0
@@ -114,6 +135,13 @@ def evaluate(models: Path = MODELS, report_name: str = "cv-evaluation") -> dict:
     skin_mean = sum(skin_alarm_by_fold) / (5 * skin_n)
     result = {
         "rules": RULES,
+        "decision_threshold": {
+            "chosen_on": "each fold's validation photos" if tune_threshold else "fixed",
+            "rule": "highest threshold with validation open-wound recall >= 0.80"
+            if tune_threshold
+            else "0.5",
+            "by_fold": thresholds,
+        },
         "cross_validation": {
             "folds": 5,
             "fold_models": fold_versions,
@@ -163,5 +191,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--models-dir", default=str(MODELS), help="folder with fold-0 … fold-4")
     parser.add_argument("--report-name", default="cv-evaluation")
+    parser.add_argument(
+        "--tune-threshold",
+        action="store_true",
+        help="choose each fold's decision threshold on its validation photos (recall >= 0.80)",
+    )
     args = parser.parse_args()
-    print(json.dumps(evaluate(Path(args.models_dir), args.report_name), indent=2))
+    report = evaluate(Path(args.models_dir), args.report_name, args.tune_threshold)
+    print(json.dumps(report, indent=2))
