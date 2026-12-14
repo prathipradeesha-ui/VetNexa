@@ -301,7 +301,8 @@ After your licence is verified you can:
 - **Consultations:** accept or decline new requests, see upcoming appointments and record the
   outcome when an appointment is completed.
 - **Patients:** open a pet's health history and its saved AI wound checks (with their photos)
-  while you have an active consultation with it, and add records that the owner cannot change.
+  once the owner has booked a consultation with you that was not cancelled (including completed
+  ones), and add records that the owner cannot change.
 - **Video consultations:** when you confirm a video call, paste the meeting link you created in
   Google Meet, Zoom or Teams (it must start with `https://`). The owner sees **Join video call**.
 - **Professional profile:** on **My account**, add your specialisation, years of experience and
@@ -383,10 +384,10 @@ browser.
 
 ## 12. Privacy and safety
 
-- Health records and conversations are visible only to you, and your pet's health records also
-  to a vet while you have a consultation with them. Wound checks and their photos are visible
-  only to you and to a vet while you have an active consultation for that animal. Another user
-  who changes a link only sees "not found".
+- Health records and conversations are visible only to you. Your pet's health records, wound
+  checks and their photos are also visible to a vet you booked a consultation with for that
+  animal, unless the consultation was cancelled; a completed consultation keeps that access, as
+  a clinic keeps a patient's file. Another user who changes a link only sees "not found".
 - A rescue reporter's phone number is shown only to the rescuer who takes the report on and to
   administrators. Other rescuers see neither the number nor the exact spot.
 - Photos are re-saved without their location data before they are stored.
