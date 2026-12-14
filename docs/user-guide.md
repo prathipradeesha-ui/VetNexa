@@ -243,17 +243,37 @@ As soon as the page opens, with nothing to type, it finds where you are and show
 Your location stays **live** while the page is open, so everything updates as you move; press
 **Live location on** to stop. Your location is never sent to VetNexa.
 
-| Device                      | How VetNexa finds you                      | Usually accurate to             |
-| --------------------------- | ------------------------------------------ | ------------------------------- |
-| Phone                       | GPS (turn on Location, Precise location)   | 5–20 m                          |
-| Laptop or desktop           | Nearby Wi-Fi, through the operating system | 20–300 m                        |
-| Location blocked or unknown | Your town, from your internet connection   | a few km (marked "approximate") |
+| Device                      | How VetNexa finds you                                     | Usually accurate to             |
+| --------------------------- | --------------------------------------------------------- | ------------------------------- |
+| Phone                       | GPS (turn on Location, Precise location)                  | 5–20 m                          |
+| Laptop or desktop           | Nearby Wi-Fi, through the operating system                | 20–300 m                        |
+| Location blocked or unknown | Only if you ask: your town, from your internet connection | a few km (marked "approximate") |
 
 If the location is missing or wrong, the page says why: blocked for the site, still waiting,
 opened over `http://` instead of `https://`, or opened inside another app such as Facebook. You
-can also press **Choose your location** and type a town or street. Town estimates use the free
-services ipwho.is (or ipapi.co) and place search uses OpenStreetMap; they only see your internet
-address or the words you type, never your GPS position.
+can also press **Choose your location** and type a town or street, or **Set it on the map**
+(below). Your town is estimated only when you press **Use my approximate area (town level)**;
+the estimate comes from the free services ipwho.is (or ipapi.co), which see only your internet
+address. Place search uses OpenStreetMap and sees only the words you type.
+
+### Setting the exact spot on a map
+
+**Set it on the map** opens a map with a pin fixed in its centre. Move the map, not the pin,
+until the pin sits on the spot. The same map is used when you report an animal.
+
+- If your device finds you, the map starts there and shows **Your device's position, accurate
+  to about … m**. **Locate me again** asks the device again, and **Recenter** moves the map
+  back to its reading.
+- If the map is zoomed out (for example the whole country), tap the area you want: each tap
+  zooms in on it. **Search a place** finds a town, street or landmark.
+- The confirm button (**Show clinics near this spot** in the clinic finder) only works once the
+  map is zoomed in to street level. Until then it says _Zoom in to place the pin exactly_.
+- After you confirm, VetNexa shows the nearest address. To find it, the pin's coordinates are
+  sent once to OpenStreetMap. The clinic finder does not send your spot to VetNexa or save it;
+  it sorts the clinics by distance in your browser.
+
+How close the device's reading is depends on the device: a phone outdoors is usually within
+5–20 m, a laptop much less. The pin is wherever you put it, so check it before you confirm.
 
 ![Clinic directory](images/guide/clinics.jpg)
 
@@ -266,7 +286,10 @@ per clinic and change or delete it later.
 ### Reporting an animal in need
 
 **Rescue → Report an animal** (or the emergency page without an account). Describe the
-animal, how urgent it is, where it is, and mark the spot on the map. You can add a photo.
+animal, how urgent it is, where it is, and set the spot on the map (see
+[Setting the exact spot on a map](#setting-the-exact-spot-on-a-map)). When you confirm it, the
+nearest address fills in **Where exactly?** if you have not typed anything there. You can add
+a photo.
 
 ![My rescue reports](images/guide/rescue-board.jpg)
 
