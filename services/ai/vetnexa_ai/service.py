@@ -14,7 +14,10 @@ Run it with:
 
 Settings (environment variables):
 
-    VETNEXA_AI_MODEL   checkpoint path (default models/wound-classifier.pt)
+    VETNEXA_AI_MODEL   photo model checkpoint (default: the open-wound model trained on real
+                       photos, models/open-wound-check/open-wound-classifier.pt; the older
+                       wound-type model trained on drawings, models/wound-classifier.pt, is only
+                       used if no open-wound model exists)
     VETNEXA_SKIN_MODEL optional skin-condition model (default models/skin/skin-classifier.pt);
                        when present, /assess also returns an advisory `skinCheck`, but only
                        when the owner reports a skin sign and no open wound
@@ -61,7 +64,12 @@ logger = logging.getLogger("vetnexa_ai.service")
 #: Larger uploads are refused before decoding (the API already limits photos to 5 MB).
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
 MAX_MESSAGE_CHARS = 500
-DEFAULT_MODEL = Path(__file__).resolve().parent.parent / "models" / "wound-classifier.pt"
+MODELS_DIR = Path(__file__).resolve().parent.parent / "models"
+#: The live photo model: open wound or not, trained on real dog and cat photos.
+REAL_PHOTO_MODEL = MODELS_DIR / "open-wound-check" / "open-wound-classifier.pt"
+#: The older wound-type model trained on drawn images; a fallback for demonstrations only.
+DEMO_MODEL = MODELS_DIR / "wound-classifier.pt"
+DEFAULT_MODEL = REAL_PHOTO_MODEL if REAL_PHOTO_MODEL.is_file() else DEMO_MODEL
 DEFAULT_SKIN_MODEL = (
     Path(__file__).resolve().parent.parent / "models" / "skin" / "skin-classifier.pt"
 )
@@ -135,6 +143,11 @@ def never_reassure(skin: dict) -> dict:
             "advice": NOT_HEALTHY_ADVICE,
         }
     return skin
+
+
+def skin_summary(label: str) -> str:
+    """Headline when no open wound was seen but the skin check names a condition."""
+    return f"No open wound was seen. The skin looks most like: {label.lower()}."[:200]
 
 
 def error(status: int, code: str, message: str) -> JSONResponse:
@@ -233,6 +246,10 @@ def create_app(
             # never changes the triage.
             check["abnormal"] = anomaly.check(image) if anomaly is not None else None
             result["skinCheck"] = check
+            # The photo model saw no open wound, but the skin check found a likely condition: say
+            # so in the headline instead of "the photo was not used". The urgency is unchanged.
+            if result.get("predictedClass") == "no_open_wound" and check["status"] == "SUGGESTED":
+                result["summary"] = skin_summary(check["label"])
         else:
             result["skinCheck"] = None
         # The advisory open-wound check reads every photo that passed the quality checks. It

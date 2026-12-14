@@ -42,7 +42,19 @@ CLASS_RISK: dict[str, float] = {
     "laceration": 0.5,
     "puncture_wound": 0.55,
     "abscess_or_infection": 0.8,
+    # Open-wound model: an open wound needs a vet (consultation level). "No open wound" is
+    # never used to lower the urgency (see image_evidence), so its risk only matters when the
+    # photo is not counted.
+    "open_wound": 0.5,
+    "no_open_wound": 0.05,
 }
+
+#: Note for a photo of the open-wound model that showed no clear wound. It contains "not used"
+#: so the result explains that the photo did not count.
+NO_WOUND_SEEN_NOTE = (
+    "The photo was assessed and no open wound was clearly seen. The check can miss wounds, so "
+    "this was not used to lower the urgency; it does not rule a wound out."
+)
 
 OUTCOMES = ("ROUTINE", "CONSULT", "URGENT", "UNABLE")
 OUTCOME_LABELS = {
@@ -106,8 +118,18 @@ def image_evidence(
         notes.append("The unfamiliar-photo check is not available for this model.")
     if quality < 0.6:
         notes.append("The photo quality is only fair, so it counts for less.")
-    if certainty < 0.5:
-        notes.append("The model is unsure between several wound types.")
+    # The open-wound model can only say "open wound" or "none seen". It misses about one wound
+    # in five, so "none seen" never counts as evidence that the pet is fine.
+    no_wound_seen = top == "no_open_wound"
+    if no_wound_seen and not unfamiliar:
+        reliability = 0.0
+        notes.append(NO_WOUND_SEEN_NOTE)
+    if certainty < 0.5 and not no_wound_seen:
+        notes.append(
+            "The model is unsure whether this is an open wound."
+            if "open_wound" in probabilities
+            else "The model is unsure between several wound types."
+        )
     return {
         "source": "image",
         "risk": round(risk, 4),
@@ -125,8 +147,8 @@ def symptom_input(evidence: dict) -> dict:
     notes = []
     if evidence["missing"]:
         notes.append(
-            f"{len(evidence['missing'])} question(s) were answered 'Not sure', so the answers "
-            "count for less."
+            f"{len(evidence['missing'])} question(s) were not answered or answered 'Not sure', "
+            "so the answers count for less."
         )
     return {
         "source": "symptoms",

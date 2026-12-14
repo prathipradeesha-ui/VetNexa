@@ -90,8 +90,13 @@ a `woundCheck` (status `OPEN_WOUND` at a calibrated probability of 0.5 or more, 
 `UNFAMILIAR`). It never changes the triage, and `NOT_SEEN` always says that a wound is not ruled
 out.
 
-**Demo model.** Until real veterinary data is available, the feature can be demonstrated with
-a model trained on synthetic drawings. Train it with `--demo` so the checkpoint is marked; the
+**Live photo model.** The service loads the open-wound model trained on real dog and cat photos
+(`models/open-wound-check/open-wound-classifier.pt`) as its photo model. An open wound always
+leads to a vet; "no open wound seen" is never used to lower the urgency (see
+`docs/dataset-audit-and-skin-models.md`, section 5g).
+
+**Demo model (fallback only).** If no open-wound model exists, the feature can be demonstrated
+with a model trained on synthetic drawings. Train it with `--demo` so the checkpoint is marked; the
 API stores `demoModel: true` with each result and the web app shows a warning on every page:
 
 ```bash

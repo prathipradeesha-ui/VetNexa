@@ -93,8 +93,9 @@ RED_FLAG_GUIDANCE = (
 PHOTO_NOT_USED = "The photo could not be used, so it did not affect this result."
 
 NOT_ENOUGH_EVIDENCE_GUIDANCE = (
-    "There was not enough reliable information to assess this safely. Please consult a "
-    "veterinarian, especially if the wound is bleeding, swollen or painful."
+    "There was not enough reliable information to assess this safely, so this is not a sign "
+    "that your pet is fine. Please consult a veterinarian, especially if the problem is "
+    "bleeding, swollen, painful or getting worse."
 )
 
 #: How each triage outcome is stored in the existing severity field.
@@ -153,7 +154,14 @@ def describe(
     else:
         # Not urgent from emergency signs and not "unable", with no usable photo: the answers
         # decided. The left-out photo's own advice is never shown, because it did not count.
-        summary = "The photo was not used, so this result is based only on your answers."
+        no_wound_seen = image_input is not None and any(
+            "no open wound was clearly seen" in note for note in image_input["notes"]
+        )
+        summary = (
+            "No open wound was clearly seen in the photo, so this result is based on your answers."
+            if no_wound_seen
+            else "The photo was not used, so this result is based only on your answers."
+        )
         guidance = (
             f"{photo_not_used or PHOTO_NOT_USED} Your answers suggest the urgency shown above. "
             "A veterinarian can examine the problem properly."

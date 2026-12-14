@@ -25,7 +25,13 @@ CLASS_LABELS: dict[str, str] = {
     "puncture_wound": "a puncture wound, such as a bite",
     "abscess_or_infection": "a possible abscess or infected wound",
     "healthy_skin": "no obvious wound",
+    # The two classes of the open-wound model trained on real photos (open_wound_check.py).
+    "open_wound": "an open wound",
+    "no_open_wound": "no clear open wound",
 }
+
+#: Class names of the open-wound model, which is the live photo model.
+OPEN_WOUND_CLASSES: tuple[str, ...] = ("no_open_wound", "open_wound")
 
 #: How urgent each class usually is. Infection and punctures are treated as at least moderate
 #: because they often look small on the surface but can be serious underneath.
@@ -35,6 +41,8 @@ CLASS_SEVERITY: dict[str, str] = {
     "puncture_wound": "MODERATE",
     "abscess_or_infection": "SEVERE",
     "healthy_skin": "MINOR",
+    "open_wound": "MODERATE",
+    "no_open_wound": "MINOR",
 }
 
 SEVERITY_ORDER = ("MINOR", "MODERATE", "SEVERE")
@@ -63,6 +71,16 @@ GUIDANCE: dict[str, str] = {
     "healthy_skin": (
         "The photo does not show an obvious wound. If your pet is in pain, limping or licking "
         "one area, the problem may not be visible in a photo, so please consult a vet."
+    ),
+    "open_wound": (
+        "The photo looks like it shows an open wound. If it is bleeding, press a clean cloth on "
+        "it. Keep it clean, stop your pet licking it and contact a veterinarian within 24 hours; "
+        "go now if it is deep, gaping, bleeding heavily or your pet is in a lot of pain."
+    ),
+    "no_open_wound": (
+        "No open wound was clearly seen in the photo. This does not rule one out: the photo "
+        "check misses about one open wound in five. Trust what you see, and consult a vet if "
+        "your pet is in pain, limping or licking one area."
     ),
 }
 
@@ -110,7 +128,7 @@ class SafetyRules:
     escalation_probability: float = 0.25
     #: Classes for which a vet visit is always recommended, whatever the confidence.
     always_refer: tuple[str, ...] = field(
-        default=("laceration", "puncture_wound", "abscess_or_infection")
+        default=("laceration", "puncture_wound", "abscess_or_infection", "open_wound")
     )
 
 

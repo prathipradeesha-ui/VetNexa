@@ -232,8 +232,30 @@ ones and 14 of 24 in the openly licensed ones.
   `validated: false` and shown as a research prototype.
 - **Limits, stated plainly:** recall only just clears the rule and its 95 % interval starts at
   0.74; most wound photos are community photos picked by the project, not confirmed by a
-  veterinarian; there are only 5 clinic wound photos; and no external test set exists. The
-  wound-type model is unchanged and still a demonstration model, so its notice stays.
+  veterinarian; there are only 5 clinic wound photos; and no external test set exists.
+
+### 5g. The real-photo model replaces the drawing-based model (14 Dec 2026)
+
+The wound-type model (`wound-efficientnetb0-20261121-0936`) was trained on drawn images, and
+no real wound-type labels exist to retrain it (section 5f collected wound photos labelled only
+"open wound", not by type). It was therefore **removed from the live app**. The v5 open-wound
+model is now the photo model, with these fixed rules (`triage.py`, `config.py`):
+
+- **Open wound seen:** the photo counts with its usual reliability, and a reliable open-wound
+  photo always recommends a vet (it is in `always_refer`). Calm answers cannot lower it to
+  routine care.
+- **No open wound seen:** the photo is **not used** (reliability 0), because the model misses
+  about one wound in five. The result comes from the answers and the safety rules; with no
+  answers it is "unable to assess", never "routine". The guidance says a wound is not ruled out.
+- **Skin problems:** when no open wound is seen and the advisory skin check names a condition,
+  the headline says so; the urgency still comes from the answers.
+- **Unchanged:** emergency signs always give "urgent"; poor or unsuitable photos are rejected.
+
+The app no longer names wound types (cut, bite, burn) from the photo; a possible problem comes
+from the open-wound check, the skin check and the owner's answers. The demonstration notice is
+only shown for older results made with the drawing-based model. The drawing-based model stays
+in the repository as a documented fallback (used only if no open-wound model exists).
+
 - **Files:** `models/open-wound-v3`, `-v4`, `-v5` (folds and the final model),
   `reports/open-wound/cv-evaluation-v3.json`, `-v4.json`, `-v5.json`, and the logs in
   `data/open-wound/`.
@@ -251,13 +273,14 @@ ones and 14 of 24 in the openly licensed ones.
 
 ## 7. Live configuration at submission
 
-| Component                  | Model                                                                                                               |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Wound model                | `wound-efficientnetb0-20261121-0936` (demonstration model trained on synthetic images; labelled as such in the app) |
-| Skin check                 | `skin-efficientnetb0-20261128-0613` (earlier 5-class model, not audited, marked as not externally validated)        |
-| Open-wound check           | `open-wound-efficientnetb0` final v5 model (section 5f; advisory, not externally validated)                         |
-| Suitability check          | ImageNet ResNet-18                                                                                                  |
-| Healthy-skin anomaly check | Section 4                                                                                                           |
+| Component                  | Model                                                                                                        |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Photo model                | `open-wound-efficientnetb0-20261212-2011` (v5, real photos; section 5g)                                      |
+| Skin check                 | `skin-efficientnetb0-20261128-0613` (earlier 5-class model, not audited, marked as not externally validated) |
+| Open-wound check panel     | Same v5 model; shows its answer and limits (not externally validated)                                        |
+| Drawing-based wound model  | `wound-efficientnetb0-20261121-0936`, **not used** (fallback only if the photo model is missing)             |
+| Suitability check          | ImageNet ResNet-18                                                                                           |
+| Healthy-skin anomaly check | Section 4                                                                                                    |
 
 ## 8. What is still needed
 
