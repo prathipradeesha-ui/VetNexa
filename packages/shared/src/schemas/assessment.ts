@@ -124,6 +124,22 @@ export interface SkinCheck {
   abnormal?: { flagged: boolean; score: number; threshold: number; advice: string | null } | null;
 }
 
+/**
+ * Advisory open-wound check from a model trained on real dog and cat photos. It never changes the
+ * triage and never reassures: "not seen" does not rule out a wound.
+ */
+export interface OpenWoundCheck {
+  /** OPEN_WOUND: the photo looks like an open wound. NOT_SEEN: none clearly seen. UNFAMILIAR: unlike the training photos. */
+  status: 'OPEN_WOUND' | 'NOT_SEEN' | 'UNFAMILIAR';
+  /** Calibrated probability of an open wound; null when UNFAMILIAR. */
+  probability: number | null;
+  threshold: number;
+  advice: string;
+  modelVersion: string;
+  /** False: the model has not passed an external or veterinary validation test. */
+  validated: boolean;
+}
+
 export interface WoundAssessmentResult {
   id: string;
   pet: { id: string; name: string; species: string };
@@ -149,6 +165,8 @@ export interface WoundAssessmentResult {
   triageDetails: TriageDetails | null;
   /** Null when no skin model is loaded, the photo failed the quality checks, or for older results. */
   skinCheck: SkinCheck | null;
+  /** Null when no open-wound model is loaded or the photo failed the quality checks; missing on older results. */
+  woundCheck?: OpenWoundCheck | null;
   /** Check-ins the owner planned after this check, oldest first. */
   followUps: WoundFollowUp[];
   disclaimer: string;

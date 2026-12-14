@@ -71,6 +71,14 @@ const assessed: AiAssessment = {
     },
     modelVersion: 'skin-efficientnetb0-test',
   },
+  woundCheck: {
+    status: 'OPEN_WOUND',
+    probability: 0.86,
+    threshold: 0.5,
+    advice: 'The photo looks like it shows an open wound.',
+    modelVersion: 'open-wound-efficientnetb0-test',
+    validated: false,
+  },
 };
 
 /** A fake AI service that returns the given answer and records what it was sent. */
@@ -206,6 +214,12 @@ describe('AI wound assessments', () => {
     expect(list.body.assessments).toHaveLength(1);
     const saved = await agent.get(`/api/assessments/${res.body.assessment.id}`).expect(200);
     expect(saved.body.assessment.skinCheck.condition).toBe('dermatitis');
+    // The advisory open-wound check is stored and returned unchanged.
+    expect(saved.body.assessment.woundCheck).toMatchObject({
+      status: 'OPEN_WOUND',
+      probability: 0.86,
+      validated: false,
+    });
   });
 
   it('stores uncertain results, which always refer to a vet', async () => {

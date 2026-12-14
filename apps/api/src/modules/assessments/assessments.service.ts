@@ -6,6 +6,7 @@ import {
   type SymptomAnswers,
   SEVERITY_TO_TRIAGE,
   type SymptomEvidence,
+  type OpenWoundCheck,
   type SkinCheck,
   type TriageDetails,
   type FollowUpCreate,
@@ -87,6 +88,7 @@ export function toAssessmentResponse(row: AssessmentWithPet): WoundAssessmentRes
     triage: row.triage ?? SEVERITY_TO_TRIAGE[row.severity],
     triageDetails: (row.triageDetails as TriageDetails | null) ?? null,
     skinCheck: (row.skinCheck as SkinCheck | null) ?? null,
+    woundCheck: (row.woundCheck as OpenWoundCheck | null) ?? null,
     followUps: (row.followUps ?? []).map((f) => toFollowUpResponse(f, row.pet)),
     disclaimer: ASSESSMENT_DISCLAIMER,
     createdAt: row.createdAt.toISOString(),
@@ -180,6 +182,7 @@ export function assessmentsService(prisma: PrismaClient, ai: AiClient) {
           triage: result.triage?.outcome ?? SEVERITY_TO_TRIAGE[result.severity],
           triageDetails: (result.triage ?? undefined) as object | undefined,
           skinCheck: (result.skinCheck ?? undefined) as object | undefined,
+          woundCheck: (result.woundCheck ?? undefined) as object | undefined,
         },
         include: withPet,
       });

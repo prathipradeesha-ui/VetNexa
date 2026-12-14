@@ -340,7 +340,14 @@ per-class `probabilities`, `summary`, `guidance`, `modelVersion`, `demoModel`, `
 `symptoms` (red flags, triggered rules with reasons and weights, risk, level, completeness and
 missing inputs), `triage` (`ROUTINE`, `CONSULT`, `URGENT` or `UNABLE`), `triageDetails`
 (each input's risk, reliability and weight, safety overrides and fusion mode; `null` for results
-stored before Stage 20), `skinCheck` and `disclaimer`.
+stored before Stage 20), `skinCheck`, `woundCheck` and `disclaimer`.
+
+**Open-wound check (advisory):** when the AI service has an open-wound model loaded,
+`woundCheck` holds `status` (`OPEN_WOUND`, `NOT_SEEN` or `UNFAMILIAR`), `probability` (the
+calibrated chance of an open wound; `null` when unfamiliar), `threshold` (0.5), `advice`,
+`modelVersion` and `validated` (`false`). It never changes `triage`. It is `null` when no
+open-wound model is loaded or the photo failed the quality checks, and missing on older results.
+The web app shows no percentage for `NOT_SEEN`, so it never reads as reassurance.
 
 **Skin check (advisory):** when the AI service has a skin-condition model loaded, `skinCheck`
 holds `status` (`SUGGESTED`, `UNSURE` or `UNFAMILIAR`), `condition` and `label` (only when

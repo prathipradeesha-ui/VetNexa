@@ -1,4 +1,10 @@
-import type { ChatReply, SkinCheck, SymptomEvidence, TriageDetails } from '@vetnexa/shared';
+import type {
+  ChatReply,
+  OpenWoundCheck,
+  SkinCheck,
+  SymptomEvidence,
+  TriageDetails,
+} from '@vetnexa/shared';
 import { env } from '../config/env';
 import { HttpError } from './http-error';
 import { logger } from './logger';
@@ -24,6 +30,8 @@ export interface AiAssessment {
   ood: { familiarity: number; outOfDistribution: boolean } | null;
   /** Advisory only; missing from older AI service versions. */
   skinCheck?: SkinCheck | null;
+  /** Advisory open-wound check; missing from older AI service versions. */
+  woundCheck?: OpenWoundCheck | null;
 }
 
 export interface AiHealth {

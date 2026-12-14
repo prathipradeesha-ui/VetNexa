@@ -47,6 +47,7 @@ export function toUnsavedResult(
     triage: result.triage?.outcome ?? SEVERITY_TO_TRIAGE[result.severity],
     triageDetails: result.triage ?? null,
     skinCheck: result.skinCheck ?? null,
+    woundCheck: result.woundCheck ?? null,
     disclaimer: ASSESSMENT_DISCLAIMER,
   };
 }

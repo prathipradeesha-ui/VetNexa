@@ -246,6 +246,8 @@ model WoundAssessment {
   symptomEvidence Json?
   /// Advisory skin-condition suggestion from the second model. Never changes the triage.
   skinCheck       Json?
+  /// Advisory open-wound check from the model trained on real photos. Never changes the triage.
+  woundCheck      Json?
   summary         String           @db.VarChar(200)
   guidance        String           @db.Text
   modelVersion    String           @db.VarChar(40)
