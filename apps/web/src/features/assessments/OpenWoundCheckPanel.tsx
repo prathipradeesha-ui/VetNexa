@@ -1,9 +1,6 @@
 import type { OpenWoundCheck } from '@vetnexa/shared';
 import { ScanSearch } from 'lucide-react';
-import { percent } from './AssessmentBits';
-
-/** A model is never certain, so a rounded "100%" is never shown. */
-const MAX_SHOWN = 0.99;
+import { confidencePercent } from './AssessmentBits';
 
 const STATUS_TEXT = {
   OPEN_WOUND: 'Looks like an open wound',
@@ -31,7 +28,7 @@ export function OpenWoundCheckPanel({ woundCheck }: { woundCheck?: OpenWoundChec
           {STATUS_TEXT[woundCheck.status]}
           {woundCheck.status === 'OPEN_WOUND' &&
             woundCheck.probability !== null &&
-            ` (${percent(Math.min(woundCheck.probability, MAX_SHOWN))})`}
+            ` (${confidencePercent(woundCheck.probability)})`}
         </strong>
       </p>
       <p>{woundCheck.advice}</p>

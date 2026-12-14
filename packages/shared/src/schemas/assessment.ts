@@ -48,6 +48,9 @@ export const WOUND_CLASS_LABELS: Record<string, string> = {
   puncture_wound: 'Puncture wound',
   abscess_or_infection: 'Possible abscess or infection',
   healthy_skin: 'No obvious wound',
+  // The live photo model, trained on real dog and cat photos.
+  open_wound: 'Open wound',
+  no_open_wound: 'No clear open wound',
 };
 
 export const SEVERITY_LABELS: Record<WoundSeverity, string> = {

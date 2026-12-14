@@ -10,7 +10,10 @@ import {
   DemoModelNotice,
   EmergencyNotice,
   formatDateTime,
+  confidencePercent,
   percent,
+  PHOTO_SET_ASIDE_TEXT,
+  photoSetAside,
   photoWasUsed,
 } from './AssessmentBits';
 import { FollowUpCard } from './FollowUpCard';
@@ -79,13 +82,17 @@ export function AssessmentResultPage() {
             <TriageBadge outcome={result.triage} />
           </div>
           <p className="assessment-verdict__meaning">{OUTCOME_MEANING[result.triage]}</p>
-          <LikelyProblem answers={result.answers} skinCheck={result.skinCheck} />
+          <LikelyProblem
+            answers={result.answers}
+            skinCheck={result.skinCheck}
+            woundCheck={result.woundCheck}
+          />
 
           {!uncertain && photoUsed && (
             <div className="result-confidence">
               <div className="result-confidence__label">
                 <span>Photo model confidence</span>
-                <strong>{percent(result.confidence)}</strong>
+                <strong>{confidencePercent(result.confidence)}</strong>
               </div>
               <div
                 className="result-confidence__bar"
@@ -98,8 +105,8 @@ export function AssessmentResultPage() {
                 <span style={{ width: percent(result.confidence) }} />
               </div>
               <p className="field__hint">
-                How sure the photo model is about the wound type. It is not a measure of how serious
-                the wound is; the urgency above also uses your answers and safety rules.
+                How sure the photo model is about what it saw. It is not a measure of how serious
+                the problem is; the urgency above also uses your answers and safety rules.
               </p>
             </div>
           )}
@@ -147,11 +154,15 @@ export function AssessmentResultPage() {
 
       <TriageExplanation details={result.triageDetails} />
 
-      <SymptomEvidencePanel answers={result.answers} symptoms={result.symptoms} />
+      <SymptomEvidencePanel
+        answers={result.answers}
+        symptoms={result.symptoms}
+        unable={result.triage === 'UNABLE'}
+      />
 
       <OpenWoundCheckPanel woundCheck={result.woundCheck} />
 
-      <SkinCheckPanel skinCheck={result.skinCheck} />
+      <SkinCheckPanel skinCheck={result.skinCheck} answers={result.answers} />
 
       <FollowUpCard result={result} />
 
@@ -162,9 +173,9 @@ export function AssessmentResultPage() {
         {photoUsed ? (
           <>
             <p className="field__hint">
-              Probability the photo model gave to each wound type. These numbers come from a
-              research prototype and can be wrong.
-              {uncertain && ' No wound type was clear enough, so none was named.'}
+              Probability the photo model gave to each answer. These numbers come from a research
+              prototype and can be wrong.
+              {uncertain && ' No answer was clear enough, so none was named.'}
             </p>
             <ul className="probability-list">
               {ranked.map(([name, value]) => (
@@ -180,8 +191,7 @@ export function AssessmentResultPage() {
           </>
         ) : (
           <p className="field__hint">
-            The photo did not look like the wound photos the model knows, so its answer was left out
-            and is not shown. This result comes from your answers only.
+            {PHOTO_SET_ASIDE_TEXT[photoSetAside(result.triageDetails) ?? 'set_aside']}
           </p>
         )}
         <p className="field__hint">Model version {result.modelVersion}</p>

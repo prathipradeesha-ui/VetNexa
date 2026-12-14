@@ -200,9 +200,13 @@ like, and save. **Getting worse** always shows a clear "Please see a vet" messag
 nearby clinics and booking. You can also check a new photo straight from the card.
 
 Signed-in owners and rescuers find past checks under **Wound check**, with notes and the full explanation.
-A dark blue **Demonstration model** box means the current AI model was trained on drawings,
-not real wound photos, so the result shows how the feature works but says nothing about your
-pet.
+The photo is read by a model trained on real dog and cat photos. It says whether the photo looks
+like an **open wound**; if it does, VetNexa always recommends a vet. If it does not see one, the
+photo never makes the result calmer, because the check misses about one wound in five: the
+result then comes from your answers. For skin problems (itching, hair loss, scabs, red skin), a
+separate **Skin check** suggests the closest common condition. Neither has been checked by a
+vet, so both are shown as research prototypes. Older checks made before 14 Dec 2026 may show a
+dark blue **Demonstration model** box: those used an earlier model trained on drawings.
 
 ## 5. Ask VetNexa, the pet-care assistant
 

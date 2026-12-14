@@ -3,12 +3,18 @@ import { RED_FLAGS, SYMPTOM_QUESTIONS, type RedFlagId } from '@vetnexa/shared';
 import { Siren } from 'lucide-react';
 import { Link } from 'react-router';
 
-/** Answers while the form is being filled in. `null` means "Not sure". */
+/**
+ * Answers while the form is being filled in. `null` means no answer; `notSure` lists the
+ * questions where the owner explicitly chose "Not sure", so the result can tell "not sure"
+ * apart from "not answered".
+ */
 export interface DraftAnswers {
   redFlags: RedFlagId[];
   single: Record<string, string | null>;
   signs: string[];
   signsUnsure: boolean;
+  /** Single-choice questions answered "Not sure". */
+  notSure: string[];
 }
 
 export const emptyAnswers = (): DraftAnswers => ({
@@ -18,6 +24,7 @@ export const emptyAnswers = (): DraftAnswers => ({
   ),
   signs: [],
   signsUnsure: false,
+  notSure: [],
 });
 
 /** The payload sent to the API (see symptomAnswersSchema in @vetnexa/shared). */
@@ -26,6 +33,10 @@ export function toPayload(draft: DraftAnswers) {
     redFlags: draft.redFlags,
     ...draft.single,
     signs: draft.signsUnsure ? null : draft.signs,
+    notSure: [
+      ...draft.notSure.filter((id) => draft.single[id] == null),
+      ...(draft.signsUnsure ? ['signs'] : []),
+    ],
   };
 }
 
@@ -152,11 +163,18 @@ export function SymptomQuestionList({
                   <input
                     type="radio"
                     name={question.id}
-                    checked={(value.single[question.id] ?? '') === option.id}
+                    checked={
+                      option.id
+                        ? value.single[question.id] === option.id
+                        : value.single[question.id] == null && value.notSure.includes(question.id)
+                    }
                     onChange={() =>
                       onChange({
                         ...value,
                         single: { ...value.single, [question.id]: option.id || null },
+                        notSure: option.id
+                          ? value.notSure.filter((id) => id !== question.id)
+                          : [...value.notSure.filter((id) => id !== question.id), question.id],
                       })
                     }
                   />

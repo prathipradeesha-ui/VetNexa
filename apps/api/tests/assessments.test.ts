@@ -149,6 +149,34 @@ describe('AI wound assessments', () => {
     expect(stored.body.assessment.symptoms.level).toBe('consult');
   });
 
+  it('keeps which questions were answered "Not sure", apart from unanswered ones', async () => {
+    const ai = fakeAi();
+    const { agent, pet } = await ownerWithPet('DOG', ai);
+
+    const res = await agent
+      .post('/api/assessments')
+      .field('petId', pet.id)
+      .field('answers', JSON.stringify({ cause: 'bite_fight', notSure: ['pain', 'signs'] }))
+      .attach('photo', await photo(), 'wound.jpg')
+      .expect(201);
+
+    expect(res.body.assessment.answers).toMatchObject({
+      pain: null,
+      energy: null,
+      notSure: ['pain', 'signs'],
+    });
+    const stored = await agent.get(`/api/assessments/${res.body.assessment.id}`).expect(200);
+    expect(stored.body.assessment.answers.notSure).toEqual(['pain', 'signs']);
+
+    const bad = await agent
+      .post('/api/assessments')
+      .field('petId', pet.id)
+      .field('answers', JSON.stringify({ notSure: ['favouriteFood'] }))
+      .attach('photo', await photo(), 'wound.jpg')
+      .expect(422);
+    expect(bad.body.error.details[0].field).toMatch(/^answers/);
+  });
+
   it('rejects unreadable or unknown questionnaire answers', async () => {
     const ai = fakeAi();
     const { agent, pet } = await ownerWithPet('DOG', ai);

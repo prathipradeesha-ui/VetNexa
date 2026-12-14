@@ -20,9 +20,12 @@ const questionLabel = (id: string) => SYMPTOM_QUESTIONS.find((q) => q.id === id)
 export function SymptomEvidencePanel({
   answers,
   symptoms,
+  unable = false,
 }: {
   answers: SymptomAnswers | null;
   symptoms: SymptomEvidence | null;
+  /** The result was "unable to assess": the answers are not presented as reassurance. */
+  unable?: boolean;
 }) {
   if (!symptoms) {
     return (
@@ -38,6 +41,13 @@ export function SymptomEvidencePanel({
   }
 
   const answered = SYMPTOM_QUESTIONS.length - symptoms.missing.length;
+  // Results saved before "Not sure" was recorded separately cannot tell the two apart.
+  const notSureKnown = Array.isArray(answers?.notSure);
+  const notSure = symptoms.missing.filter((id) => answers?.notSure?.includes(id));
+  const notAnswered = symptoms.missing.filter((id) => !answers?.notSure?.includes(id));
+  const noAnswerLabel = (id: string) =>
+    !notSureKnown ? 'Not sure or not answered' : notSure.includes(id) ? 'Not sure' : 'Not answered';
+  const reassuringOnlyByGaps = unable && symptoms.level === 'routine';
 
   return (
     <section className="card evidence-panel" aria-labelledby="evidence-title">
@@ -62,10 +72,17 @@ export function SymptomEvidencePanel({
         </div>
       )}
 
-      <p className="evidence-level">
-        On their own, your answers suggest:{' '}
-        <span className={LEVEL_TONE[symptoms.level]}>{TRIAGE_LEVEL_LABELS[symptoms.level]}</span>
-      </p>
+      {reassuringOnlyByGaps ? (
+        <p className="evidence-level">
+          Too few questions were answered to judge the urgency from your answers, so they are{' '}
+          <strong>not</strong> a sign that your pet is fine.
+        </p>
+      ) : (
+        <p className="evidence-level">
+          On their own, your answers suggest:{' '}
+          <span className={LEVEL_TONE[symptoms.level]}>{TRIAGE_LEVEL_LABELS[symptoms.level]}</span>
+        </p>
+      )}
 
       {symptoms.rules.length > 0 ? (
         <>
@@ -86,18 +103,27 @@ export function SymptomEvidencePanel({
           </p>
         </>
       ) : (
-        <p className="field__hint">None of your answers raised the urgency.</p>
+        !reassuringOnlyByGaps && (
+          <p className="field__hint">None of your answers raised the urgency.</p>
+        )
       )}
 
       <p className="evidence-completeness">
         You answered {answered} of {SYMPTOM_QUESTIONS.length} questions.
-        {symptoms.missing.length > 0 && (
+        {notSureKnown ? (
           <>
-            {' '}
-            Not sure: {symptoms.missing.map(questionLabel).join('; ')}. Missing answers make the
-            symptom evidence less reliable.
+            {notSure.length > 0 && <> Not sure: {notSure.map(questionLabel).join('; ')}.</>}
+            {notAnswered.length > 0 && (
+              <> Not answered: {notAnswered.map(questionLabel).join('; ')}.</>
+            )}
           </>
+        ) : (
+          symptoms.missing.length > 0 && (
+            <> Not sure or not answered: {symptoms.missing.map(questionLabel).join('; ')}.</>
+          )
         )}
+        {symptoms.missing.length > 0 &&
+          ' Questions without an answer make this evidence less reliable.'}
       </p>
 
       {answers && (
@@ -108,13 +134,13 @@ export function SymptomEvidencePanel({
               const value =
                 question.id === 'signs'
                   ? answers.signs === null
-                    ? 'Not sure'
+                    ? noAnswerLabel('signs')
                     : answers.signs.length
                       ? answers.signs.map((s) => answerLabel('signs', s)).join(', ')
-                      : 'Nothing visible'
+                      : 'None ticked'
                   : answers[question.id]
                     ? answerLabel(question.id, answers[question.id] as string)
-                    : 'Not sure';
+                    : noAnswerLabel(question.id);
               return (
                 <div key={question.id}>
                   <dt>{question.label}</dt>

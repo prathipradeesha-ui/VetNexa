@@ -6,7 +6,7 @@ import {
   type TriageOutcome,
 } from '@vetnexa/shared';
 import { Camera, ClipboardList, Scale, ShieldCheck } from 'lucide-react';
-import { percent } from './AssessmentBits';
+import { percent, PHOTO_SET_ASIDE_TEXT, setAsideReason } from './AssessmentBits';
 
 const SHORT_LABELS: Record<TriageOutcome, string> = {
   ROUTINE: 'Routine care',
@@ -55,33 +55,42 @@ function Meter({ label, value }: { label: string; value: number }) {
   );
 }
 
-function InputCard({ input }: { input: TriageInput }) {
+function InputCard({ input, unscored }: { input: TriageInput; unscored: boolean }) {
   const isImage = input.source === 'image';
   const Icon = isImage ? Camera : ClipboardList;
-  // A photo with no weight was left out (it did not look like the photos the model knows), so
-  // nothing the model said about it is shown as if it counted.
-  const leftOut = isImage && input.weight === 0;
+  // A photo with no weight either showed no clear open wound (never used to lower the urgency)
+  // or was set aside, so nothing the model said about it is shown as if it counted.
+  const setAside = setAsideReason(input);
+  const leftOut = setAside !== null;
   return (
     <li className="triage-input">
       <h4>
         <Icon size={18} aria-hidden="true" />{' '}
         {isImage ? 'Your photo (image model)' : 'Your answers (symptom rules)'}
         <span className="triage-input__weight">
-          {leftOut ? 'not used' : `counted for ${percent(input.weight)}`}
+          {setAside === 'no_wound_seen'
+            ? 'assessed, not used to lower urgency'
+            : setAside
+              ? 'set aside'
+              : `counted for ${percent(input.weight)}`}
         </span>
       </h4>
-      {leftOut ? (
-        <p className="triage-input__says">
-          The photo was not used, so it did not affect this result.
-        </p>
+      {setAside ? (
+        <p className="triage-input__says">{PHOTO_SET_ASIDE_TEXT[setAside]}</p>
       ) : (
         <>
           <p className="triage-input__says">
             {isImage && input.topClass
               ? `Looks most like ${WOUND_CLASS_LABELS[input.topClass]?.toLowerCase() ?? input.topClass}; suggests ${LEVEL_LABEL[input.level]}.`
-              : `Suggest ${LEVEL_LABEL[input.level]}.`}
+              : unscored
+                ? 'Too few questions were answered to judge the urgency from your answers.'
+                : `Suggest ${LEVEL_LABEL[input.level]}.`}
           </p>
-          <Meter label="Risk" value={input.risk} />
+          {unscored ? (
+            <p className="field__hint">Risk not scored: too little reliable information.</p>
+          ) : (
+            <Meter label="Risk" value={input.risk} />
+          )}
           <Meter label="Reliability" value={input.reliability} />
         </>
       )}
@@ -94,13 +103,12 @@ function InputCard({ input }: { input: TriageInput }) {
           {input.certainty != null && ` (${percent(input.certainty)})`}.
         </p>
       )}
-      {(leftOut ? input.notes.filter((note) => note.includes('not used')) : input.notes).map(
-        (note) => (
+      {!leftOut &&
+        input.notes.map((note) => (
           <p key={note} className="triage-input__note">
             {note}
           </p>
-        ),
-      )}
+        ))}
     </li>
   );
 }
@@ -110,6 +118,9 @@ function InputCard({ input }: { input: TriageInput }) {
  * counted in the reliability-weighted fusion, plus any safety overrides.
  */
 export function TriageExplanation({ details }: { details: TriageDetails | null }) {
+  // "Unable to assess" means too little reliable information: a low risk number would read as
+  // "safe", so no risk is shown as a score.
+  const unable = details?.outcome === 'UNABLE';
   return (
     <section className="card triage-explanation" aria-labelledby="triage-why-title">
       <h2 id="triage-why-title" className="card-title">
@@ -124,11 +135,19 @@ export function TriageExplanation({ details }: { details: TriageDetails | null }
         <>
           <p>
             VetNexa weighs each piece of evidence by how reliable it is.
-            {details.combinedRisk !== null && (
+            {unable ? (
               <>
                 {' '}
-                Combined risk: <strong>{percent(details.combinedRisk)}</strong>.
+                <strong>No risk score is given</strong>: there was too little reliable information,
+                so a low number here would not mean your pet is safe.
               </>
+            ) : (
+              details.combinedRisk !== null && (
+                <>
+                  {' '}
+                  Combined risk: <strong>{percent(details.combinedRisk)}</strong>.
+                </>
+              )
             )}{' '}
             Overall reliability: <strong>{percent(details.reliability)}</strong>.
           </p>
@@ -140,7 +159,7 @@ export function TriageExplanation({ details }: { details: TriageDetails | null }
           )}
           <ul className="triage-inputs">
             {details.inputs.map((input) => (
-              <InputCard key={input.source} input={input} />
+              <InputCard key={input.source} input={input} unscored={unable} />
             ))}
           </ul>
           {details.overrides.length > 0 && (

@@ -1,6 +1,9 @@
-import type { SkinCheck } from '@vetnexa/shared';
+import type { SkinCheck, SymptomAnswers } from '@vetnexa/shared';
+
+/** Signs that switch on the skin check (SKIN_SIGNS in services/ai/vetnexa_ai/service.py). */
+const SKIN_SIGNS: readonly string[] = ['hair_loss', 'itching', 'scabs', 'red_hot'];
 import { Microscope } from 'lucide-react';
-import { percent } from './AssessmentBits';
+import { confidencePercent, percent } from './AssessmentBits';
 
 const SKIN_LABELS: Record<string, string> = {
   healthy: 'Healthy skin',
@@ -22,8 +25,32 @@ const STATUS_TEXT = {
  * Advisory skin-condition suggestion from the second model. It is shown below the triage and
  * never changes it. Hidden when no skin check was made (older results, no model, poor photo).
  */
-export function SkinCheckPanel({ skinCheck }: { skinCheck: SkinCheck | null }) {
-  if (!skinCheck) return null;
+export function SkinCheckPanel({
+  skinCheck,
+  answers,
+}: {
+  skinCheck: SkinCheck | null;
+  /** When given and no skin check was made, the panel says why it did not run. */
+  answers?: SymptomAnswers | null;
+}) {
+  if (!skinCheck) {
+    if (answers === undefined) return null;
+    const signs = answers?.signs ?? [];
+    const why = signs.includes('open_wound')
+      ? 'It did not run because an open wound was reported: the skin model has not learned wounds, so it could mislead.'
+      : signs.some((sign) => SKIN_SIGNS.includes(sign))
+        ? 'It did not run because the photo did not pass the photo checks.'
+        : 'It runs only when you report a skin sign (itching, hair loss, scabs, or red and hot skin), because without one it would also read wound and whole-animal photos.';
+    return (
+      <section className="card skin-check" aria-labelledby="skin-check-title">
+        <h2 id="skin-check-title" className="card-title">
+          <Microscope size={20} aria-hidden="true" /> Skin check
+          <span className="badge badge--neutral">Not run</span>
+        </h2>
+        <p className="field__hint">{why}</p>
+      </section>
+    );
+  }
   const ranked = Object.entries(skinCheck.probabilities).sort(([, a], [, b]) => b - a);
 
   return (
@@ -37,7 +64,7 @@ export function SkinCheckPanel({ skinCheck }: { skinCheck: SkinCheck | null }) {
         {skinCheck.status === 'SUGGESTED' && (
           <strong>
             {skinCheck.label}
-            {skinCheck.confidence !== null && ` (${percent(skinCheck.confidence)})`}
+            {skinCheck.confidence !== null && ` (${confidencePercent(skinCheck.confidence)})`}
           </strong>
         )}
       </p>

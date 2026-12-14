@@ -2,7 +2,7 @@ import type { GuestAssessmentResult } from '@vetnexa/shared';
 import { MessageCircleQuestion, RefreshCw } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Button } from '../../components/ui/Button';
-import { photoWasUsed } from './AssessmentBits';
+import { photoSetAside, photoWasUsed } from './AssessmentBits';
 import { SymptomQuestionList, type DraftAnswers } from './SymptomQuestions';
 
 export interface FollowUpPlan {
@@ -52,7 +52,9 @@ export function followUpPlan(
     if (!photoWasUsed(result.triageDetails) || result.triage === 'UNABLE') {
       return {
         reason:
-          'The photo could not be used for this check, so your answers decide the result. A few quick answers can turn “unable to assess” into real advice.',
+          photoSetAside(result.triageDetails) === 'no_wound_seen'
+            ? 'No open wound was clearly seen in the photo, but that cannot rule a problem out, so your answers decide the result. A few quick answers can turn “unable to assess” into real advice.'
+            : 'The photo could not be used for this check, so your answers decide the result. A few quick answers can turn “unable to assess” into real advice.',
         questions: ['bodyLocation', 'duration', 'cause', 'signs', 'pain'],
       };
     }

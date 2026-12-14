@@ -2,6 +2,7 @@ import {
   SEVERITY_LABELS,
   WOUND_CLASS_LABELS,
   type TriageDetails,
+  type TriageInput,
   type WoundSeverity,
 } from '@vetnexa/shared';
 import { FlaskConical, Siren } from 'lucide-react';
@@ -32,18 +33,24 @@ export function EmergencyNotice() {
   );
 }
 
-/** Shown whenever the result came from a model trained on synthetic images, not real wounds. */
+/**
+ * Shown whenever the wound-type result came from a model trained on synthetic images, not real
+ * wounds. It also says that the separate open-wound check was trained on real photos.
+ */
 export function DemoModelNotice() {
   return (
     <div className="demo-notice" role="note">
       <FlaskConical size={20} aria-hidden="true" />
       <p>
-        <strong>Demonstration model.</strong>{' '}
-        <span className="phone-only">Do not rely on it to name the wound type.</span>
+        <strong>Demonstration model for the wound type.</strong>{' '}
+        <span className="phone-only">
+          Do not rely on the wound type. The open-wound check uses real photos.
+        </span>
         <span className="phone-hide">
-          The wound-type photo model is still a practice model (trained on drawn images, not real
-          wounds), so do not rely on it to name the wound. The urgency also uses your answers, and
-          any danger sign always makes the result urgent.
+          The wound type (cut, bite, burn and so on) comes from a practice model trained on drawn
+          images, not real wounds, so do not rely on it. The separate open-wound check, when shown,
+          was trained on real dog and cat photos, but it is still a research prototype. The urgency
+          also uses your answers, and any danger sign always makes the result urgent.
         </span>
       </p>
     </div>
@@ -63,6 +70,9 @@ export const formatDateTime = (iso: string) => dateTimeFormat.format(new Date(is
 
 export const percent = (value: number) => `${Math.round(value * 100)}%`;
 
+/** A model confidence: never shown as 100%, because a model is never certain. */
+export const confidencePercent = (value: number) => percent(Math.min(value, 0.99));
+
 /**
  * False when the triage set the photo aside (it counted for 0%, for example because it does not
  * look like a wound photo), so the photo model's confidence says nothing about the result.
@@ -71,6 +81,32 @@ export function photoWasUsed(details: TriageDetails | null): boolean {
   const photo = details?.inputs.find((input) => input.source === 'image');
   return !photo || photo.weight > 0;
 }
+
+export type PhotoSetAside = 'no_wound_seen' | 'set_aside';
+
+/**
+ * Why a photo input counted for 0%: the photo was assessed and no open wound was clearly seen (a
+ * negative result is never used to lower the urgency), or the photo was set aside (it looked
+ * unlike the photos the model knows). Null when the photo counted.
+ */
+export function setAsideReason(input: TriageInput): PhotoSetAside | null {
+  if (input.source !== 'image' || input.weight > 0) return null;
+  return (input.notes ?? []).some((note) => /no open wound was clearly seen/i.test(note))
+    ? 'no_wound_seen'
+    : 'set_aside';
+}
+
+export function photoSetAside(details: TriageDetails | null): PhotoSetAside | null {
+  const photo = details?.inputs.find((input) => input.source === 'image');
+  return photo ? setAsideReason(photo) : null;
+}
+
+export const PHOTO_SET_ASIDE_TEXT: Record<PhotoSetAside, string> = {
+  no_wound_seen:
+    'Your photo was assessed and no open wound was clearly detected. The photo check can miss wounds (about one in five), so this negative result was not used to lower the urgency. The urgency comes from your answers and the safety rules.',
+  set_aside:
+    'Your photo was checked but set aside: it did not look like the photos the model was trained on, so its answer could not be trusted. The urgency comes from your answers and the safety rules.',
+};
 
 /**
  * One line describing a stored check in a list. The wound type and confidence are only shown
@@ -83,8 +119,10 @@ export function photoFinding(result: {
   confidence: number;
   triageDetails: TriageDetails | null;
 }): string {
-  if (!photoWasUsed(result.triageDetails)) return 'Photo not used · result from your answers';
+  const setAside = photoSetAside(result.triageDetails);
+  if (setAside === 'no_wound_seen') return 'Photo assessed: no clear open wound seen';
+  if (setAside) return 'Photo set aside · result from your answers';
   if (result.status === 'UNCERTAIN') return 'Photo model not confident enough to name a wound type';
   const label = WOUND_CLASS_LABELS[result.predictedClass] ?? result.predictedClass;
-  return `Photo model: ${label} · ${percent(result.confidence)} confidence`;
+  return `Photo model: ${label} · ${confidencePercent(result.confidence)} confidence`;
 }

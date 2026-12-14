@@ -191,7 +191,7 @@ describe('wound check history', () => {
     renderRoute('/dashboard/assessments');
 
     expect(
-      await screen.findByText('Photo not used · result from your answers'),
+      await screen.findByText('Photo set aside · result from your answers'),
     ).toBeInTheDocument();
     expect(
       screen.getByText('Photo model not confident enough to name a wound type'),
@@ -291,6 +291,7 @@ describe('new wound check', () => {
       energy: null,
       pain: null,
       signs: ['swelling'],
+      notSure: [],
     });
   });
 
@@ -535,12 +536,97 @@ describe('wound check result', () => {
     expect(screen.queryByRole('meter', { name: /confidence/ })).not.toBeInTheDocument();
     expect(screen.queryByText(/Photo model confidence/)).not.toBeInTheDocument();
     const why = screen.getByRole('heading', { name: /Why this result/ }).closest('section')!;
-    expect(within(why).getByText('not used')).toBeInTheDocument();
+    expect(within(why).getByText('set aside')).toBeInTheDocument();
     expect(within(why).queryByText(/Looks most like/)).not.toBeInTheDocument();
     // The left-out photo's wound-type percentages are not listed either.
     const saw = screen.getByText('What the photo model saw').closest('details')!;
     expect(within(saw).queryByRole('list')).not.toBeInTheDocument();
-    expect(within(saw).getByText(/its answer was left out/)).toBeInTheDocument();
+    expect(within(saw).getByText(/was checked but set aside/)).toBeInTheDocument();
+  });
+
+  it('explains that no open wound was seen without saying the photo was not used, and gives no risk score when unable', async () => {
+    const [photo, answers] = result.triageDetails.inputs;
+    const unable = {
+      ...result,
+      status: 'UNCERTAIN',
+      triage: 'UNABLE',
+      severity: 'UNCERTAIN',
+      predictedClass: 'no_open_wound',
+      summary: 'This could not be assessed safely.',
+      demoModel: false,
+      answers: {
+        redFlags: [],
+        bodyLocation: 'paw',
+        duration: null,
+        cause: null,
+        appetite: null,
+        energy: null,
+        pain: null,
+        signs: null,
+        notSure: ['cause', 'signs'],
+      },
+      symptoms: {
+        species: 'dog',
+        redFlags: [],
+        risk: 0,
+        level: 'routine',
+        rules: [],
+        completeness: 1 / 7,
+        missing: ['duration', 'cause', 'signs', 'appetite', 'energy', 'pain'],
+        questionnaireVersion: '1',
+      },
+      triageDetails: {
+        ...result.triageDetails,
+        outcome: 'UNABLE',
+        combinedRisk: 0,
+        reliability: 0.14,
+        inputs: [
+          {
+            ...photo,
+            risk: 0.07,
+            level: 'ROUTINE',
+            reliability: 0,
+            weight: 0,
+            topClass: 'no_open_wound',
+            notes: [
+              'The photo was assessed and no open wound was clearly seen. The check can miss wounds, so this was not used to lower the urgency; it does not rule a wound out.',
+            ],
+          },
+          { ...answers, risk: 0, level: 'ROUTINE', reliability: 0.14, weight: 1 },
+        ],
+        overrides: [],
+      },
+    };
+    mockApi({
+      'GET /api/auth/session': signedInOwner,
+      'GET /api/assessments/a-1': { status: 200, body: { assessment: unable } },
+    });
+    renderRoute('/dashboard/assessments/a-1');
+
+    const why = (await screen.findByRole('heading', { name: /Why this result/ })).closest(
+      'section',
+    )!;
+    // Item 1: the photo was assessed; the negative result was not used to lower the urgency.
+    expect(within(why).getByText('assessed, not used to lower urgency')).toBeInTheDocument();
+    expect(within(why).getByText(/no open wound was clearly detected/)).toBeInTheDocument();
+    expect(within(why).queryByText(/photo was not used/i)).not.toBeInTheDocument();
+    // Item 2: no risk number that could read as "safe".
+    expect(within(why).queryByText(/Combined risk/)).not.toBeInTheDocument();
+    expect(within(why).getByText('No risk score is given')).toBeInTheDocument();
+    expect(within(why).queryByRole('meter', { name: 'Risk' })).not.toBeInTheDocument();
+    expect(within(why).getByText(/Risk not scored/)).toBeInTheDocument();
+    // Item 3: "Not sure" and "not answered" are listed apart, and nothing says "routine".
+    const evidence = screen
+      .getByRole('heading', { name: /How your answers were used/ })
+      .closest('section')!;
+    expect(evidence).toHaveTextContent('Not sure: Do you know what caused it?; What do you see?');
+    expect(evidence).toHaveTextContent('Not answered:');
+    expect(evidence).toHaveTextContent(/not a sign that your pet is fine/);
+    expect(within(evidence).queryByText('Routine care')).not.toBeInTheDocument();
+    // Item 4: the skin check says why it did not run.
+    const skin = screen.getByRole('heading', { name: /Skin check/ }).closest('section')!;
+    expect(skin).toHaveTextContent('Not run');
+    expect(skin).toHaveTextContent(/only when you report a skin sign/);
   });
 
   it('explains that a safety rule, not the combined risk, made the result urgent', async () => {
@@ -724,6 +810,9 @@ describe('wound check result', () => {
     expect(within(panel).getByText(/does not change the advice above/)).toBeInTheDocument();
     expect(within(panel).getByText(/Research prototype/)).toBeInTheDocument();
     expect(screen.getByText('Veterinary consultation recommended')).toBeInTheDocument();
+    const box = screen.getByRole('note', { name: 'Possible problem' });
+    expect(within(box).getByText('Open wound')).toBeInTheDocument();
+    expect(within(box).getByText(/open-wound check/)).toBeInTheDocument();
   });
 
   it('never shows a percentage when no open wound was seen', async () => {
@@ -754,6 +843,9 @@ describe('wound check result', () => {
     expect(within(panel).getByText('No open wound clearly seen')).toBeInTheDocument();
     expect(within(panel).queryByText(/12%/)).not.toBeInTheDocument();
     expect(within(panel).getByText(/does not rule one out/)).toBeInTheDocument();
+    // "No open wound seen" is never listed as a possible problem.
+    const box = screen.getByRole('note', { name: 'Possible problem' });
+    expect(within(box).queryByText('Open wound')).not.toBeInTheDocument();
   });
 
   it('marks a skin model that has not passed external validation', async () => {

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent 
 import { Link } from 'react-router';
 import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
-import { DemoModelNotice, percent, photoWasUsed } from '../assessments/AssessmentBits';
+import { confidencePercent, DemoModelNotice, photoWasUsed } from '../assessments/AssessmentBits';
 import { FirstAidNow } from '../assessments/FirstAidNow';
 import { FollowUpQuestions, followUpPlan } from '../assessments/FollowUpQuestions';
 import { LikelyProblem } from '../assessments/LikelyProblem';
@@ -64,11 +64,17 @@ export function GuestResult({
           <TriageBadge outcome={result.triage} />
         </div>
         <p className="assessment-verdict__meaning">{OUTCOME_MEANING[result.triage]}</p>
-        <LikelyProblem answers={result.answers} skinCheck={result.skinCheck} />
+        <LikelyProblem
+          answers={result.answers}
+          skinCheck={result.skinCheck}
+          woundCheck={result.woundCheck}
+        />
         {result.status === 'ASSESSED' &&
           result.confidence !== null &&
           photoWasUsed(result.triageDetails) && (
-            <p className="field__hint">Photo model confidence: {percent(result.confidence)}</p>
+            <p className="field__hint">
+              Photo model confidence: {confidencePercent(result.confidence)}
+            </p>
           )}
         <h4 className="assessment-verdict__subtitle">What to do now</h4>
         <p>{result.guidance}</p>
@@ -110,9 +116,13 @@ export function GuestResult({
         <UrgentClinicFinder headingLevel="h3" urgent={result.triage === 'URGENT'} />
       )}
       <TriageExplanation details={result.triageDetails} />
-      <SymptomEvidencePanel answers={result.answers} symptoms={result.symptoms} />
+      <SymptomEvidencePanel
+        answers={result.answers}
+        symptoms={result.symptoms}
+        unable={result.triage === 'UNABLE'}
+      />
       <OpenWoundCheckPanel woundCheck={result.woundCheck} />
-      <SkinCheckPanel skinCheck={result.skinCheck} />
+      <SkinCheckPanel skinCheck={result.skinCheck} answers={result.answers} />
       <div className="guest-result__after">
         <p>
           This result was <strong>not saved</strong>, and your photo was not stored.

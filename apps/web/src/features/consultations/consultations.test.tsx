@@ -429,7 +429,7 @@ describe('patient view', () => {
       (await screen.findByRole('heading', { name: /AI wound checks/ })).closest('section')!,
     );
     expect(section.getByText('Photo model: Cut (laceration) · 81% confidence')).toBeInTheDocument();
-    expect(section.getByText('Photo not used · result from your answers')).toBeInTheDocument();
+    expect(section.getByText('Photo set aside · result from your answers')).toBeInTheDocument();
     expect(section.getByText(/Caught on a fence/)).toBeInTheDocument();
     expect(section.getAllByRole('img')[0]).toHaveAttribute(
       'src',

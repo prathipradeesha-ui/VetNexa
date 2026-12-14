@@ -124,11 +124,19 @@ type OptionId<Q extends Question> = Q['options'][number]['id'];
 type SingleQuestion = Extract<Question, { type: 'single' }>;
 type SignId = OptionId<Extract<Question, { id: 'signs' }>>;
 
-/** Answers as sent to the API. `null` (or missing) means "not sure". */
+/**
+ * Answers as sent to the API. `null` (or missing) means the question has no answer: either the
+ * owner chose "Not sure" (then its id is listed in `notSure`) or did not answer it at all.
+ * Results stored before `notSure` existed cannot tell the two apart.
+ */
 export type SymptomAnswers = {
   redFlags: RedFlagId[];
   signs: SignId[] | null;
+  notSure?: string[];
 } & { [Q in SingleQuestion as Q['id']]: OptionId<Q> | null };
+
+/** Ids of all questionnaire questions. */
+export const SYMPTOM_QUESTION_IDS = SYMPTOM_QUESTIONS.map((q) => q.id) as [string, ...string[]];
 
 const optionIds = (id: string) =>
   SYMPTOM_QUESTIONS.find((q) => q.id === id)!.options.map((o) => o.id) as [string, ...string[]];
@@ -154,6 +162,12 @@ export const symptomAnswersSchema = z.object({
   appetite: single('appetite'),
   energy: single('energy'),
   pain: single('pain'),
+  /** Questions the owner explicitly answered "Not sure" (display only; the AI ignores it). */
+  notSure: z
+    .array(z.enum(SYMPTOM_QUESTION_IDS))
+    .max(SYMPTOM_QUESTION_IDS.length)
+    .optional()
+    .transform((list) => (list ? [...new Set(list)] : undefined)),
 });
 
 export const TRIAGE_LEVEL_LABELS = {

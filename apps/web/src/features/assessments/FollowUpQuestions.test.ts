@@ -1,10 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { followUpPlan } from './FollowUpQuestions';
-import { emptyAnswers } from './SymptomQuestions';
+import { emptyAnswers, toPayload } from './SymptomQuestions';
 
 const photoLeftOut = {
   inputs: [{ source: 'image', weight: 0 }],
 } as never;
+
+describe('toPayload', () => {
+  it('sends which questions were answered "Not sure", apart from unanswered ones', () => {
+    const draft = {
+      ...emptyAnswers(),
+      single: { ...emptyAnswers().single, duration: '1_3_days' },
+      signsUnsure: true,
+      notSure: ['cause', 'duration'],
+    };
+    const payload = toPayload(draft);
+    // "duration" was later answered, so only "cause" and the signs stay "Not sure".
+    expect(payload.notSure).toEqual(['cause', 'signs']);
+    expect((payload as Record<string, unknown>)['cause']).toBeNull();
+    expect((payload as Record<string, unknown>)['pain']).toBeNull();
+    expect(payload.signs).toBeNull();
+  });
+});
 
 describe('followUpPlan', () => {
   it('asks the deciding questions when the photo could not be used', () => {
