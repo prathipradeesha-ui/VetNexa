@@ -16,6 +16,7 @@ import {
 import { FollowUpCard } from './FollowUpCard';
 import { FirstAidNow } from './FirstAidNow';
 import { LikelyProblem } from './LikelyProblem';
+import { OpenWoundCheckPanel } from './OpenWoundCheckPanel';
 import { SkinCheckPanel } from './SkinCheckPanel';
 import { SymptomEvidencePanel } from './SymptomEvidencePanel';
 import { OUTCOME_MEANING, TriageBadge, TriageExplanation } from './TriageExplanation';
@@ -147,6 +148,8 @@ export function AssessmentResultPage() {
       <TriageExplanation details={result.triageDetails} />
 
       <SymptomEvidencePanel answers={result.answers} symptoms={result.symptoms} />
+
+      <OpenWoundCheckPanel woundCheck={result.woundCheck} />
 
       <SkinCheckPanel skinCheck={result.skinCheck} />
 

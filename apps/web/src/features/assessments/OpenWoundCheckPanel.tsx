@@ -1,0 +1,52 @@
+import type { OpenWoundCheck } from '@vetnexa/shared';
+import { ScanSearch } from 'lucide-react';
+import { percent } from './AssessmentBits';
+
+/** A model is never certain, so a rounded "100%" is never shown. */
+const MAX_SHOWN = 0.99;
+
+const STATUS_TEXT = {
+  OPEN_WOUND: 'Looks like an open wound',
+  NOT_SEEN: 'No open wound clearly seen',
+  UNFAMILIAR: 'No answer',
+} as const;
+
+/**
+ * Advisory open-wound check from the model trained on real dog and cat photos. It is shown below
+ * the triage and never changes it. "Not seen" shows no percentage, so it never reads as
+ * reassurance. Hidden when no check was made (older results, no model, poor photo).
+ */
+export function OpenWoundCheckPanel({ woundCheck }: { woundCheck?: OpenWoundCheck | null }) {
+  if (!woundCheck) return null;
+
+  return (
+    <section className="card skin-check" aria-labelledby="wound-check-title">
+      <h2 id="wound-check-title" className="card-title">
+        <ScanSearch size={20} aria-hidden="true" /> Open-wound check
+        <span className="badge badge--neutral">Advisory</span>
+      </h2>
+      <p className="skin-check__status">
+        <span>Photo check</span>
+        <strong>
+          {STATUS_TEXT[woundCheck.status]}
+          {woundCheck.status === 'OPEN_WOUND' &&
+            woundCheck.probability !== null &&
+            ` (${percent(Math.min(woundCheck.probability, MAX_SHOWN))})`}
+        </strong>
+      </p>
+      <p>{woundCheck.advice}</p>
+      <p className="field__hint">
+        This check looks only for an open wound. It was trained on real dog and cat photos and, in
+        testing, found about four in five open wounds. It does not change the advice above and is
+        not a diagnosis.
+      </p>
+      {!woundCheck.validated && (
+        <p className="field__hint" role="note">
+          Research prototype: this model has not been checked by a veterinarian or on an external
+          set of photos, so treat its answer with extra caution.
+        </p>
+      )}
+      <p className="field__hint">Model version {woundCheck.modelVersion}</p>
+    </section>
+  );
+}

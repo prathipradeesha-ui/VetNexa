@@ -694,6 +694,68 @@ describe('wound check result', () => {
     expect(screen.getByText('Veterinary consultation recommended')).toBeInTheDocument();
   });
 
+  it('shows the advisory open-wound check without changing the triage', async () => {
+    mockApi({
+      'GET /api/auth/session': signedInOwner,
+      'GET /api/assessments/a-1': {
+        status: 200,
+        body: {
+          assessment: {
+            ...result,
+            woundCheck: {
+              status: 'OPEN_WOUND',
+              probability: 0.86,
+              threshold: 0.5,
+              advice: 'The photo looks like it shows an open wound.',
+              modelVersion: 'open-wound-efficientnetb0-test',
+              validated: false,
+            },
+          },
+        },
+      },
+    });
+    renderRoute('/dashboard/assessments/a-1');
+
+    const panel = (await screen.findByRole('heading', { name: /Open-wound check/ })).closest(
+      'section',
+    )!;
+    expect(within(panel).getByText('Advisory')).toBeInTheDocument();
+    expect(within(panel).getByText(/Looks like an open wound \(86%\)/)).toBeInTheDocument();
+    expect(within(panel).getByText(/does not change the advice above/)).toBeInTheDocument();
+    expect(within(panel).getByText(/Research prototype/)).toBeInTheDocument();
+    expect(screen.getByText('Veterinary consultation recommended')).toBeInTheDocument();
+  });
+
+  it('never shows a percentage when no open wound was seen', async () => {
+    mockApi({
+      'GET /api/auth/session': signedInOwner,
+      'GET /api/assessments/a-1': {
+        status: 200,
+        body: {
+          assessment: {
+            ...result,
+            woundCheck: {
+              status: 'NOT_SEEN',
+              probability: 0.12,
+              threshold: 0.5,
+              advice: 'This does not rule one out.',
+              modelVersion: 'open-wound-efficientnetb0-test',
+              validated: false,
+            },
+          },
+        },
+      },
+    });
+    renderRoute('/dashboard/assessments/a-1');
+
+    const panel = (await screen.findByRole('heading', { name: /Open-wound check/ })).closest(
+      'section',
+    )!;
+    expect(within(panel).getByText('No open wound clearly seen')).toBeInTheDocument();
+    expect(within(panel).queryByText(/12%/)).not.toBeInTheDocument();
+    expect(within(panel).getByText(/does not rule one out/)).toBeInTheDocument();
+  });
+
   it('marks a skin model that has not passed external validation', async () => {
     mockApi({
       'GET /api/auth/session': signedInOwner,

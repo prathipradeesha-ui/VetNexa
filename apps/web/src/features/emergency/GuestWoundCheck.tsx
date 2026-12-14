@@ -8,6 +8,7 @@ import { DemoModelNotice, percent, photoWasUsed } from '../assessments/Assessmen
 import { FirstAidNow } from '../assessments/FirstAidNow';
 import { FollowUpQuestions, followUpPlan } from '../assessments/FollowUpQuestions';
 import { LikelyProblem } from '../assessments/LikelyProblem';
+import { OpenWoundCheckPanel } from '../assessments/OpenWoundCheckPanel';
 import { SkinCheckPanel } from '../assessments/SkinCheckPanel';
 import { UrgentClinicFinder } from '../clinics/UrgentClinicFinder';
 import { SymptomEvidencePanel } from '../assessments/SymptomEvidencePanel';
@@ -110,6 +111,7 @@ export function GuestResult({
       )}
       <TriageExplanation details={result.triageDetails} />
       <SymptomEvidencePanel answers={result.answers} symptoms={result.symptoms} />
+      <OpenWoundCheckPanel woundCheck={result.woundCheck} />
       <SkinCheckPanel skinCheck={result.skinCheck} />
       <div className="guest-result__after">
         <p>
