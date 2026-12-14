@@ -187,15 +187,67 @@ Thresholds by fold: 0.23, 0.65, 0.36, 0.39 and 0.26.
   threshold. Moving the threshold only trades missed wounds for false alarms; the limit is the
   amount of real wound data (about 32 wound photos per fold), not the setting.
 
+### 5f. More real open-wound photos, and a pass (13 Dec 2026, connected as an advisory check)
+
+The 5e result showed that the limit was the number of wound photos. More openly licensed dog and
+cat wound photos were therefore collected from three Roboflow Universe datasets (all CC BY 4.0;
+each photo is credited in `attribution.csv`):
+
+| Source (Roboflow Universe)                  | Looked at      | Added | Not used, main reasons                                                        |
+| ------------------------------------------- | -------------- | ----- | ----------------------------------------------------------------------------- |
+| "injured animal" (project-ienbb)            | 44             | 21    | other animals, already held, unclear                                          |
+| "Animal Wound" (animal-4cgdq)               | 90             | 44    | already held, repeats, species unclear, skin-condition-like, eye, stitches    |
+| "animal-injury-detection" (Ksvss Workspace) | 385 (previews) | 55    | other animals, stock watermarks, already held, no clear wound, eye, close-ups |
+
+- **How photos were chosen:** each one was looked at by the project (not by a veterinarian).
+  Only dogs and cats with a clearly visible open wound were added; possible skin conditions, eye
+  injuries, stitched or bandaged wounds and close-ups where the species could not be told were
+  left out. Every decision is recorded in the source folder's `screening.csv`.
+- **No copies:** every new photo was compared with all 17,000+ photos already held, using
+  image fingerprints that also catch flipped and rotated copies. Copies and repeats were not
+  downloaded or not added. For the largest set only small previews were fetched first, and full
+  photos were downloaded only for the 99 picks.
+- **Labels and groups:** the new photos are community photos (`trust_level` says the origin is
+  not fully verified and the wound was checked by eye by the project). Photos of the same animal
+  (video frames, repeated shots) share an animal group, so they never sit on both sides of a
+  split.
+
+The same pipeline, the same grouped 5-fold cross-validation, the same fixed 0.5 threshold and
+the same three rules as 5b were used each time. The leakage audit was clean on every fold.
+
+| Check (fixed before the results)        | Rule   | 5d (48 wounds) | v3 (69) | v4 (113) | **v5 (168 wounds)**              | Pass |
+| --------------------------------------- | ------ | -------------- | ------- | -------- | -------------------------------- | ---- |
+| Open wounds found                       | ≥ 0.80 | 0.65           | 0.52    | 0.73     | **0.81** (136 of 168; 0.74–0.86) | ✅   |
+| "No open wound" correct                 | ≥ 0.85 | 0.88           | 0.90    | 0.87     | **0.88** (469 of 533; 0.85–0.91) | ✅   |
+| Held-out skin conditions called a wound | ≤ 0.30 | 0.15           | 0.16    | 0.19     | **0.19** (0.15–0.25)             | ✅   |
+
+In v5, precision was 0.68 (136 of 200) and healthy skin was cleared 93.5 % of the time. By
+source, open wounds were found 4 of 5 times in the clinic photos, 118 of 139 in the community
+ones and 14 of 24 in the openly licensed ones.
+
+- **Decision:** v5 passes all three rules, so one model was trained on the whole pool (with the
+  usual validation split) and connected to the app as an **advisory open-wound check**
+  (`vetnexa_ai/open_wound_check.py`, `models/open-wound-check/`). It never changes the triage,
+  and when it sees no wound it says this does not rule one out. Every result is marked
+  `validated: false` and shown as a research prototype.
+- **Limits, stated plainly:** recall only just clears the rule and its 95 % interval starts at
+  0.74; most wound photos are community photos picked by the project, not confirmed by a
+  veterinarian; there are only 5 clinic wound photos; and no external test set exists. The
+  wound-type model is unchanged and still a demonstration model, so its notice stays.
+- **Files:** `models/open-wound-v3`, `-v4`, `-v5` (folds and the final model),
+  `reports/open-wound/cv-evaluation-v3.json`, `-v4.json`, `-v5.json`, and the logs in
+  `data/open-wound/`.
+
 ## 6. Safety controls in the live app
 
-| Control              | Where                              | Effect                                                                                                                                                                                                    |
-| -------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Suitability check    | `vetnexa_ai/suitability.py`        | A photo with almost no "animal" content (ImageNet animal share below 0.05) is handled like a poor photo. It wrongly rejects 0.4 % of real pet photos and stops about half of clearly non-animal pictures. |
-| Skin-check gate      | `service.py`, `skin_check_allowed` | The skin check runs only when the owner reports a skin sign, the photo passed the quality and suitability checks, and no open wound was reported.                                                         |
-| No false reassurance | `service.py`, `never_reassure`     | A "healthy skin" suggestion is never shown.                                                                                                                                                               |
-| Validation label     | `skin_check.py`                    | Every skin result carries `validated: false`, and the app shows "Research prototype".                                                                                                                     |
-| Emergency override   | `triage.py`, `fuse`                | Emergency signs always give "urgent", even when the photo is unsuitable.                                                                                                                                  |
+| Control              | Where                               | Effect                                                                                                                                                                                                    |
+| -------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Suitability check    | `vetnexa_ai/suitability.py`         | A photo with almost no "animal" content (ImageNet animal share below 0.05) is handled like a poor photo. It wrongly rejects 0.4 % of real pet photos and stops about half of clearly non-animal pictures. |
+| Skin-check gate      | `service.py`, `skin_check_allowed`  | The skin check runs only when the owner reports a skin sign, the photo passed the quality and suitability checks, and no open wound was reported.                                                         |
+| No false reassurance | `service.py`, `never_reassure`      | A "healthy skin" suggestion is never shown.                                                                                                                                                               |
+| Validation label     | `skin_check.py`                     | Every skin result carries `validated: false`, and the app shows "Research prototype".                                                                                                                     |
+| Emergency override   | `triage.py`, `fuse`                 | Emergency signs always give "urgent", even when the photo is unsuitable.                                                                                                                                  |
+| Open-wound check     | `open_wound_check.py`, `service.py` | Advisory only: it never changes the triage; "not seen" always says a wound is not ruled out and shows no percentage; marked `validated: false` and shown as a research prototype.                         |
 
 ## 7. Live configuration at submission
 
@@ -203,6 +255,7 @@ Thresholds by fold: 0.23, 0.65, 0.36, 0.39 and 0.26.
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Wound model                | `wound-efficientnetb0-20261121-0936` (demonstration model trained on synthetic images; labelled as such in the app) |
 | Skin check                 | `skin-efficientnetb0-20261128-0613` (earlier 5-class model, not audited, marked as not externally validated)        |
+| Open-wound check           | `open-wound-efficientnetb0` final v5 model (section 5f; advisory, not externally validated)                         |
 | Suitability check          | ImageNet ResNet-18                                                                                                  |
 | Healthy-skin anomaly check | Section 4                                                                                                           |
 

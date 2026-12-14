@@ -55,3 +55,28 @@ of the 101 were downloaded and every one was checked by eye (`screening.csv`).
 photos, objects, other animals, bandaged or healed animals, eye injuries, or a skin disease), so
 no full-size photos were downloaded and nothing was added to the dataset. The previews are kept
 only as a record of the search.
+
+## Roboflow Universe wound photos (12–13 Dec 2026)
+
+To reach enough real open-wound photos, three openly licensed (CC BY 4.0) Roboflow Universe
+datasets were used. Each has its own folder in `raw/` with the download script, a `manifest.csv`
+(original name, address, licence, date), the copy check (`dedup_*.json`) and a `screening.csv`
+with the decision and reason for every photo looked at.
+
+| Folder in `raw/`                           | Dataset (author)                                   | Looked at | Added (IDs)                         |
+| ------------------------------------------ | -------------------------------------------------- | --------- | ----------------------------------- |
+| `roboflow-ienbb-injured-animal`            | "injured animal" (project-ienbb)                   | 44        | 21 (VNX-K780 to VNX-K800)           |
+| `roboflow-animal-4cgdq-animal-wound`       | "Animal Wound" (animal-4cgdq)                      | 90        | 44 (VNX-K801 to VNX-K844)           |
+| `roboflow-ksvss-animal-injury-detection`   | "animal-injury-detection" (Ksvss Workspace)        | 385       | 55 (VNX-K845 to VNX-K899)           |
+
+- Only dogs and cats with a clearly visible open wound were added, in
+  `4-reference-skin-collection-community/<species>/wound_injury/`, as community photos whose
+  origin is not fully verified. The wounds were checked by eye by the project, **not by a
+  veterinarian**.
+- Before anything was added, every photo was compared with all photos already held (image
+  fingerprints that also catch flipped and rotated copies); copies were skipped. For the
+  385-photo set only small previews were fetched first (`previews/`, `candidates.csv`), and full
+  photos were downloaded only for the 99 picks.
+- `index.csv` and `attribution.csv` were backed up before each addition
+  (`*.before-ienbb.csv`, `*.before-animal-wound.csv`, `*.before-ksvss.csv`).
+- The Excel documentation workbook was not updated with these rows.
