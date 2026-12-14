@@ -8,6 +8,9 @@ cd "$(dirname "$0")/.."
 
 MODELS=services/ai/models
 FILES=(
+  # The live photo model: open wound or not, trained on real dog and cat photos.
+  open-wound-check/open-wound-classifier.pt
+  # The older drawing-based model, used only when the open-wound model is missing.
   wound-classifier.pt
   skin/skin-classifier.pt
   skin-anomaly/skin-anomaly.pt

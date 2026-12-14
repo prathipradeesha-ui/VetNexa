@@ -59,7 +59,7 @@ Requirements: Docker Desktop.
 
 ```bash
 cp .env.example .env                                  # then set JWT_SECRET and the passwords
-scripts/get-models.sh                                 # the trained AI models (about 100 MB)
+scripts/get-models.sh                                 # the trained AI models (about 125 MB)
 docker compose up -d --build                          # build and start all six services
 docker compose run --rm migrate npm run db:seed       # optional: demo data (development only)
 ```
