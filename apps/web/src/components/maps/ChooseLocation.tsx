@@ -1,5 +1,5 @@
 import { MapPin, Search } from 'lucide-react';
-import { useRef, useState, type FormEvent } from 'react';
+import { useRef, useState } from 'react';
 import { searchPlaces, type PlaceResult } from '../../lib/maps';
 
 /**
@@ -20,8 +20,9 @@ export function ChooseLocation({
   const [message, setMessage] = useState('');
   const pending = useRef<AbortController | null>(null);
 
-  async function onSearch(event: FormEvent) {
-    event.preventDefault();
+  // Not a <form>: this search also sits inside other forms (such as a rescue report), and a
+  // nested form would send the outer one. Enter in the box searches instead.
+  async function onSearch() {
     const words = query.trim();
     if (words.length < 2) return;
     pending.current?.abort();
@@ -41,7 +42,7 @@ export function ChooseLocation({
 
   return (
     <div className="choose-location">
-      <form className="choose-location__form" role="search" onSubmit={onSearch}>
+      <div className="choose-location__form" role="search">
         <label htmlFor="choose-location-q" className="choose-location__label">
           <MapPin size={16} aria-hidden="true" /> Choose your location
         </label>
@@ -54,13 +55,23 @@ export function ChooseLocation({
             placeholder="e.g. Kandy town, Galle Road Wellawatte"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter') return;
+              event.preventDefault();
+              void onSearch();
+            }}
           />
-          <button type="submit" className="btn btn--secondary" disabled={status === 'searching'}>
+          <button
+            type="button"
+            className="btn btn--secondary"
+            disabled={status === 'searching'}
+            onClick={() => void onSearch()}
+          >
             <Search size={16} aria-hidden="true" />
             {status === 'searching' ? 'Searching…' : 'Find place'}
           </button>
         </div>
-      </form>
+      </div>
       {status === 'error' && <p className="field__error">{message}</p>}
       {results && results.length === 0 && (
         <p className="field__hint">No place in Sri Lanka matches that. Try a nearby town.</p>

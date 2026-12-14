@@ -1,7 +1,14 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { mockApi, renderRoute, signedOut } from '../../test/render';
+import { resetAddressLookup } from '../../lib/pinPicker';
+
+/** Confirm is enabled once the map reports a street-level zoom. */
+async function confirmWhenReady(button: HTMLElement) {
+  await waitFor(() => expect(button).toBeEnabled());
+  await userEvent.click(button);
+}
 
 // Leaflet draws on a real screen, which the test browser does not have. The live map's input
 // (the user's position and the clinics) is checked here; the drawing is checked in a browser.
@@ -305,7 +312,7 @@ describe('emergency page without an account', () => {
   it('hides the photo confidence when the photo was assessed but set aside', async () => {
     const section = await checkWithPhotoWeight(0);
     expect(section).not.toHaveTextContent('Photo model confidence');
-    expect(section).toHaveTextContent('not used');
+    expect(section).toHaveTextContent('set aside');
     expect(section).not.toHaveTextContent('Looks most like');
   });
 
@@ -401,6 +408,79 @@ describe('emergency page without an account', () => {
       reporterName: 'Kamal',
       contactPhone: '0771234567',
       urgency: 'HIGH',
+    });
+  });
+  it('marks the animal on the map, fills in the address and sends the confirmed spot', async () => {
+    resetAddressLookup();
+    const fetchMock = mockApi({
+      ...baseApi,
+      'GET https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&lat=7.293210&lon=80.638550':
+        { status: 200, body: { display_name: 'Queens Hotel, Dalada Veediya, Kandy, Sri Lanka' } },
+      'POST /api/emergency/rescue': {
+        status: 201,
+        body: { report: { reference: 'AB12CD34', createdAt: '2026-11-21T10:00:00Z' } },
+      },
+    });
+    // A phone that already allowed location for this site, reporting from Kandy.
+    Object.defineProperty(navigator, 'permissions', {
+      configurable: true,
+      value: { query: async () => ({ state: 'granted' }) },
+    });
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: {
+        watchPosition: (ok: PositionCallback) => {
+          setTimeout(() =>
+            ok({
+              coords: { latitude: 7.29321, longitude: 80.63855, accuracy: 9 },
+              timestamp: Date.now(),
+            } as GeolocationPosition),
+          );
+          return 5;
+        },
+        clearWatch: vi.fn(),
+      },
+    });
+    onTestFinished(() => {
+      // @ts-expect-error: jsdom has no geolocation of its own.
+      delete navigator.geolocation;
+      // @ts-expect-error: nor a permissions API.
+      delete navigator.permissions;
+    });
+    renderRoute('/emergency');
+
+    const section = (
+      await screen.findByRole('heading', { name: /Report an animal in need/ })
+    ).closest('section')!;
+    const form = within(section);
+    await userEvent.click(form.getByRole('button', { name: /Mark the location on a map/ }));
+    expect(await form.findByText(/accurate to about 9 m/)).toBeInTheDocument();
+    await confirmWhenReady(form.getByRole('button', { name: /Confirm this location/ }));
+    expect(await form.findByText(/Nearest address: Queens Hotel/)).toBeVisible();
+    // The empty "Where exactly?" field is filled in with the address.
+    await waitFor(() =>
+      expect(form.getByLabelText('Where exactly?')).toHaveValue(
+        'Queens Hotel, Dalada Veediya, Kandy',
+      ),
+    );
+
+    await userEvent.selectOptions(form.getByLabelText('Animal'), 'DOG');
+    await userEvent.type(form.getByLabelText('Short title'), 'Test only: limping dog');
+    await userEvent.type(
+      form.getByLabelText('What did you see?'),
+      'Test data only, a limping dog.',
+    );
+    await userEvent.type(form.getByLabelText('Town or city'), 'Kandy');
+    await userEvent.type(form.getByLabelText('Your name'), 'Test');
+    await userEvent.type(form.getByLabelText('Your phone number'), '0771234567');
+    await userEvent.click(form.getByRole('button', { name: 'Send report' }));
+
+    expect(await form.findByText('AB12CD34')).toBeInTheDocument();
+    const [, init] = fetchMock.mock.calls.find(([url]) => url === '/api/emergency/rescue')!;
+    expect(JSON.parse(String(init!.body))).toMatchObject({
+      latitude: 7.29321,
+      longitude: 80.63855,
+      locationText: 'Queens Hotel, Dalada Veediya, Kandy',
     });
   });
 });

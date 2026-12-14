@@ -1,7 +1,14 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { demoOwner, mockApi, renderRoute, signedOut } from '../../test/render';
+import { resetAddressLookup } from '../../lib/pinPicker';
+
+/** Confirm is enabled once the map reports a street-level zoom. */
+async function confirmWhenReady(button: HTMLElement) {
+  await waitFor(() => expect(button).toBeEnabled());
+  await userEvent.click(button);
+}
 
 // Leaflet draws on a real screen, which the test browser does not have. The live map's input
 // (the user's position and the clinics) is checked here; the drawing is checked in a browser.
@@ -356,8 +363,8 @@ describe('clinic map and near me', () => {
     );
   });
 
-  it('shows clinics near the estimated town on a computer without GPS, with no typing', async () => {
-    mockApi({
+  it('estimates the town only when asked, on a computer without GPS, and labels it approximate', async () => {
+    const fetchMock = mockApi({
       'GET /api/auth/session': signedOut,
       'GET /api/clinics': { status: 200, body: { clinics: [kandy, colombo], total: 2, facets } },
       'GET https://ipwho.is/': {
@@ -384,7 +391,15 @@ describe('clinic map and near me', () => {
     });
     renderRoute('/clinics');
 
-    expect(await screen.findByText(/Showing clinics near Colombo\./)).toBeInTheDocument();
+    // The town estimate is offered, never fetched by itself.
+    const approximate = await screen.findByRole('button', { name: /Use my approximate area/ });
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('ipwho'))).toBe(false);
+    expect(screen.getByRole('button', { name: /Set it on the map/ })).toBeInTheDocument();
+    await userEvent.click(approximate);
+
+    expect(
+      await screen.findByText(/Showing clinics near Colombo \(approximate area\)\./),
+    ).toBeInTheDocument();
     expect(screen.getByText(/estimated from your internet connection/)).toBeInTheDocument();
     const nearest = screen.getByRole('region', { name: /Nearest to you/ });
     expect(
@@ -394,6 +409,56 @@ describe('clinic map and near me', () => {
     // Typing a place is offered, not required.
     expect(screen.queryByLabelText(/Choose your location/)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Choose your place/ })).toBeInTheDocument();
+  });
+
+  it('lets a pet owner set their spot on the map and sorts clinics from it', async () => {
+    resetAddressLookup();
+    mockApi({
+      'GET /api/auth/session': signedOut,
+      'GET /api/clinics': { status: 200, body: { clinics: [kandy, colombo], total: 2, facets } },
+      'GET https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=lk&limit=5&q=Mattakkuliya':
+        {
+          status: 200,
+          body: [
+            { display_name: 'Mattakkuliya, Colombo, Sri Lanka', lat: '6.9737', lon: '79.8706' },
+          ],
+        },
+      'GET https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&lat=6.973700&lon=79.870600':
+        { status: 200, body: { display_name: 'Mattakkuliya Road, Colombo 15, Sri Lanka' } },
+    });
+    // A laptop without GPS. The real navigator stays (the map library reads it when it loads).
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: {
+        watchPosition: (_ok: PositionCallback, fail: PositionErrorCallback) => {
+          fail({ code: 2, PERMISSION_DENIED: 1, TIMEOUT: 3 } as GeolocationPositionError);
+          return 3;
+        },
+        clearWatch: vi.fn(),
+      },
+    });
+    onTestFinished(() => {
+      // @ts-expect-error: jsdom has no geolocation of its own.
+      delete navigator.geolocation;
+    });
+    renderRoute('/clinics');
+
+    await userEvent.click(await screen.findByRole('button', { name: /Set it on the map/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Search a place/ }));
+    await userEvent.type(screen.getByLabelText(/Choose your location/), 'Mattakkuliya');
+    await userEvent.click(screen.getByRole('button', { name: 'Find place' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Mattakkuliya, Colombo' }));
+    await confirmWhenReady(screen.getByRole('button', { name: /Show clinics near this spot/ }));
+
+    expect(await screen.findByText(/Nearest address: Mattakkuliya Road, Colombo 15/)).toBeVisible();
+    const nearest = screen.getByRole('region', { name: /Nearest to you/ });
+    expect(
+      within(nearest).getByRole('link', { name: 'Harbourview Animal Hospital' }),
+    ).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.getByText(/the place you chose/)).toHaveTextContent(
+      'Showing clinics near Mattakkuliya Road, Colombo 15',
+    );
   });
 
   it('lets people on a computer choose their location when the device cannot give one', async () => {

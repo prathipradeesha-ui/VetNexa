@@ -65,7 +65,9 @@ export function nearbyVetsUrl(at: LatLng, zoom = 14) {
 const locationError = (error: GeolocationPositionError) =>
   error.code === error.PERMISSION_DENIED
     ? 'Location permission was declined. You can still search by town.'
-    : 'Your location could not be found. You can still search by town.';
+    : error.code === error.TIMEOUT
+      ? 'Finding your location took too long. Try again (outdoors works best), or choose your place.'
+      : 'Your device could not find its location. Try again, or choose your place.';
 
 export type GeoState =
   | { status: 'idle' }
@@ -123,7 +125,7 @@ export type LiveLocationState =
   | { status: 'error'; message: string }
   /** A place the user picked themselves, for computers without GPS or when location is off. */
   | { status: 'chosen'; position: LatLng; label: string }
-  /** The town worked out from the internet connection, when the device cannot say where it is. */
+  /** The town worked out from the internet connection, only when the user asks for it. */
   | { status: 'estimated'; position: LatLng; label: string; accuracyM: number };
 
 /** The position to measure from: live, estimated, or the place the user chose. */
@@ -140,13 +142,11 @@ export function currentAccuracyM(state: LiveLocationState) {
 
 /** An internet-connection estimate is only good to the town, so it is shown as about 5 km. */
 export const INTERNET_ESTIMATE_ACCURACY_M = 5000;
-/** How long to wait for the device before showing clinics near the estimated town. */
-export const ESTIMATE_AFTER_MS = 8000;
-
 /**
  * The user's town, estimated from their internet connection (IP address) with free services
- * that need no key. Used only when the device cannot give a location, so computers without GPS
- * still see the clinics around them without typing. Only Sri Lankan results are used.
+ * that need no key (ipwho.is, then ipapi.co, which see the connection's IP address). Only used
+ * when the user taps "Use my approximate area", and always shown as approximate, never as the
+ * user's position. Only Sri Lankan results are used.
  */
 export async function estimateFromInternet(): Promise<PlaceResult | null> {
   const sources = [
@@ -228,17 +228,12 @@ export function isBetterFix(current: LiveFix, next: LiveFix) {
 export function useLiveLocation({ auto = false }: { auto?: boolean } = {}) {
   const [state, setState] = useState<LiveLocationState>({ status: 'off' });
   const watchId = useRef<number | null>(null);
-  const estimateTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  /** Set once the device gives any position, so no estimate is fetched needlessly. */
-  const gotFix = useRef(false);
-  /** One internet estimate per start is enough. */
+  /** One internet estimate at a time. */
   const estimating = useRef(false);
 
   const clearWatch = useCallback(() => {
     if (watchId.current !== null) navigator.geolocation?.clearWatch(watchId.current);
     watchId.current = null;
-    if (estimateTimer.current !== null) clearTimeout(estimateTimer.current);
-    estimateTimer.current = null;
   }, []);
 
   /**
@@ -249,6 +244,7 @@ export function useLiveLocation({ auto = false }: { auto?: boolean } = {}) {
     if (estimating.current) return false;
     estimating.current = true;
     const place = await estimateFromInternet();
+    estimating.current = false;
     if (!place) return false;
     setState((previous) =>
       previous.status === 'live' || previous.status === 'chosen'
@@ -270,9 +266,13 @@ export function useLiveLocation({ auto = false }: { auto?: boolean } = {}) {
 
   const start = useCallback(() => {
     // Browsers only give location to secure (https) pages; elsewhere it fails without asking.
-    // The page explains this; meanwhile the area estimated from the connection is used.
+    // The page explains this and offers the approximate area or a place search instead.
     if (typeof window !== 'undefined' && window.isSecureContext === false) {
-      void estimate();
+      setState({
+        status: 'error',
+        message:
+          'Live location needs a secure (https) link. Use your approximate area or choose your place instead.',
+      });
       return;
     }
     if (!('geolocation' in navigator)) {
@@ -280,16 +280,9 @@ export function useLiveLocation({ auto = false }: { auto?: boolean } = {}) {
       return;
     }
     if (watchId.current !== null) return;
-    gotFix.current = false;
-    estimating.current = false;
     setState({ status: 'locating' });
-    // Computers without GPS can take long or never answer: show the estimated town meanwhile.
-    estimateTimer.current = setTimeout(() => {
-      if (!gotFix.current) void estimate();
-    }, ESTIMATE_AFTER_MS);
     watchId.current = navigator.geolocation.watchPosition(
       ({ coords, timestamp }) => {
-        gotFix.current = true;
         const next: LiveFix = {
           position: { lat: coords.latitude, lng: coords.longitude },
           accuracyM: Math.round(coords.accuracy),
@@ -308,22 +301,19 @@ export function useLiveLocation({ auto = false }: { auto?: boolean } = {}) {
           setState({ status: 'blocked' });
           return;
         }
-        // The device could not find itself (common on computers): fall back to the town
-        // estimated from the internet connection, and only then to an error.
-        void estimate().then((found) => {
-          if (found) return;
-          setState((previous) =>
-            previous.status === 'live' ||
-            previous.status === 'estimated' ||
-            previous.status === 'chosen'
-              ? previous
-              : { status: 'error', message: locationError(error) },
-          );
-        });
+        // The device could not find itself (common on computers). The approximate area is
+        // offered as a button, never used without asking.
+        setState((previous) =>
+          previous.status === 'live' ||
+          previous.status === 'estimated' ||
+          previous.status === 'chosen'
+            ? previous
+            : { status: 'error', message: locationError(error) },
+        );
       },
       { enableHighAccuracy: true, timeout: 20_000, maximumAge: 0 },
     );
-  }, [clearWatch, estimate]);
+  }, [clearWatch]);
 
   useEffect(() => {
     if (!auto || !('geolocation' in navigator)) return clearWatch;
@@ -356,11 +346,8 @@ export function useLiveLocation({ auto = false }: { auto?: boolean } = {}) {
     [clearWatch],
   );
 
-  /** For when location is blocked: the user asks for their estimated town with one tap. */
-  const estimateNow = useCallback(() => {
-    estimating.current = false;
-    return estimate();
-  }, [estimate]);
+  /** The user asks for their estimated town with one tap (never automatic). */
+  const estimateNow = useCallback(() => estimate(), [estimate]);
 
   /**
    * Starts again from a tap. Some browsers only show the location question after the user taps

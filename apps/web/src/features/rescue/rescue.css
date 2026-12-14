@@ -33,8 +33,14 @@
   justify-items: start;
 }
 .location-picker .map-embed,
-.location-picker .map-view {
+.location-picker .map-view,
+.location-picker .live-map {
   width: 100%;
+}
+.location-picker__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .rescue-board-map {

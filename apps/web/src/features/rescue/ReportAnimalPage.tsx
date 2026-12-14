@@ -29,6 +29,7 @@ export function ReportAnimalPage() {
     register,
     handleSubmit,
     setValue,
+    getValues,
     control,
     setError,
     formState: { errors },
@@ -140,13 +141,19 @@ export function ReportAnimalPage() {
             {...register('contactPhone')}
           />
         </div>
-        <FieldWrapper id="report-location" label="Exact location" optional>
+        <FieldWrapper id="report-location" label="Map location" optional>
           <LocationPicker
             value={latitude != null && longitude != null ? { lat: latitude, lng: longitude } : null}
             onChange={(position) => {
               setValue('latitude', position?.lat ?? null);
               setValue('longitude', position?.lng ?? null);
             }}
+            onAddress={(address) => {
+              // Fill "Where exactly?" only if it is still empty: never overwrite what was typed.
+              if (!getValues('locationText')?.trim())
+                setValue('locationText', address.slice(0, 200), { shouldValidate: true });
+            }}
+            reason="Your location marks where the animal is, so rescuers can find it."
             privacyNote="Only you, the rescuer who takes this on and administrators see the exact spot. Other rescuers see the area (about 1 km)."
           />
         </FieldWrapper>
