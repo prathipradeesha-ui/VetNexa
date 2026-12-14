@@ -1,6 +1,6 @@
 # Shares VetNexa from this computer with a public https link (free Cloudflare quick tunnel).
-# Double-click the "VetNexa - share link" shortcut, or run:
-#   powershell -ExecutionPolicy Bypass -File scripts\share-link.ps1
+# Double-click the "VetNexa - share link" shortcut, or run (from the project in WSL):
+#   powershell -ExecutionPolicy Bypass -File \\wsl.localhost\Ubuntu\home\<you>\projects\VetNexa\scripts\share-link.ps1
 # The link works while this window stays open and the computer is on. Close the window to stop.
 
 # Docker and cloudflared write progress to stderr, which Windows PowerShell 5.1 would treat as
@@ -28,11 +28,26 @@ if ($LASTEXITCODE -ne 0) {
   if ($LASTEXITCODE -ne 0) { Write-Host 'Docker did not start. Open Docker Desktop and try again.' -ForegroundColor Red; Read-Host 'Press Enter to close'; exit 1 }
 }
 
-# 2. Start VetNexa (does nothing if it is already running).
-Show-Step 'Starting VetNexa...'
-Push-Location $project
-docker compose up -d *> $null
-Pop-Location
+# 2. Start VetNexa, unless it is already running (then Docker is left alone).
+function Test-VetNexa {
+  try { return (Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 'http://localhost:8088/healthz').StatusCode -eq 200 } catch { return $false }
+}
+if (Test-VetNexa) {
+  Show-Step 'VetNexa is already running.'
+} else {
+  Show-Step 'Starting VetNexa...'
+  # The project lives in WSL (\\wsl.localhost\<distro>\...): start it there, from its own folder,
+  # so Docker always uses that copy of the code.
+  if ($project -match '^\\\\wsl(?:\.localhost|\$)\\([^\\]+)(\\.*)$') {
+    $distro = $Matches[1]
+    $linuxPath = $Matches[2] -replace '\\', '/'
+    wsl.exe -d $distro --cd $linuxPath docker compose up -d *> $null
+  } else {
+    Push-Location $project
+    docker compose up -d *> $null
+    Pop-Location
+  }
+}
 for ($i = 0; $i -lt 40; $i++) {
   try { if ((Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 'http://localhost:8088/healthz').StatusCode -eq 200) { break } } catch { }
   Start-Sleep -Seconds 3
