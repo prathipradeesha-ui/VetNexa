@@ -15,8 +15,151 @@
     <meta name="apple-mobile-web-app-title" content="VetNexa" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <title>VetNexa – Rescue, adoption and care for dogs and cats</title>
+    <!-- Without JavaScript the app cannot start: hide the loading screen so the message shows. -->
+    <noscript>
+      <style>
+        .app-splash {
+          display: none;
+        }
+      </style>
+    </noscript>
   </head>
   <body>
+    <!-- Loading screen: shown only until the app draws its first page, then faded out. -->
+    <style>
+      .app-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 18px;
+        background: #f4f8f8;
+        font-family:
+          'Plus Jakarta Sans Variable',
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+        transition: opacity 0.25s ease;
+      }
+      .app-splash--done {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .app-splash__logo {
+        width: 76px;
+        height: 76px;
+        border-radius: 20px;
+        box-shadow: 0 12px 30px rgb(10 108 108 / 22%);
+        animation: app-splash-beat 1.4s ease-in-out infinite;
+      }
+      .app-splash__name {
+        margin: 0;
+        font-size: 1.6rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: #12302f;
+      }
+      .app-splash__name span {
+        color: #0a6c6c;
+      }
+      .app-splash__tag {
+        margin: -10px 0 0;
+        font-size: 0.9rem;
+        color: #4c6463;
+      }
+      .app-splash__bar {
+        width: 120px;
+        height: 4px;
+        border-radius: 4px;
+        background: #d6e6e5;
+        overflow: hidden;
+      }
+      .app-splash__bar::after {
+        content: '';
+        display: block;
+        width: 40%;
+        height: 100%;
+        border-radius: 4px;
+        background: #0a6c6c;
+        animation: app-splash-slide 1.1s ease-in-out infinite;
+      }
+      .app-splash__slow {
+        max-width: 300px;
+        margin: 0;
+        text-align: center;
+        font-size: 0.9rem;
+        line-height: 1.5;
+        color: #4c6463;
+        visibility: hidden;
+        animation: app-splash-show 0s linear 12s forwards;
+      }
+      .app-splash__slow a {
+        color: #0a6c6c;
+        font-weight: 700;
+      }
+      @keyframes app-splash-show {
+        to {
+          visibility: visible;
+        }
+      }
+      @keyframes app-splash-beat {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.06);
+        }
+      }
+      @keyframes app-splash-slide {
+        0% {
+          transform: translateX(-100%);
+        }
+        100% {
+          transform: translateX(250%);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .app-splash__logo,
+        .app-splash__bar::after {
+          animation: none;
+        }
+      }
+    </style>
+    <div class="app-splash" id="app-splash" role="status" aria-label="Loading VetNexa">
+      <svg class="app-splash__logo" viewBox="0 0 64 64" aria-hidden="true">
+        <rect width="64" height="64" rx="16" fill="#0A6C6C" />
+        <circle cx="52.5" cy="11.5" r="3.2" fill="#7FD6C2" />
+        <g fill="#FFFFFF">
+          <ellipse cx="17.5" cy="27" rx="4.3" ry="5.4" transform="rotate(-28 17.5 27)" />
+          <ellipse cx="26" cy="18.5" rx="4.5" ry="5.9" transform="rotate(-9 26 18.5)" />
+          <ellipse cx="38" cy="18.5" rx="4.5" ry="5.9" transform="rotate(9 38 18.5)" />
+          <ellipse cx="46.5" cy="27" rx="4.3" ry="5.4" transform="rotate(28 46.5 27)" />
+          <path
+            d="M32 29c6 0 13.5 7 13.5 14 0 6-5 9.2-9.6 8.1-1.7-.4-2.8-.9-3.9-.9s-2.2.5-3.9.9c-4.6 1.1-9.6-2.1-9.6-8.1C18.5 36 26 29 32 29z"
+          />
+        </g>
+        <g fill="#0A6C6C">
+          <rect x="30" y="35" width="4" height="12.5" rx="1.2" />
+          <rect x="25.75" y="39.25" width="12.5" height="4" rx="1.2" />
+        </g>
+      </svg>
+      <p class="app-splash__name">Vet<span>Nexa</span></p>
+      <p class="app-splash__tag">Rescue, adoption and care for dogs and cats</p>
+      <div class="app-splash__bar" aria-hidden="true"></div>
+      <p class="app-splash__slow">
+        VetNexa is taking longer than usual to open. Check your internet connection, then
+        <a href="">reload the page</a>.
+      </p>
+    </div>
+    <noscript>
+      <p style="padding: 24px; font-family: system-ui, sans-serif">
+        VetNexa needs JavaScript. Please turn it on in your browser settings and reload the page.
+      </p>
+    </noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
