@@ -74,6 +74,7 @@ python -m vetnexa_ai.service          # http://127.0.0.1:8000
 | --- | --- | --- |
 | `VETNEXA_AI_MODEL` | `models/wound-classifier.pt` | Checkpoint to load |
 | `VETNEXA_SKIN_MODEL` | `models/skin/skin-classifier.pt` | Advisory skin-condition checkpoint; optional |
+| `VETNEXA_OPEN_WOUND_MODEL` | `models/open-wound-check/open-wound-classifier.pt` | Advisory open-wound checkpoint (real photos); optional |
 | `VETNEXA_AI_TOKEN` | – | Shared secret; the API must send the same value (`AI_SERVICE_TOKEN`) |
 | `VETNEXA_AI_HOST` / `VETNEXA_AI_PORT` | `127.0.0.1` / `8000` | Where to listen |
 
@@ -84,7 +85,10 @@ service still starts and `/assess` answers `503`. When a skin model is loaded, e
 passes the quality checks also gets a `skinCheck` (status `SUGGESTED`, `UNSURE` below 55%
 confidence, or `UNFAMILIAR` when the photo looks unlike the training photos), unless the
 answers report an open wound, heavy bleeding or a very deep wound; otherwise `skinCheck` is
-`null`.
+`null`. When an open-wound model is loaded, every photo that passes the quality checks also gets
+a `woundCheck` (status `OPEN_WOUND` at a calibrated probability of 0.5 or more, `NOT_SEEN`, or
+`UNFAMILIAR`). It never changes the triage, and `NOT_SEEN` always says that a wound is not ruled
+out.
 
 **Demo model.** Until real veterinary data is available, the feature can be demonstrated with
 a model trained on synthetic drawings. Train it with `--demo` so the checkpoint is marked; the

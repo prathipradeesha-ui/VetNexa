@@ -21,6 +21,10 @@ Settings (environment variables):
     VETNEXA_SKIN_ANOMALY_MODEL optional healthy-skin anomaly check (default
                        models/skin-anomaly/skin-anomaly.pt); adds a "see a vet" note to the skin
                        check when the photo looks unlike healthy skin
+    VETNEXA_OPEN_WOUND_MODEL optional open-wound check trained on real photos (default
+                       models/open-wound-check/open-wound-classifier.pt); when present, /assess
+                       also returns an advisory `woundCheck` for every photo that passed
+                       the quality checks. It never changes the triage and never reassures
     VETNEXA_SUITABILITY_MODEL optional ImageNet ResNet-18 weights for the "is this an animal?"
                        check (default models/suitability/resnet18-imagenet.pth)
     VETNEXA_AI_TOKEN   shared secret; when set, requests must send it in X-Service-Token
@@ -46,6 +50,7 @@ from fastapi.responses import JSONResponse
 from .anomaly_check import SkinAnomalyChecker, load_anomaly_checker
 from .assessment import Assessor
 from .chat import Assistant
+from .open_wound_check import OpenWoundChecker
 from .quality import InvalidImageError, decode_image
 from .skin_check import SkinChecker
 from .suitability import load_suitability_checker
@@ -59,6 +64,12 @@ MAX_MESSAGE_CHARS = 500
 DEFAULT_MODEL = Path(__file__).resolve().parent.parent / "models" / "wound-classifier.pt"
 DEFAULT_SKIN_MODEL = (
     Path(__file__).resolve().parent.parent / "models" / "skin" / "skin-classifier.pt"
+)
+DEFAULT_OPEN_WOUND_MODEL = (
+    Path(__file__).resolve().parent.parent
+    / "models"
+    / "open-wound-check"
+    / "open-wound-classifier.pt"
 )
 #: ImageNet ResNet-18 weights for the "is this an animal?" check (copied in, never downloaded).
 DEFAULT_SUITABILITY_MODEL = (
@@ -149,12 +160,22 @@ def load_skin_checker(path: Path) -> SkinChecker | None:
     return checker
 
 
+def load_open_wound_checker(path: Path) -> OpenWoundChecker | None:
+    if not path.is_file():
+        logger.info("No open-wound model at %s; the open-wound check is switched off.", path)
+        return None
+    checker = OpenWoundChecker.from_checkpoint(path)
+    logger.info("Loaded open-wound model %s", checker.version)
+    return checker
+
+
 def create_app(
     assessor: Assessor | None,
     token: str | None = None,
     assistant: Assistant | None = None,
     skin: SkinChecker | None = None,
     anomaly: SkinAnomalyChecker | None = None,
+    wound: OpenWoundChecker | None = None,
 ) -> FastAPI:
     """Builds the app. Model and assistant are passed in so tests can use small versions."""
     app = FastAPI(title="VetNexa AI service", docs_url=None, redoc_url=None, openapi_url=None)
@@ -179,6 +200,8 @@ def create_app(
             "skinModelValidated": skin.validated if skin else None,
             "suitabilityCheck": bool(assessor and assessor.suitability),
             "skinAnomalyCheck": anomaly is not None,
+            "openWoundModelVersion": wound.version if wound else None,
+            "openWoundModelValidated": wound.validated if wound else None,
         }
 
     @app.post("/chat")
@@ -212,6 +235,12 @@ def create_app(
             result["skinCheck"] = check
         else:
             result["skinCheck"] = None
+        # The advisory open-wound check reads every photo that passed the quality checks. It
+        # never changes the triage, and when it sees no wound it says this does not rule one out.
+        if wound is not None and result["quality"]["ok"]:
+            result["woundCheck"] = wound.check(decode_image(data))
+        else:
+            result["woundCheck"] = None
         return result
 
     @app.post("/assess")
@@ -272,6 +301,9 @@ def main() -> None:
         load_anomaly_checker(
             Path(os.environ.get("VETNEXA_SKIN_ANOMALY_MODEL", DEFAULT_ANOMALY_MODEL)),
             Path(os.environ.get("VETNEXA_SKIN_ANOMALY_BACKBONE", DEFAULT_ANOMALY_BACKBONE)),
+        ),
+        load_open_wound_checker(
+            Path(os.environ.get("VETNEXA_OPEN_WOUND_MODEL", DEFAULT_OPEN_WOUND_MODEL))
         ),
     )
     uvicorn.run(

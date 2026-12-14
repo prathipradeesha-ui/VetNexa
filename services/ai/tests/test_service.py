@@ -39,6 +39,8 @@ def test_health_reports_the_loaded_model(client):
         "skinModelValidated": None,
         "suitabilityCheck": False,
         "skinAnomalyCheck": False,
+        "openWoundModelVersion": None,
+        "openWoundModelValidated": None,
     }
 
 
