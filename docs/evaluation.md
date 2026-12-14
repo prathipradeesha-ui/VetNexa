@@ -11,6 +11,12 @@ reliability-weighted fusion with an image-only baseline and an unweighted ablati
 > protocol. These results therefore show whether the _method_ behaves as designed. They are not
 > a measure of clinical performance, and they must be repeated on real, veterinarian-labelled
 > cases (PetWound or partner-clinic data) before any claim about real-world use.
+>
+> **Update, 14 Dec 2026.** Since this evaluation, the drawing-based wound model has been
+> replaced in the app by an open-wound model trained on real dog and cat photos (see the
+> [dataset audit, sections 5f–5g](dataset-audit-and-skin-models.md)). Its own cross-validation
+> on real photos is reported there. The triage evaluation in this document has **not yet been
+> repeated** with that model, so its numbers describe the earlier model only.
 
 Reproduce with:
 

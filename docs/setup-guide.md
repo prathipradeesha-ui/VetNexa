@@ -100,10 +100,12 @@ may have been seen by someone else.
 
 ### 2.3 The AI model
 
-The AI container loads `services/ai/models/wound-classifier.pt` (mounted read-only). Without it,
-the site works but the wound check says it is unavailable. To create the demonstration model
-see [section 4.2](#42-training-a-model); then restart the container with
-`docker compose restart ai`.
+The AI container loads the open-wound model trained on real photos,
+`services/ai/models/open-wound-check/open-wound-classifier.pt` (mounted read-only), which
+`scripts/get-models.sh` downloads with the other models. If it is missing, the older
+drawing-based `wound-classifier.pt` is used as a demonstration fallback; without either, the
+site works but the wound check says it is unavailable. After adding models, restart the
+container with `docker compose restart ai`.
 
 ### 2.4 Everyday commands
 
@@ -258,8 +260,8 @@ Before real users, follow the advice in the
    seed.
 3. Set `PUBLIC_URL` to the real address.
 4. Back up the `db-data` and `minio-data` volumes.
-5. Replace the demonstration model with one trained and evaluated on real, veterinarian-labelled
-   cases, and have a veterinarian review the symptom rules and the knowledge base.
+5. Have a veterinarian confirm the open-wound model's photo labels and test it on new clinic
+   photos, and review the symptom rules and the knowledge base.
 
 ## 8. Troubleshooting
 

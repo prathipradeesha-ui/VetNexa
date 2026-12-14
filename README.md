@@ -15,14 +15,18 @@ VetNexa is built mainly for **animal rescuers and animal welfare organisations**
 - Rescue reporting with a privacy-safe map, and free adoption: ads with up to five photos,
   rescue profiles with star ratings and reviews (reported reviews are checked by an admin)
 - **Emergency mode without an account**: photo first (one tap opens the camera), danger signs,
-  then the result with first aid and the nearest clinics on a map of the user's exact position.
+  then the result with first aid and the nearest clinics on a map of the user's position, with
+  its real accuracy shown.
   The check is not stored; a rescue report can carry its result.
-- AI wound and skin assessment for dogs and cats: photo checks, an advisory skin-condition
-  model, a symptom questionnaire and red flags, combined by reliability-weighted triage. The
+- AI wound and skin assessment for dogs and cats: a photo model trained on real dog and cat
+  photos that checks for an open wound, an advisory skin-condition model, a symptom questionnaire and red flags, combined by reliability-weighted triage. The
   result shows the possible problem, first aid until the vet, and **follow-up questions chosen
   from what the photo check found**, which run the check again with the extra answers
 - Free OpenStreetMap map (no key needed) with the user's live position, accuracy circle and
   clinic pins; Google Maps is used automatically when a key is set
+- **Exact spot on a map** in the clinic finder and rescue reports: a centre pin the person
+  moves into place, with the device's real accuracy shown; it can only be confirmed once the
+  map is zoomed in to street level
 - Clinic discovery with Google Maps: real Sri Lankan clinics, "near me" sorting plus a map of
   every vet clinic around the user, directions and call buttons, reviews
 - Veterinary portal and consultations, with **email notifications** for requests,
@@ -269,14 +273,20 @@ All 26 planned stages are complete (see the [project plan](docs/project-plan.md)
 rules and evaluation method are built and tested; U-Net wound localisation (with Dice and IoU),
 veterinary review and usability testing were not carried out, for the reasons in
 [poster alignment](docs/poster-alignment.md). Owners can also plan follow-up
-check-ins after a wound check, on the web and in the installed mobile app. The wound results so
-far come from a demonstration model and simulated answers. The advisory skin check is trained
-on 767 of the 841 collected real dog and cat photos (macro-F1 0.62 on held-out photos). The
-[AI evaluation report](docs/ai-evaluation-report.md) explains what these results show and what
-they do not. Still to do before real use:
+check-ins after a wound check, on the web and in the installed mobile app. The photo model in
+use is trained on real dog and cat photos (168 with an open wound, 533 without). In grouped
+5-fold cross-validation it found 81 % of open wounds (95 % interval 74–86 %) and correctly
+cleared 88 % of the other photos. Most wound photos are community photos checked by the
+project, not by a veterinarian, so it is shown as a research prototype (details in the
+[dataset audit](docs/dataset-audit-and-skin-models.md), sections 5f–5g). The triage evaluation
+in the [AI evaluation report](docs/ai-evaluation-report.md) was run with the earlier
+drawing-based model and simulated answers, and has not yet been repeated with this model. The
+advisory skin check is trained on 767 of the 841 collected real dog and cat photos (macro-F1
+0.62 on held-out photos). Still to do before real use:
 
-- train and evaluate on real, veterinarian-labelled dog and cat wound photos (PetWound and a
-  partner clinic have been asked), after ethics approval;
+- have a veterinarian confirm the wound photo labels, and test the model on new clinic photos
+  (PetWound and a partner clinic have been asked), after ethics approval;
+- repeat the triage evaluation with the live photo model;
 - veterinary review of the symptom rules, the knowledge base and the triage thresholds;
 - usability testing with rescuers, owners and vets;
 - the deployment steps in the [security review](docs/security-accessibility-review.md)

@@ -17,6 +17,12 @@ Pradeesha Baskaran · final evaluation, 21 November 2026
 > but with the limits in section 7 (labels come from the photo sources, not from a vet).
 > Section 5.6 also shows how the demonstration wound model handles 44 real photos: it sets
 > every one of them aside.
+>
+> **Update, 14 Dec 2026.** Since this evaluation, the drawing-based wound model has been
+> replaced in the app by an open-wound model trained on real dog and cat photos (see the
+> [dataset audit, sections 5f–5g](dataset-audit-and-skin-models.md)). Its own cross-validation
+> on real photos is reported there. The triage evaluation in this document has **not yet been
+> repeated** with that model, so its numbers describe the earlier model only.
 
 ## 1. Aim and questions
 

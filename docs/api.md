@@ -192,7 +192,7 @@ Public routes for emergencies, rate limited per IP address.
 
 | Method | Path                | Description                                                                                         |
 | ------ | ------------------- | --------------------------------------------------------------------------------------------------- |
-| GET    | `/emergency/status` | Whether the wound check is available, and whether a demonstration model is running.                 |
+| GET    | `/emergency/status` | Whether the wound check is available, which photo model runs, and whether it is the demo fallback.  |
 | POST   | `/emergency/assess` | Wound check: multipart `photo`, `species` (`DOG` or `CAT`), optional `answers`. 10 per hour per IP. |
 | POST   | `/emergency/rescue` | Rescue report with required `reporterName` and `contactPhone`. Returns a `reference`. 5 per hour.   |
 
@@ -370,12 +370,14 @@ conditions.
   is `URGENT` or `CONSULT` from the answers, `predictedClass` and `confidence` are `null`, and
   `guidance` says the photo was not used and why. Calm or incomplete answers with a poor photo
   still receive `422` `PHOTO_QUALITY`. This result is **not saved to the database** (a stored assessment
-  always has a wound type and confidence), so it has no `id` and does not appear in
+  always has a photo class and confidence), so it has no `id` and does not appear in
   `GET /assessments`. The guest route `POST /emergency/assess` returns the same result.
 - If the AI service is down or has no model, `POST` returns `503` and `/status` reports
   `available: false`; the rest of the platform keeps working.
-- `demoModel: true` means the result came from a model trained on synthetic images; the
-  interface then shows a clear warning that the result says nothing about the pet.
+- `demoModel: true` means the result came from the fallback model trained on synthetic images;
+  the interface then shows a clear warning that the result says nothing about the pet. The
+  live open-wound model, trained on real photos, returns `demoModel: false`; its results are
+  still shown as a research prototype.
 - At most 20 assessments per hour per IP address.
 
 ## Pet-care assistant

@@ -7,6 +7,24 @@
 | Developer | Pradeesha Baskaran                                                                                                                     |
 | Code      | `services/ai/vetnexa_ai`                                                                                                               |
 
+## Live photo model (since 14 Dec 2026)
+
+The photo model the app uses is now **`open-wound-efficientnetb0-20261212-2011`**, an
+EfficientNet-B0 trained on real dog and cat photos to answer one question: does the photo show
+an open wound? The rest of this card describes the earlier five-class wound-type model, which
+was trained on drawn images. It is no longer used, except as a fallback when the open-wound
+model is missing.
+
+|                    |                                                                                                                                                                                                                             |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Classes            | `open_wound`, `no_open_wound`                                                                                                                                                                                               |
+| Training photos    | 168 with an open wound (5 from a clinic, 139 community photos, 24 openly licensed photos) and 533 without one                                                                                                               |
+| Results            | Grouped 5-fold cross-validation, fixed 0.5 threshold: 136 of 168 open wounds found (0.81; 95 % interval 0.74–0.86), 469 of 533 other photos cleared (0.88), 19 % of held-out skin conditions called a wound, precision 0.68 |
+| Calibration        | None: the temperature is 1.0, so the confidence shown is the model's raw probability                                                                                                                                        |
+| How triage uses it | A reliable photo showing an open wound always leads to at least a vet consultation. "No open wound seen" is never used (reliability 0): the result then comes from the answers and the safety rules                         |
+| Status             | Research prototype (`validated: false`). Most wound photos were checked by eye by the project, not by a veterinarian; there is no external test set                                                                         |
+| Details            | [Dataset audit](dataset-audit-and-skin-models.md), sections 5b–5g                                                                                                                                                           |
+
 ## Intended use
 
 - Give dog and cat owners a **preliminary, cautious** indication of what a visible skin wound
