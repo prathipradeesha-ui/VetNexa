@@ -35,7 +35,6 @@ export function GuestRescueForm({ woundCheck = null }: { woundCheck?: AttachedWo
     handleSubmit,
     setError,
     setValue,
-    getValues,
     control,
     formState: { errors },
   } = useForm<GuestRescueReportInput, unknown, GuestRescueReportData>({
@@ -152,6 +151,7 @@ export function GuestRescueForm({ woundCheck = null }: { woundCheck?: AttachedWo
         <TextField
           label="Where exactly?"
           placeholder="Landmark, street or building"
+          hint="All rescuers can read this. Name a landmark or street, not a house number: the exact map spot stays private."
           error={errors.locationText?.message}
           {...register('locationText')}
         />
@@ -164,13 +164,8 @@ export function GuestRescueForm({ woundCheck = null }: { woundCheck?: AttachedWo
             setValue('latitude', position?.lat ?? null);
             setValue('longitude', position?.lng ?? null);
           }}
-          onAddress={(address) => {
-            // Fill "Where exactly?" only if it is still empty: never overwrite what was typed.
-            if (!getValues('locationText')?.trim())
-              setValue('locationText', address.slice(0, 200), { shouldValidate: true });
-          }}
           reason="Your location marks where the animal is, so rescuers can find it."
-          privacyNote="The exact spot is shown only to the rescuer who takes this on and to administrators."
+          privacyNote="Only the rescuer who takes this on and administrators see the exact spot. Other rescuers see the area (about 1 km)."
         />
       </FieldWrapper>
       <div className="field-row">

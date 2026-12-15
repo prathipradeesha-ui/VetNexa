@@ -410,7 +410,7 @@ describe('emergency page without an account', () => {
       urgency: 'HIGH',
     });
   });
-  it('marks the animal on the map, fills in the address and sends the confirmed spot', async () => {
+  it('marks the animal on the map, shows the address privately and sends the confirmed spot', async () => {
     resetAddressLookup();
     const fetchMock = mockApi({
       ...baseApi,
@@ -457,12 +457,10 @@ describe('emergency page without an account', () => {
     expect(await form.findByText(/accurate to about 9 m/)).toBeInTheDocument();
     await confirmWhenReady(form.getByRole('button', { name: /Confirm this location/ }));
     expect(await form.findByText(/Nearest address: Queens Hotel/)).toBeVisible();
-    // The empty "Where exactly?" field is filled in with the address.
-    await waitFor(() =>
-      expect(form.getByLabelText('Where exactly?')).toHaveValue(
-        'Queens Hotel, Dalada Veediya, Kandy',
-      ),
-    );
+    // The exact address is not copied into "Where exactly?", which every rescuer can read.
+    expect(form.getByLabelText('Where exactly?')).toHaveValue('');
+    expect(form.getByText(/All rescuers can read this/)).toBeVisible();
+    await userEvent.type(form.getByLabelText('Where exactly?'), 'Near the lake road');
 
     await userEvent.selectOptions(form.getByLabelText('Animal'), 'DOG');
     await userEvent.type(form.getByLabelText('Short title'), 'Test only: limping dog');
@@ -480,7 +478,7 @@ describe('emergency page without an account', () => {
     expect(JSON.parse(String(init!.body))).toMatchObject({
       latitude: 7.29321,
       longitude: 80.63855,
-      locationText: 'Queens Hotel, Dalada Veediya, Kandy',
+      locationText: 'Near the lake road',
     });
   });
 });

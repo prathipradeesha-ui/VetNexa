@@ -29,7 +29,6 @@ export function ReportAnimalPage() {
     register,
     handleSubmit,
     setValue,
-    getValues,
     control,
     setError,
     formState: { errors },
@@ -126,6 +125,7 @@ export function ReportAnimalPage() {
           <TextField
             label="Where exactly?"
             placeholder="Landmark, street or building"
+            hint="All rescuers can read this. Name a landmark or street, not a house number: the exact map spot stays private."
             error={errors.locationText?.message}
             {...register('locationText')}
           />
@@ -147,11 +147,6 @@ export function ReportAnimalPage() {
             onChange={(position) => {
               setValue('latitude', position?.lat ?? null);
               setValue('longitude', position?.lng ?? null);
-            }}
-            onAddress={(address) => {
-              // Fill "Where exactly?" only if it is still empty: never overwrite what was typed.
-              if (!getValues('locationText')?.trim())
-                setValue('locationText', address.slice(0, 200), { shouldValidate: true });
             }}
             reason="Your location marks where the animal is, so rescuers can find it."
             privacyNote="Only you, the rescuer who takes this on and administrators see the exact spot. Other rescuers see the area (about 1 km)."
