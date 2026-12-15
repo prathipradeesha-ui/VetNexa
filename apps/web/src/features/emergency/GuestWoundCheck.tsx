@@ -78,7 +78,11 @@ export function GuestResult({
           )}
         <h4 className="assessment-verdict__subtitle">What to do now</h4>
         <p>{result.guidance}</p>
-        <FirstAidNow answers={result.answers} skinCheck={result.skinCheck} />
+        <FirstAidNow
+          answers={result.answers}
+          skinCheck={result.skinCheck}
+          urgent={result.triage === 'URGENT'}
+        />
         {result.referToVet && result.triage !== 'URGENT' && result.triage !== 'CONSULT' && (
           <div className="refer-box">
             <MapPin size={20} aria-hidden="true" />

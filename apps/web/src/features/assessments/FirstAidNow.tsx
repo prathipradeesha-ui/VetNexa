@@ -8,11 +8,14 @@ import { Ban, HeartPulse } from 'lucide-react';
 export function FirstAidNow({
   answers,
   skinCheck,
+  urgent = false,
 }: {
   answers: SymptomAnswers | null;
   skinCheck: SkinCheck | null;
+  /** The final result is urgent: the first aid must not suggest waiting. */
+  urgent?: boolean;
 }) {
-  const advice = firstAidFromAnswers(answers, skinCheck?.status === 'SUGGESTED');
+  const advice = firstAidFromAnswers(answers, skinCheck?.status === 'SUGGESTED', urgent);
   return (
     <section className="first-aid-now" aria-label="First aid until you reach the vet">
       <h4 className="first-aid-now__title">

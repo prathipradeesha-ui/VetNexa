@@ -248,7 +248,16 @@ def create_app(
             result["skinCheck"] = check
             # The photo model saw no open wound, but the skin check found a likely condition: say
             # so in the headline instead of "the photo was not used". The urgency is unchanged.
-            if result.get("predictedClass") == "no_open_wound" and check["status"] == "SUGGESTED":
+            # An emergency or urgent result keeps its own headline: a skin label must never be
+            # the first thing an owner reads when the pet needs a vet now.
+            emergency = bool((result.get("symptoms") or {}).get("redFlags"))
+            urgent = (result.get("triage") or {}).get("outcome") == "URGENT"
+            if (
+                result.get("predictedClass") == "no_open_wound"
+                and check["status"] == "SUGGESTED"
+                and not emergency
+                and not urgent
+            ):
                 result["summary"] = skin_summary(check["label"])
         else:
             result["skinCheck"] = None

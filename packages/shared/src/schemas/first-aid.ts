@@ -19,9 +19,32 @@ const WOUND_AVOID = [
   'Do not give human painkillers: many are poisonous to dogs and cats.',
 ];
 
+/** The step that replaces "see a vet within a day" when the final result is urgent. */
+export const URGENT_STEP = 'Go to a vet now: the result is urgent, so do not wait.';
+
+/**
+ * First aid for what the owner reported. When the final result is urgent, any "see a vet
+ * within a day" timing is replaced, so the first aid never suggests waiting.
+ */
 export function firstAidFromAnswers(
   answers: SymptomAnswers | null | undefined,
   skinSuggested = false,
+  urgent = false,
+): FirstAidAdvice {
+  const advice = chooseFirstAid(answers, skinSuggested);
+  if (!urgent) return advice;
+  const waits = (step: string) => /^See a vet/.test(step);
+  if (advice.steps.some(waits)) {
+    return { ...advice, steps: advice.steps.map((step) => (waits(step) ? URGENT_STEP : step)) };
+  }
+  // Emergency first aid already says to go now; other advice gets the urgent step first.
+  const saysNow = advice.steps.some((step) => /\b(now|straight away)\b/.test(step));
+  return saysNow ? advice : { ...advice, steps: [URGENT_STEP, ...advice.steps] };
+}
+
+function chooseFirstAid(
+  answers: SymptomAnswers | null | undefined,
+  skinSuggested: boolean,
 ): FirstAidAdvice {
   const flags = new Set(answers?.redFlags ?? []);
   const signs = new Set(answers?.signs ?? []);
@@ -110,7 +133,7 @@ export function firstAidFromAnswers(
       steps: [
         'Stop your pet rubbing or pawing the eye (a cone or holding its paws helps).',
         'If there is dirt in the eye, rinse gently with clean, lukewarm water or saline.',
-        'Go to the vet today: eyes can get worse within hours.',
+        'Go to the vet now: eyes can get worse within hours.',
       ],
       avoid: [
         'Do not put human eye drops or creams in the eye.',

@@ -122,7 +122,11 @@ export function AssessmentResultPage() {
 
           <h3 className="assessment-verdict__subtitle">What to do now</h3>
           <p>{result.guidance}</p>
-          <FirstAidNow answers={result.answers} skinCheck={result.skinCheck} />
+          <FirstAidNow
+            answers={result.answers}
+            skinCheck={result.skinCheck}
+            urgent={result.triage === 'URGENT'}
+          />
 
           {result.referToVet ? (
             <div className="refer-box">

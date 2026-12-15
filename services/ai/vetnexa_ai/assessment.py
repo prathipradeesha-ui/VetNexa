@@ -86,9 +86,82 @@ def apply_safety_rules(probabilities: dict[str, float], rules: SafetyRules = SAF
 
 RED_FLAG_GUIDANCE = (
     "You reported signs of an emergency. Contact or go to a veterinary clinic now; do not wait "
-    "for this assessment. Keep your pet calm and still, and apply gentle pressure to any "
-    "bleeding with a clean cloth on the way."
+    "for this assessment. Keep your pet as calm and still as you can on the way."
 )
+
+#: One short first-aid step for each emergency sign, matching the fuller first-aid steps the web
+#: app shows (packages/shared/src/schemas/first-aid.ts). Bleeding advice is given only when
+#: bleeding was reported, so a seizure never gets bleeding first aid.
+RED_FLAG_FIRST_AID = {
+    "heavy_bleeding": "Press a clean cloth firmly on the bleeding and keep pressing on the way.",
+    "breathing_difficulty": (
+        "Carry your pet flat, with the head and neck straight, and do not muzzle it."
+    ),
+    "collapse": "Carry your pet flat, with the head and neck straight, and do not muzzle it.",
+    "deep_or_penetrating": (
+        "Leave anything stuck in the wound where it is and cover it loosely with a clean cloth."
+    ),
+    "major_trauma": (
+        "Move your pet as little as possible, on a board or blanket, keeping the back and neck "
+        "straight."
+    ),
+    "eye_injury": "Stop your pet rubbing the eye, and do not put anything in it.",
+    "rapid_swelling": "Keep your pet still, and remove the collar if the face or neck is swelling.",
+    "seizure": (
+        "Move hard objects away and time the seizure. Do not put your hand in its mouth or hold "
+        "it down."
+    ),
+}
+BLEEDING_FIRST_AID = "If it is bleeding, press a clean cloth on it."
+
+#: What to do for each final outcome, used when the photo's own advice would give a different
+#: timing (for example "within 24 hours" when the answers made the result urgent).
+OUTCOME_GUIDANCE = {
+    "URGENT": (
+        "Taking the photo and your answers together, this is urgent. Contact or go to a "
+        "veterinary clinic now; do not wait for an appointment. On the way, press a clean cloth "
+        "on any bleeding, and stop your pet licking the area."
+    ),
+    "CONSULT": (
+        "Taking the photo and your answers together, a veterinarian should see your pet, ideally "
+        "within 24 hours. Keep the area clean and stop your pet licking it. Go now if it bleeds "
+        "heavily, gets worse quickly or your pet is in a lot of pain."
+    ),
+    "ROUTINE": (
+        "Taking the photo and your answers together, this can usually be cared for at home. Keep "
+        "the area clean, stop your pet licking it and watch it over the next few days. See a vet "
+        "if it gets worse or does not improve."
+    ),
+}
+
+#: What the owner should do next when the answers alone decided the result.
+OUTCOME_ACTION = {
+    "URGENT": "Contact or go to a veterinary clinic now.",
+    "CONSULT": "A veterinarian should see your pet, ideally within 24 hours.",
+    "ROUTINE": "Watch it closely over the next few days, and see a vet if it gets worse.",
+}
+
+#: How the outcome is named in a headline.
+OUTCOME_NEED = {"URGENT": "urgent care", "CONSULT": "a vet visit", "ROUTINE": "routine care"}
+
+
+def red_flag_text(evidence: dict, answers: Answers | None) -> tuple[str, str]:
+    """Headline and guidance naming the emergency signs, with first aid for those signs only."""
+    labels = [flag["label"] for flag in evidence["redFlags"]]
+    summary = f"Emergency: {'; '.join(label.lower() for label in labels)}. Go to a vet now."
+    if len(summary) > 200:
+        summary = "Emergency signs were reported. Go to a vet now."
+    steps: list[str] = []
+    for flag in evidence["redFlags"]:
+        step = RED_FLAG_FIRST_AID.get(flag["id"])
+        if step and step not in steps:
+            steps.append(step)
+    reported_bleeding = answers is not None and "bleeding" in (answers.signs or ())
+    if reported_bleeding and "heavy_bleeding" not in {f["id"] for f in evidence["redFlags"]}:
+        steps.append(BLEEDING_FIRST_AID)
+    guidance = " ".join([RED_FLAG_GUIDANCE, *steps, f"Reported: {'; '.join(labels).lower()}."])
+    return summary, guidance
+
 
 PHOTO_NOT_USED = "The photo could not be used, so it did not affect this result."
 
@@ -112,10 +185,12 @@ def describe(
     triage: dict,
     evidence: dict | None,
     photo_problem: str | None = None,
+    answers: Answers | None = None,
 ) -> dict:
     """Owner-facing fields (status, severity, summary, guidance) for a triage result.
 
-    ``photo_problem`` is the reason a photo that failed the quality checks was left out.
+    ``photo_problem`` is the reason a photo that failed the quality checks was left out. The
+    advice timing always follows the final outcome, never only the photo.
     """
     outcome = triage["outcome"]
     image_input = next((i for i in triage["inputs"] if i["source"] == "image"), None)
@@ -130,9 +205,7 @@ def describe(
         photo_not_used = None
 
     if evidence and evidence["redFlags"]:
-        labels = "; ".join(flag["label"].lower() for flag in evidence["redFlags"])
-        summary = "Emergency signs were reported."
-        guidance = f"{RED_FLAG_GUIDANCE} Reported: {labels}."
+        summary, guidance = red_flag_text(evidence, answers)
         if photo_not_used:
             guidance += f" {photo_not_used} This result is based only on the emergency signs."
     elif outcome == "UNABLE":
@@ -151,6 +224,11 @@ def describe(
     elif image_result and image_used:
         summary = image_result["summary"]
         guidance = image_result["guidance"]
+        # The photo's own advice has its own timing ("within 24 hours"). When the answers moved
+        # the outcome to another level, that timing would contradict the result shown.
+        if outcome != image_input["level"]:
+            summary = f"{summary} Together with your answers, this needs {OUTCOME_NEED[outcome]}."
+            guidance = OUTCOME_GUIDANCE[outcome]
     else:
         # Not urgent from emergency signs and not "unable", with no usable photo: the answers
         # decided. The left-out photo's own advice is never shown, because it did not count.
@@ -163,8 +241,8 @@ def describe(
             else "The photo was not used, so this result is based only on your answers."
         )
         guidance = (
-            f"{photo_not_used or PHOTO_NOT_USED} Your answers suggest the urgency shown above. "
-            "A veterinarian can examine the problem properly."
+            f"{photo_not_used or PHOTO_NOT_USED} Your answers suggest "
+            f"{OUTCOME_NEED[outcome]}. {OUTCOME_ACTION[outcome]}"
         )
 
     if triage["overrides"] and not (evidence and evidence["redFlags"]):
@@ -269,7 +347,11 @@ class Assessor:
                 triage = fuse(None, evidence, self.fusion)
                 if evidence["redFlags"] or triage["outcome"] in ("CONSULT", "URGENT"):
                     described = describe(
-                        None, triage, evidence, photo_problem=" ".join(quality.problems)
+                        None,
+                        triage,
+                        evidence,
+                        photo_problem=" ".join(quality.problems),
+                        answers=answers,
                     )
                     return {**rejected, **described, "triage": triage}
             return rejected
@@ -284,7 +366,7 @@ class Assessor:
             "predictedClass": image_result["predictedClass"],
             "confidence": image_result["confidence"],
             "probabilities": {k: round(v, 4) for k, v in probabilities.items()},
-            **describe(image_result, triage, evidence),
+            **describe(image_result, triage, evidence, answers=answers),
             "triage": triage,
             "ood": ood,
         }

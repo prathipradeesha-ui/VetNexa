@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { firstAidFromAnswers } from './first-aid';
+import { firstAidFromAnswers, URGENT_STEP } from './first-aid';
 import type { SymptomAnswers } from './questionnaire';
 
 const answers = (extra: Partial<SymptomAnswers> = {}): SymptomAnswers =>
@@ -42,5 +42,30 @@ describe('firstAidFromAnswers', () => {
     const advice = firstAidFromAnswers(null);
     expect(advice.title).toMatch(/Caring for the wound/);
     expect(advice.avoid.join(' ')).toMatch(/hydrogen peroxide/);
+  });
+
+  it('never suggests waiting a day when the final result is urgent', () => {
+    const bite = answers({ cause: 'bite_fight', signs: ['pus'] } as Partial<SymptomAnswers>);
+    expect(firstAidFromAnswers(bite).steps.join(' ')).toMatch(/within a day/);
+    const urgent = firstAidFromAnswers(bite, false, true).steps;
+    expect(urgent.join(' ')).not.toMatch(/within a day/);
+    expect(urgent).toContain(URGENT_STEP);
+  });
+
+  it('puts "go now" first for urgent advice that has no timing of its own', () => {
+    const skin = firstAidFromAnswers(answers({ signs: ['itching'] }), false, true);
+    expect(skin.steps[0]).toBe(URGENT_STEP);
+  });
+
+  it('gives seizure first aid with no bleeding advice', () => {
+    const advice = firstAidFromAnswers(answers({ redFlags: ['seizure'] }), false, true);
+    expect(advice.title).toBe('Seizure (fit)');
+    const text = [...advice.steps, ...advice.avoid].join(' ');
+    expect(text).not.toMatch(/bleed|cloth/i);
+  });
+
+  it('tells the owner to go now for an eye injury, not later today', () => {
+    const advice = firstAidFromAnswers(answers({ redFlags: ['eye_injury'] }));
+    expect(advice.steps.join(' ')).toMatch(/Go to the vet now/);
   });
 });

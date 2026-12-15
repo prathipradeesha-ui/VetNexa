@@ -238,7 +238,7 @@
       "id": "slow_healing",
       "when": { "duration": "4_7_days" },
       "weight": 0.1,
-      "reason": "Most small wounds improve within a few days."
+      "reason": "A problem that has not improved after 4 to 7 days may need a vet to check it."
     },
     {
       "id": "skin_signs",

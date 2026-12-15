@@ -60,3 +60,16 @@ def test_unsure_skin_check_keeps_the_usual_headline(good_image):
     skin = FixedSkin("UNSURE", None, None)
     body = post(TestClient(create_app(no_wound_assessor(), skin=skin)), good_image)
     assert "skin looks most like" not in body["summary"]
+
+
+def test_emergency_keeps_its_emergency_headline(good_image):
+    skin = FixedSkin("SUGGESTED", "mange", "Mange or scabies (mites)")
+    client = TestClient(create_app(no_wound_assessor(), skin=skin))
+    body = client.post(
+        "/assess",
+        files={"image": ("p.jpg", encode(good_image), "image/jpeg")},
+        data={"answers": '{"species": "cat", "redFlags": ["seizure"], "signs": ["itching"]}'},
+    ).json()
+    assert body["triage"]["outcome"] == "URGENT"
+    assert body["summary"].startswith("Emergency: seizure")
+    assert "skin looks most like" not in body["summary"]

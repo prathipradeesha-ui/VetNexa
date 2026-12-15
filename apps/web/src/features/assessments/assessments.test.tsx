@@ -657,11 +657,16 @@ describe('wound check result', () => {
     const why = (await screen.findByRole('heading', { name: /Why this result/ })).closest(
       'section',
     )!;
-    expect(within(why).getByText(/Combined risk/)).toBeInTheDocument();
+    expect(within(why).getByText(/Combined risk score/)).toHaveTextContent(
+      /before the safety rule/,
+    );
     expect(within(why).getByText('The outcome was set by a safety rule')).toBeInTheDocument();
     expect(
       within(why).getByText(/Emergency signs were reported, so the result is urgent/),
     ).toBeInTheDocument();
+    // The answers card names the safety rule, and its score is labelled apart from it.
+    expect(within(why).getByText(/because you reported emergency signs/)).toBeInTheDocument();
+    expect(within(why).getByRole('meter', { name: 'Score from the other answers' })).toBeVisible();
   });
 
   it('does not show a confidence figure for an uncertain result', async () => {

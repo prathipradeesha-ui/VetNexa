@@ -361,3 +361,74 @@ def test_poor_photo_with_red_flag_keeps_the_rejection_reasons(assessor_with_ood)
     assert "The photo was not used for this result:" in result["guidance"]
     assert all(problem in result["guidance"] for problem in result["quality"]["problems"])
     assert result["quality"]["problems"]
+
+
+# ── Emergency-specific text and advice timing ──
+
+RED_FLAG_IDS = [
+    "heavy_bleeding",
+    "breathing_difficulty",
+    "collapse",
+    "deep_or_penetrating",
+    "major_trauma",
+    "eye_injury",
+    "rapid_swelling",
+    "seizure",
+]
+
+SERIOUS_ANSWERS = {
+    "duration": "4_7_days",
+    "cause": "bite_fight",
+    "signs": ["open_wound", "swelling", "pus", "bad_smell"],
+    "appetite": "not_eating",
+    "energy": "very_low",
+    "pain": "severe",
+}
+
+
+@pytest.mark.parametrize("flag", RED_FLAG_IDS)
+def test_every_emergency_sign_gets_an_emergency_headline_and_no_waiting(flag):
+    triage, text = explain(probs(laceration=0.9), 0.9, symptoms(redFlags=[flag]))
+    assert triage["outcome"] == "URGENT"
+    assert text["summary"].startswith("Emergency: ")
+    assert text["summary"].endswith("Go to a vet now.")
+    assert len(text["summary"]) <= 200
+    assert "now" in text["guidance"]
+    assert "24 hours" not in text["guidance"]
+
+
+def test_a_seizure_never_gets_bleeding_first_aid():
+    triage, text = explain(probs(healthy_skin=0.9), 0.9, symptoms(redFlags=["seizure"]))
+    assert "seizure" in text["summary"].lower()
+    assert "time the seizure" in text["guidance"].lower()
+    assert "bleeding" not in text["guidance"].lower()
+    assert "cloth" not in text["guidance"].lower()
+
+
+def test_a_seizure_with_reported_bleeding_also_gets_bleeding_first_aid():
+    from vetnexa_ai.assessment import red_flag_text
+
+    answers = parse_answers({"species": "dog", "redFlags": ["seizure"], "signs": ["bleeding"]})
+    _, guidance = red_flag_text(evaluate_symptoms(answers), answers)
+    assert "time the seizure" in guidance.lower()
+    assert "press a clean cloth" in guidance.lower()
+
+
+def test_heavy_bleeding_gets_pressure_first_aid():
+    triage, text = explain(probs(laceration=0.9), 0.9, symptoms(redFlags=["heavy_bleeding"]))
+    assert "press a clean cloth firmly on the bleeding" in text["guidance"].lower()
+
+
+def test_urgent_from_the_answers_never_says_wait_24_hours():
+    # A cut photo ("within 24 hours" on its own) with answers that make the result urgent.
+    triage, text = explain(probs(laceration=0.9), 0.9, symptoms(**SERIOUS_ANSWERS))
+    assert triage["outcome"] == "URGENT"
+    assert "24 hours" not in text["guidance"]
+    assert "now" in text["guidance"]
+    assert text["summary"].endswith("this needs urgent care.")
+
+
+def test_answers_only_result_says_what_to_do_for_its_outcome():
+    triage, text = explain(probs(laceration=0.8), 0.2, symptoms(**SERIOUS_ANSWERS))
+    assert triage["outcome"] == "URGENT"
+    assert "Contact or go to a veterinary clinic now." in text["guidance"]

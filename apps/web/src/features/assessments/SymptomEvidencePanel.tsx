@@ -48,6 +48,8 @@ export function SymptomEvidencePanel({
   const noAnswerLabel = (id: string) =>
     !notSureKnown ? 'Not sure or not answered' : notSure.includes(id) ? 'Not sure' : 'Not answered';
   const reassuringOnlyByGaps = unable && symptoms.level === 'routine';
+  // Emergency signs make the answers urgent by a safety rule, whatever their score.
+  const emergency = symptoms.redFlags.length > 0;
 
   return (
     <section className="card evidence-panel" aria-labelledby="evidence-title">
@@ -77,6 +79,12 @@ export function SymptomEvidencePanel({
           Too few questions were answered to judge the urgency from your answers, so they are{' '}
           <strong>not</strong> a sign that your pet is fine.
         </p>
+      ) : emergency ? (
+        <p className="evidence-level">
+          Because you reported emergency signs, your answers count as{' '}
+          <span className={LEVEL_TONE.urgent}>{TRIAGE_LEVEL_LABELS.urgent}</span> by a safety rule,
+          whatever the score below.
+        </p>
       ) : (
         <p className="evidence-level">
           On their own, your answers suggest:{' '}
@@ -98,8 +106,11 @@ export function SymptomEvidencePanel({
             ))}
           </ul>
           <p className="field__hint">
-            Each answer adds its weight; together they give a symptom risk of{' '}
-            {percent(symptoms.risk)}.
+            The percentages are not simply added up. Each answer closes part of the gap that is left
+            to 100 %, so together they give a symptom risk score of {percent(symptoms.risk)}
+            and can never go over 100 %.
+            {emergency &&
+              ' The emergency signs are not part of this score: they decide by themselves.'}
           </p>
         </>
       ) : (

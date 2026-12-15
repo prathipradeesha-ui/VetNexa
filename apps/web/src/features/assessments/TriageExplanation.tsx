@@ -55,7 +55,16 @@ function Meter({ label, value }: { label: string; value: number }) {
   );
 }
 
-function InputCard({ input, unscored }: { input: TriageInput; unscored: boolean }) {
+function InputCard({
+  input,
+  unscored,
+  emergency,
+}: {
+  input: TriageInput;
+  unscored: boolean;
+  /** Emergency signs were reported: the answers are urgent by a safety rule, not by the score. */
+  emergency: boolean;
+}) {
   const isImage = input.source === 'image';
   const Icon = isImage ? Camera : ClipboardList;
   // A photo with no weight either showed no clear open wound (never used to lower the urgency)
@@ -82,14 +91,19 @@ function InputCard({ input, unscored }: { input: TriageInput; unscored: boolean 
           <p className="triage-input__says">
             {isImage && input.topClass
               ? `Looks most like ${WOUND_CLASS_LABELS[input.topClass]?.toLowerCase() ?? input.topClass}; suggests ${LEVEL_LABEL[input.level]}.`
-              : unscored
-                ? 'Too few questions were answered to judge the urgency from your answers.'
-                : `Suggest ${LEVEL_LABEL[input.level]}.`}
+              : emergency && !isImage
+                ? 'Suggest urgent care because you reported emergency signs (a safety rule).'
+                : unscored
+                  ? 'Too few questions were answered to judge the urgency from your answers.'
+                  : `Suggest ${LEVEL_LABEL[input.level]}.`}
           </p>
           {unscored ? (
             <p className="field__hint">Risk not scored: too little reliable information.</p>
           ) : (
-            <Meter label="Risk" value={input.risk} />
+            <Meter
+              label={emergency && !isImage ? 'Score from the other answers' : 'Risk score'}
+              value={input.risk}
+            />
           )}
           <Meter label="Reliability" value={input.reliability} />
         </>
@@ -121,6 +135,10 @@ export function TriageExplanation({ details }: { details: TriageDetails | null }
   // "Unable to assess" means too little reliable information: a low risk number would read as
   // "safe", so no risk is shown as a score.
   const unable = details?.outcome === 'UNABLE';
+  // Emergency signs give "urgent" by a safety rule, so the answers' score is not the reason.
+  const emergency =
+    details?.outcome === 'URGENT' &&
+    details.overrides.some((rule) => rule.startsWith('Emergency signs were reported'));
   return (
     <section className="card triage-explanation" aria-labelledby="triage-why-title">
       <h2 id="triage-why-title" className="card-title">
@@ -145,7 +163,9 @@ export function TriageExplanation({ details }: { details: TriageDetails | null }
               details.combinedRisk !== null && (
                 <>
                   {' '}
-                  Combined risk: <strong>{percent(details.combinedRisk)}</strong>.
+                  Combined risk score
+                  {details.overrides.length > 0 ? ' (before the safety rule)' : ''}:{' '}
+                  <strong>{percent(details.combinedRisk)}</strong>.
                 </>
               )
             )}{' '}
@@ -159,7 +179,7 @@ export function TriageExplanation({ details }: { details: TriageDetails | null }
           )}
           <ul className="triage-inputs">
             {details.inputs.map((input) => (
-              <InputCard key={input.source} input={input} unscored={unable} />
+              <InputCard key={input.source} input={input} unscored={unable} emergency={emergency} />
             ))}
           </ul>
           {details.overrides.length > 0 && (
