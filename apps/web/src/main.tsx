@@ -4,7 +4,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
 import { refreshSavedClinics } from './features/emergency/savedClinics';
-import { hideSplash } from './pwa/splash';
+import { hideSplash, splashMinFor } from './pwa/splash';
 import { registerServiceWorker } from './pwa/register';
 import { router } from './router';
 import './styles/tokens.css';
@@ -26,8 +26,11 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 );
 
-// Fade out the loading screen once the first page has been drawn.
-hideSplash(document.getElementById('app-splash'));
+// Fade out the loading screen once the first page has been drawn (and the logo has shown for a
+// moment, except on the emergency page).
+hideSplash(document.getElementById('app-splash'), {
+  minShowMs: splashMinFor(window.location.pathname),
+});
 
 // Once the app can work offline, keep a copy of the emergency clinic list on the phone.
 registerServiceWorker(undefined, undefined, () => void refreshSavedClinics());
