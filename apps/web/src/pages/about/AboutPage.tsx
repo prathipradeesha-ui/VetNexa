@@ -12,7 +12,7 @@ const values = [
   {
     icon: ShieldCheck,
     title: 'Safe, honest AI',
-    text: 'Our AI supports decisions but never replaces a veterinarian. It shows its confidence and admits uncertainty.',
+    text: 'Our AI supports decisions but never replaces a veterinarian. It says how strongly a photo matched what it learned, and says so when it is not sure.',
   },
   {
     icon: Lock,

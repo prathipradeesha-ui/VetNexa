@@ -50,7 +50,7 @@ export function ListingPhoto({
   ) : (
     <span className={`listing-photo listing-photo--empty ${className}`} aria-hidden="true">
       <SpeciesIcon size={48} />
-      <span className="listing-photo__caption">Photo coming soon</span>
+      <span className="listing-photo__caption">No photo yet</span>
     </span>
   );
 }

@@ -149,8 +149,8 @@ export function ClinicsPage() {
           <span className="eyebrow">Clinic discovery</span>
           <h1>Find a veterinary clinic</h1>
           <p className="lead">
-            Search clinics across Sri Lanka by location and service, check opening hours and read
-            reviews from other pet owners.
+            Search vet clinics in Sri Lanka by town and service, and check their hours and phone
+            numbers. This is a selection, not every clinic in the country.
           </p>
           <form className="clinic-search" role="search" onSubmit={onSearch}>
             <label htmlFor="clinic-q" className="sr-only">

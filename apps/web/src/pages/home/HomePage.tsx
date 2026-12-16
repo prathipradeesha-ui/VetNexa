@@ -73,7 +73,7 @@ const features = [
   {
     icon: MapPin,
     title: 'Nearest clinics, live',
-    text: 'Your exact position on a map with the nearest vets, call buttons and turn-by-turn directions.',
+    text: 'Your position on a map with vets nearby, call buttons and directions in Google Maps.',
   },
   {
     icon: Siren,

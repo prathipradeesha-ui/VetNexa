@@ -220,7 +220,10 @@ function ClinicProfile({ clinic }: { clinic: ClinicDetail }) {
                 </tbody>
               </table>
             )}
-            <p className="field__hint">Times are Sri Lanka time. Call ahead on public holidays.</p>
+            <p className="field__hint">
+              Times are Sri Lanka time. Details come from the clinic&apos;s own website or Google
+              Maps listing and can change, so call ahead to check, especially on public holidays.
+            </p>
           </section>
         </aside>
       </div>
