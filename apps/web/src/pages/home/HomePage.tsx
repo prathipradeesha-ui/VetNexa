@@ -1,9 +1,11 @@
 import { AGE_GROUP_LABELS, SPECIES_LABELS } from '@vetnexa/shared/labels';
 import {
   ArrowRight,
+  BadgeCheck,
   Camera,
   ClipboardList,
   HeartHandshake,
+  Heart,
   Hospital,
   ListChecks,
   MapPin,
@@ -15,7 +17,7 @@ import {
   Siren,
   Smartphone,
   Stethoscope,
-  Users,
+  WifiOff,
 } from 'lucide-react';
 import { Link } from 'react-router';
 import { useListings } from '../../features/adoption/useAdoption';
@@ -27,21 +29,29 @@ const audiences = [
   {
     icon: HeartHandshake,
     title: 'Rescuers and welfare organisations',
+    to: '/register?role=RESCUER',
+    action: 'Join as a rescuer',
     text: 'Take on rescue reports from the public, keep each animal’s health record and list rescued animals for adoption.',
   },
   {
     icon: PawPrint,
     title: 'Pet owners and adopters',
+    to: '/register',
+    action: 'Join as a pet owner',
     text: 'Check a wound or skin problem, keep vaccinations and vet visits in one place, and adopt a rescued dog or cat.',
   },
   {
     icon: Stethoscope,
     title: 'Veterinarians',
+    to: '/register?role=VET',
+    action: 'Join as a veterinarian',
     text: 'See a patient’s history and earlier wound checks before the consultation, and record treatment notes.',
   },
   {
     icon: Hospital,
     title: 'Clinics',
+    to: '/clinics',
+    action: 'Browse clinics',
     text: 'Show services, opening hours and emergency availability to people searching nearby.',
   },
 ];
@@ -64,25 +74,29 @@ const emergencySteps = [
   },
 ];
 
-const features = [
+const features: { icon: typeof Camera; title: string; text: string; to?: string }[] = [
   {
     icon: ScanSearch,
     title: 'Wound and skin check',
+    to: '/emergency#wound-check-title',
     text: 'Photo plus symptoms give a cautious triage: routine, see a vet, urgent, or unable to assess.',
   },
   {
     icon: MapPin,
     title: 'Nearest clinics, live',
+    to: '/clinics',
     text: 'Your position on a map with vets nearby, call buttons and directions in Google Maps.',
   },
   {
     icon: Siren,
     title: 'Rescue reports',
+    to: '/emergency#report-title',
     text: 'Anyone can report an animal in need, with its location and wound check. Rescuers take it on.',
   },
   {
     icon: HeartHandshake,
     title: 'Free adoption',
+    to: '/adopt',
     text: 'Adoption ads with photos. Rescuers read each application and choose the new home.',
   },
   {
@@ -98,6 +112,7 @@ const features = [
   {
     icon: MessageCircleQuestion,
     title: 'Pet-care assistant',
+    to: '/assistant',
     text: 'Everyday questions answered from a reviewed knowledge base, with sources.',
   },
   {
@@ -107,6 +122,22 @@ const features = [
   },
 ];
 
+const rescueSteps = [
+  {
+    title: 'Report',
+    text: 'Anyone can report an animal in need, with its location and an attached wound check.',
+  },
+  {
+    title: 'Rescue',
+    text: 'A rescuer takes the case on, sees the exact spot and the nearest clinic, and records the outcome.',
+  },
+  {
+    title: 'Care',
+    text: 'Each rescued animal gets a health record for treatments, vaccinations and reminders.',
+  },
+  { title: 'Adopt', text: 'Publish an adoption ad, read applications and choose the new home.' },
+];
+
 /** Real numbers from the live system; a dash while loading or if they cannot be read. */
 function LiveFacts() {
   const clinics = useClinicSearch({});
@@ -114,26 +145,33 @@ function LiveFacts() {
   const clinicList = clinics.data?.clinics ?? [];
   const emergency = clinicList.filter((c) => c.hasEmergency || c.isOpen24Hours).length;
   const facts = [
-    { value: clinics.data ? clinicList.length : null, label: 'vet clinics listed' },
-    { value: clinics.data ? emergency : null, label: 'with emergency or 24-hour care' },
+    { icon: Hospital, value: clinics.data ? clinicList.length : null, label: 'vet clinics listed' },
     {
+      icon: Siren,
+      value: clinics.data ? emergency : null,
+      label: 'with emergency or 24-hour care',
+    },
+    {
+      icon: PawPrint,
       value: listings.data ? listings.data.listings.length : null,
       label: 'rescued animals waiting for a home',
     },
+    { icon: Heart, value: 'Free', label: 'for rescuers, welfare groups and pet owners' },
   ];
   return (
     <section className="facts" aria-label="VetNexa today">
       <div className="container facts__grid">
-        {facts.map((fact) => (
-          <p key={fact.label} className="facts__item">
-            <strong>{fact.value ?? '–'}</strong>
-            <span>{fact.label}</span>
+        {facts.map(({ icon: Icon, value, label }) => (
+          <p key={label} className="facts__item">
+            <span className="facts__icon" aria-hidden="true">
+              <Icon size={20} />
+            </span>
+            <span className="facts__text">
+              <strong>{value ?? '–'}</strong>
+              <span>{label}</span>
+            </span>
           </p>
         ))}
-        <p className="facts__item">
-          <strong>Free</strong>
-          <span>for rescuers, welfare groups and pet owners</span>
-        </p>
       </div>
     </section>
   );
@@ -198,7 +236,9 @@ export function HomePage() {
       <section className="hero">
         <div className="container hero__grid">
           <div className="hero__content">
-            <span className="eyebrow">Rescue, welfare and healthcare for dogs and cats</span>
+            <span className="hero__pill">
+              <MapPin size={16} aria-hidden="true" /> Made for dogs and cats in Sri Lanka
+            </span>
             <h1 className="hero__title">
               Every dog and cat in need,{' '}
               <span className="hero__title-accent">from rescue to a new home.</span>
@@ -234,11 +274,13 @@ export function HomePage() {
             )}
             <ul className="hero__points">
               <li>
-                <ShieldCheck size={18} aria-hidden="true" /> Free, and ready to use as soon as you
-                sign up
+                <BadgeCheck size={18} aria-hidden="true" /> Free to use
               </li>
               <li>
-                <Users size={18} aria-hidden="true" /> For rescuers, welfare groups, owners and vets
+                <ShieldCheck size={18} aria-hidden="true" /> No account needed in an emergency
+              </li>
+              <li>
+                <WifiOff size={18} aria-hidden="true" /> First aid works offline
               </li>
             </ul>
           </div>
@@ -288,10 +330,15 @@ export function HomePage() {
           <ol className="flow">
             {emergencySteps.map(({ icon: Icon, title, text }, index) => (
               <li key={title} className="flow__step">
-                <span className="flow__icon">
-                  <Icon size={24} aria-hidden="true" />
+                <span className="flow__head">
+                  <span className="flow__icon">
+                    <Icon size={24} aria-hidden="true" />
+                  </span>
+                  <span className="flow__number" aria-hidden="true">
+                    {index + 1}
+                  </span>
                 </span>
-                <span className="flow__number">Step {index + 1}</span>
+                <span className="sr-only">Step {index + 1}</span>
                 <h3>{title}</h3>
                 <p>{text}</p>
               </li>
@@ -319,22 +366,12 @@ export function HomePage() {
             <span className="eyebrow">Built for rescuers and welfare organisations</span>
             <h2 id="rescue-heading">From the first report to a forever home</h2>
             <ol className="rescue-steps">
-              <li>
-                <strong>Report.</strong> Anyone can report an animal in need, with its location and
-                an attached wound check.
-              </li>
-              <li>
-                <strong>Rescue.</strong> A rescuer takes the case on, sees the exact spot and the
-                nearest clinic, and records the outcome.
-              </li>
-              <li>
-                <strong>Care.</strong> Each rescued animal gets a health record for treatments,
-                vaccinations and reminders.
-              </li>
-              <li>
-                <strong>Adopt.</strong> Publish an adoption ad, read applications and choose the new
-                home.
-              </li>
+              {rescueSteps.map(({ title, text }) => (
+                <li key={title}>
+                  <strong>{title}</strong>
+                  <span>{text}</span>
+                </li>
+              ))}
             </ol>
             <Link to={user ? '/dashboard' : '/register?role=RESCUER'} className="btn btn--primary">
               {user ? dashboardLabel : 'Join as a rescuer'}{' '}
@@ -354,13 +391,19 @@ export function HomePage() {
             <h2 id="audiences-heading">Designed around everyone who cares for animals</h2>
           </div>
           <div className="audience-grid">
-            {audiences.map(({ icon: Icon, title, text }) => (
+            {audiences.map(({ icon: Icon, title, text, to, action }) => (
               <article key={title} className="audience-card">
                 <span className="icon-tile">
                   <Icon size={22} aria-hidden="true" />
                 </span>
                 <h3>{title}</h3>
                 <p>{text}</p>
+                {/* Signed-in visitors already have an account, so only non-sign-up links show. */}
+                {(!user || !to.startsWith('/register')) && (
+                  <Link to={to} className="audience-card__link">
+                    {action} <ArrowRight size={16} aria-hidden="true" />
+                  </Link>
+                )}
               </article>
             ))}
           </div>
@@ -380,10 +423,20 @@ export function HomePage() {
             </p>
           </div>
           <div className="feature-grid">
-            {features.map(({ icon: Icon, title, text }) => (
+            {features.map(({ icon: Icon, title, text, to }) => (
               <article key={title} className="feature-card">
-                <Icon size={22} className="feature-card__icon" aria-hidden="true" />
-                <h3>{title}</h3>
+                <span className="feature-card__icon" aria-hidden="true">
+                  <Icon size={22} />
+                </span>
+                <h3>
+                  {to ? (
+                    <Link to={to} className="feature-card__link">
+                      {title}
+                    </Link>
+                  ) : (
+                    title
+                  )}
+                </h3>
                 <p>{text}</p>
               </article>
             ))}

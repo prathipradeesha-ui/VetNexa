@@ -1,9 +1,44 @@
 /* ── Hero ── */
 .hero {
+  position: relative;
   padding-block: var(--space-7) var(--space-8);
   background:
-    radial-gradient(circle at 85% 20%, var(--color-mint) 0, transparent 45%), var(--color-white);
+    radial-gradient(circle at 85% 20%, var(--color-mint) 0, transparent 45%),
+    radial-gradient(circle at 0% 100%, rgb(79 179 174 / 0.14) 0, transparent 40%),
+    var(--color-white);
   overflow: hidden;
+}
+/* A faint dotted pattern behind the photos. */
+.hero::before {
+  content: '';
+  position: absolute;
+  top: var(--space-6);
+  right: 0;
+  width: 46%;
+  height: 70%;
+  background-image: radial-gradient(rgb(10 108 108 / 0.16) 1.5px, transparent 1.5px);
+  background-size: 18px 18px;
+  mask-image: linear-gradient(to left, #000 30%, transparent);
+  pointer-events: none;
+}
+.hero__grid {
+  position: relative;
+}
+.hero__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid rgb(10 108 108 / 0.2);
+  border-radius: var(--radius-full);
+  background: rgb(255 255 255 / 0.8);
+  color: var(--color-primary-darker);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.hero__pill svg {
+  color: var(--color-primary);
 }
 .hero__grid {
   display: grid;
@@ -79,9 +114,31 @@
   }
 }
 .audience-card {
+  display: flex;
+  flex-direction: column;
   padding: var(--space-5);
   border: 1px solid var(--color-border);
+  border-top: 4px solid var(--color-primary);
   border-radius: var(--radius-lg);
+  background: var(--color-white);
+  box-shadow: var(--shadow-card);
+  transition:
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+.audience-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-raised);
+}
+.audience-card__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: auto;
+  padding-top: var(--space-4);
+  color: var(--color-primary);
+  font-size: var(--text-sm);
+  font-weight: 700;
 }
 .audience-card p {
   margin: 0;
@@ -115,14 +172,48 @@
   }
 }
 .feature-card {
+  position: relative;
   background: var(--color-white);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   padding: var(--space-5);
+  transition:
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast),
+    border-color var(--transition-fast);
+}
+.feature-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--color-mint-strong);
+  box-shadow: var(--shadow-raised);
 }
 .feature-card__icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-mint);
   color: var(--color-primary);
-  margin-bottom: var(--space-3);
+}
+/* The whole card is clickable when the feature has its own page. */
+.feature-card__link {
+  color: inherit;
+  text-decoration: none;
+}
+.feature-card__link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.feature-card__link:focus-visible {
+  outline: none;
+}
+.feature-card:has(.feature-card__link:focus-visible) {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
 }
 .feature-card h3 {
   font-size: var(--text-base);
@@ -167,7 +258,9 @@
 
 /* ── Call to action ── */
 .cta-band {
-  background: var(--color-primary);
+  background:
+    radial-gradient(circle at 90% 10%, rgb(127 214 194 / 0.25) 0, transparent 40%),
+    linear-gradient(120deg, var(--color-primary) 0%, var(--color-primary-darker) 100%);
   color: rgb(255 255 255 / 0.88);
   padding-block: var(--space-7);
 }
@@ -285,10 +378,25 @@
   }
 }
 .facts__item {
-  display: grid;
-  gap: 2px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   margin: 0;
   font-size: var(--text-sm);
+}
+.facts__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  background: rgb(255 255 255 / 0.08);
+  color: var(--color-mint-strong);
+}
+.facts__text {
+  display: grid;
+  gap: 2px;
 }
 .facts__item strong {
   color: var(--color-white);
@@ -310,8 +418,19 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+.flow__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-3);
+}
+.flow__head .flow__icon {
+  margin-bottom: 0;
+}
 .flow__step {
+  position: relative;
   padding: var(--space-5);
+  border-top: 4px solid var(--color-danger);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-white);
@@ -328,12 +447,10 @@
   color: var(--color-danger);
 }
 .flow__number {
-  display: block;
-  font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--color-text-subtle);
+  color: var(--color-border-strong);
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  line-height: 1;
 }
 .flow__step h3 {
   margin: var(--space-1) 0 var(--space-2);
@@ -367,15 +484,47 @@
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-raised);
 }
+/* A numbered timeline: circles joined by a line. */
 .rescue-steps {
-  margin: 0 0 var(--space-5);
-  padding-left: var(--space-5);
-  display: grid;
-  gap: var(--space-2);
+  margin: var(--space-4) 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+  counter-reset: rescue;
   color: var(--color-text-muted);
+}
+.rescue-steps li {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 0 0 var(--space-4) 52px;
+  counter-increment: rescue;
+}
+.rescue-steps li::before {
+  content: counter(rescue);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  color: var(--color-white);
+  font-weight: 800;
+}
+.rescue-steps li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 16px;
+  top: 38px;
+  bottom: 4px;
+  width: 2px;
+  background: var(--color-mint-strong);
 }
 .rescue-steps strong {
   color: var(--color-navy);
+  font-size: var(--text-lg);
 }
 
 /* ── Waiting for a home ── */
