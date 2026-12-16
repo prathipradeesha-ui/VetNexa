@@ -70,8 +70,20 @@ export const formatDateTime = (iso: string) => dateTimeFormat.format(new Date(is
 
 export const percent = (value: number) => `${Math.round(value * 100)}%`;
 
-/** A model confidence: never shown as 100%, because a model is never certain. */
-export const confidencePercent = (value: number) => percent(Math.min(value, 0.99));
+/**
+ * How closely a photo matched what a model learned, in words. The photo models' scores are not
+ * calibrated probabilities (they have not been checked against vet-confirmed cases), so they are
+ * never shown as a percentage, which would read as "the chance your pet has this".
+ */
+export function matchStrength(score: number): string {
+  if (score >= 0.85) return 'strong match';
+  if (score >= 0.7) return 'moderate match';
+  return 'weak match';
+}
+
+/** Shown wherever a model's match is given. */
+export const MODEL_SCORE_NOTE =
+  'This says how closely the photo matched the examples the model learned from. It is not the chance that your pet has this problem, and it is not a diagnosis.';
 
 /**
  * False when the triage set the photo aside (it counted for 0%, for example because it does not
@@ -124,5 +136,5 @@ export function photoFinding(result: {
   if (setAside) return 'Photo set aside · result from your answers';
   if (result.status === 'UNCERTAIN') return 'Photo model not confident enough to name a wound type';
   const label = WOUND_CLASS_LABELS[result.predictedClass] ?? result.predictedClass;
-  return `Photo model: ${label} · ${confidencePercent(result.confidence)} confidence`;
+  return `Photo model: ${label} · ${matchStrength(result.confidence)}`;
 }

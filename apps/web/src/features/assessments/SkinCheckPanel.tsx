@@ -3,7 +3,7 @@ import type { SkinCheck, SymptomAnswers } from '@vetnexa/shared';
 /** Signs that switch on the skin check (SKIN_SIGNS in services/ai/vetnexa_ai/service.py). */
 const SKIN_SIGNS: readonly string[] = ['hair_loss', 'itching', 'scabs', 'red_hot'];
 import { Microscope } from 'lucide-react';
-import { confidencePercent, percent } from './AssessmentBits';
+import { matchStrength, MODEL_SCORE_NOTE, percent } from './AssessmentBits';
 
 const SKIN_LABELS: Record<string, string> = {
   healthy: 'Healthy skin',
@@ -64,7 +64,7 @@ export function SkinCheckPanel({
         {skinCheck.status === 'SUGGESTED' && (
           <strong>
             {skinCheck.label}
-            {skinCheck.confidence !== null && ` (${confidencePercent(skinCheck.confidence)})`}
+            {skinCheck.confidence !== null && ` (${matchStrength(skinCheck.confidence)})`}
           </strong>
         )}
       </p>
@@ -79,15 +79,22 @@ export function SkinCheckPanel({
         is not a diagnosis. Only a vet can confirm a skin condition, often with a skin scrape or
         test.
       </p>
+      {skinCheck.status === 'SUGGESTED' && <p className="field__hint">{MODEL_SCORE_NOTE}</p>}
       {skinCheck.validated === false && (
         <p className="field__hint" role="note">
           Research prototype: this skin model has not passed an external validation test, so treat
           its suggestion with extra caution.
         </p>
       )}
-      {skinCheck.status !== 'UNFAMILIAR' && (
+      {/* The comparison is shown only when a condition is named. When the check is not sure (for
+          example a "healthy skin" match that is never shown because skin signs were reported),
+          listing the scores would bring back the reassurance the check deliberately withholds. */}
+      {skinCheck.status === 'SUGGESTED' && (
         <details className="skin-check__details">
-          <summary>How close each condition was</summary>
+          <summary>How the conditions compared</summary>
+          <p className="field__hint">
+            Longer bars matched the photo more closely. These are model scores, not chances.
+          </p>
           <ul className="probability-list">
             {ranked.map(([name, value]) => (
               <li key={name}>
@@ -95,7 +102,7 @@ export function SkinCheckPanel({
                 <span className="probability-list__bar" aria-hidden="true">
                   <span style={{ width: percent(value) }} />
                 </span>
-                <strong>{percent(value)}</strong>
+                <strong>{matchStrength(value)}</strong>
               </li>
             ))}
           </ul>

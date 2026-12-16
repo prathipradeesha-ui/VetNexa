@@ -162,7 +162,7 @@ describe('wound check history', () => {
     const row = (await screen.findByText('Bruno')).closest('a')!;
     expect(row).toHaveAttribute('href', '/dashboard/assessments/a-1');
     expect(
-      within(row).getByText('Photo model: Cut (laceration) · 81% confidence'),
+      within(row).getByText('Photo model: Cut (laceration) · moderate match'),
     ).toBeInTheDocument();
     expect(within(row).getByText('See a vet')).toBeInTheDocument();
     expect(within(row).getByText('Demo model')).toBeInTheDocument();
@@ -493,10 +493,13 @@ describe('wound check result', () => {
     renderRoute('/dashboard/assessments/a-1');
 
     expect(await screen.findByRole('heading', { name: result.summary })).toBeInTheDocument();
-    expect(screen.getByRole('meter', { name: 'Photo model confidence' })).toHaveAttribute(
-      'aria-valuenow',
-      '81',
-    );
+    // The model's score is given in words, never as a percentage that reads like a chance.
+    const match = screen.getByText('Photo model match').closest('div')!;
+    expect(match).toHaveTextContent('moderate match');
+    expect(match).not.toHaveTextContent('%');
+    expect(
+      screen.getAllByText(/It is not the chance that your pet has this problem/)[0],
+    ).toBeVisible();
     expect(screen.getByText(/Should be seen by a veterinarian/)).toBeInTheDocument();
     expect(screen.getByText('Veterinary consultation recommended')).toBeInTheDocument();
     const why = screen.getByRole('heading', { name: /Why this result/ }).closest('section')!;
@@ -534,7 +537,7 @@ describe('wound check result', () => {
 
     expect(await screen.findByRole('heading', { name: result.summary })).toBeInTheDocument();
     expect(screen.queryByRole('meter', { name: /confidence/ })).not.toBeInTheDocument();
-    expect(screen.queryByText(/Photo model confidence/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Photo model match/)).not.toBeInTheDocument();
     const why = screen.getByRole('heading', { name: /Why this result/ }).closest('section')!;
     expect(within(why).getByText('set aside')).toBeInTheDocument();
     expect(within(why).queryByText(/Looks most like/)).not.toBeInTheDocument();
@@ -779,10 +782,50 @@ describe('wound check result', () => {
 
     const panel = (await screen.findByRole('heading', { name: /Skin check/ })).closest('section')!;
     expect(within(panel).getByText('Advisory')).toBeInTheDocument();
-    expect(within(panel).getByText(/Ringworm \(fungal, contagious\) \(74%\)/)).toBeInTheDocument();
+    expect(
+      within(panel).getByText(/Ringworm \(fungal, contagious\) \(moderate match\)/),
+    ).toBeInTheDocument();
+    expect(panel).not.toHaveTextContent(/\d+%/);
+    expect(within(panel).getByText(/It is not the chance/)).toBeInTheDocument();
     expect(within(panel).getByText(/does not change the advice above/)).toBeInTheDocument();
     expect(within(panel).queryByText(/Research prototype/)).not.toBeInTheDocument();
     expect(screen.getByText('Veterinary consultation recommended')).toBeInTheDocument();
+  });
+
+  it('lists no condition scores when the skin check is not sure', async () => {
+    mockApi({
+      'GET /api/auth/session': signedInOwner,
+      'GET /api/assessments/a-1': {
+        status: 200,
+        body: {
+          assessment: {
+            ...result,
+            skinCheck: {
+              status: 'UNSURE',
+              condition: null,
+              label: null,
+              confidence: 0.9,
+              advice: 'The photo did not show a clear skin condition.',
+              // A "healthy skin" match is withheld when skin signs were reported.
+              probabilities: {
+                healthy: 0.9,
+                ringworm: 0.04,
+                mange: 0.03,
+                fungal_infection: 0.02,
+                dermatitis: 0.01,
+              },
+              modelVersion: 'skin-efficientnetb0-test',
+            },
+          },
+        },
+      },
+    });
+    renderRoute('/dashboard/assessments/a-1');
+
+    const panel = (await screen.findByRole('heading', { name: /Skin check/ })).closest('section')!;
+    expect(within(panel).getByText('Not sure')).toBeInTheDocument();
+    expect(within(panel).queryByText(/How the conditions compared/)).not.toBeInTheDocument();
+    expect(within(panel).queryByText(/Healthy skin/)).not.toBeInTheDocument();
   });
 
   it('shows the advisory open-wound check without changing the triage', async () => {
@@ -811,7 +854,10 @@ describe('wound check result', () => {
       'section',
     )!;
     expect(within(panel).getByText('Advisory')).toBeInTheDocument();
-    expect(within(panel).getByText(/Looks like an open wound \(86%\)/)).toBeInTheDocument();
+    expect(
+      within(panel).getByText(/Looks like an open wound \(strong match\)/),
+    ).toBeInTheDocument();
+    expect(panel).not.toHaveTextContent(/\d+%/);
     expect(within(panel).getByText(/does not change the advice above/)).toBeInTheDocument();
     expect(within(panel).getByText(/Research prototype/)).toBeInTheDocument();
     expect(screen.getByText('Veterinary consultation recommended')).toBeInTheDocument();

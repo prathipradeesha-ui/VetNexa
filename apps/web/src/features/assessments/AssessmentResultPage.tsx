@@ -10,7 +10,8 @@ import {
   DemoModelNotice,
   EmergencyNotice,
   formatDateTime,
-  confidencePercent,
+  matchStrength,
+  MODEL_SCORE_NOTE,
   percent,
   PHOTO_SET_ASIDE_TEXT,
   photoSetAside,
@@ -91,22 +92,12 @@ export function AssessmentResultPage() {
           {!uncertain && photoUsed && (
             <div className="result-confidence">
               <div className="result-confidence__label">
-                <span>Photo model confidence</span>
-                <strong>{confidencePercent(result.confidence)}</strong>
-              </div>
-              <div
-                className="result-confidence__bar"
-                role="meter"
-                aria-label="Photo model confidence"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round(result.confidence * 100)}
-              >
-                <span style={{ width: percent(result.confidence) }} />
+                <span>Photo model match</span>
+                <strong>{matchStrength(result.confidence)}</strong>
               </div>
               <p className="field__hint">
-                How sure the photo model is about what it saw. It is not a measure of how serious
-                the problem is; the urgency above also uses your answers and safety rules.
+                {MODEL_SCORE_NOTE} It is also not a measure of how serious the problem is; the
+                urgency above uses your answers and safety rules too.
               </p>
             </div>
           )}
@@ -177,8 +168,9 @@ export function AssessmentResultPage() {
         {photoUsed ? (
           <>
             <p className="field__hint">
-              Probability the photo model gave to each answer. These numbers come from a research
-              prototype and can be wrong.
+              How closely the photo matched each answer the model knows. Longer bars matched more
+              closely. These are model scores from a research prototype, not chances, and can be
+              wrong.
               {uncertain && ' No answer was clear enough, so none was named.'}
             </p>
             <ul className="probability-list">
@@ -188,7 +180,7 @@ export function AssessmentResultPage() {
                   <span className="probability-list__bar" aria-hidden="true">
                     <span style={{ width: percent(value) }} />
                   </span>
-                  <strong>{percent(value)}</strong>
+                  <strong>{matchStrength(value)}</strong>
                 </li>
               ))}
             </ul>

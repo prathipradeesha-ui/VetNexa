@@ -90,6 +90,6 @@ Contrast checks: white text on Deep Teal is about 6.1 : 1 and Navy on white abou
 ## 6. Voice for AI features
 
 - Always say the result is a **preliminary assessment**.
-- Show confidence plainly ("The model is 72% confident").
+- Describe a model score in words ("strong match", "weak match"), never as a percentage: the photo models are not calibrated, so "72%" would read as the chance the pet has the problem.
 - Never use the words "diagnosis" or "cure" for AI output.
 - When in doubt, recommend a veterinarian and link to Clinic Discovery.

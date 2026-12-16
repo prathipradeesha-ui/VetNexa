@@ -1,6 +1,6 @@
 import type { OpenWoundCheck } from '@vetnexa/shared';
 import { ScanSearch } from 'lucide-react';
-import { confidencePercent } from './AssessmentBits';
+import { matchStrength, MODEL_SCORE_NOTE } from './AssessmentBits';
 
 const STATUS_TEXT = {
   OPEN_WOUND: 'Looks like an open wound',
@@ -28,7 +28,7 @@ export function OpenWoundCheckPanel({ woundCheck }: { woundCheck?: OpenWoundChec
           {STATUS_TEXT[woundCheck.status]}
           {woundCheck.status === 'OPEN_WOUND' &&
             woundCheck.probability !== null &&
-            ` (${confidencePercent(woundCheck.probability)})`}
+            ` (${matchStrength(woundCheck.probability)})`}
         </strong>
       </p>
       <p>{woundCheck.advice}</p>
@@ -37,6 +37,7 @@ export function OpenWoundCheckPanel({ woundCheck }: { woundCheck?: OpenWoundChec
         testing, found about four in five open wounds. It does not change the advice above and is
         not a diagnosis.
       </p>
+      {woundCheck.status === 'OPEN_WOUND' && <p className="field__hint">{MODEL_SCORE_NOTE}</p>}
       {!woundCheck.validated && (
         <p className="field__hint" role="note">
           Research prototype: this model has not been checked by a veterinarian or on an external

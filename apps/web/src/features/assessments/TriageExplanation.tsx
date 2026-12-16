@@ -114,7 +114,8 @@ function InputCard({
           {input.quality != null && ` (${percent(input.quality)})`}, how familiar the photo looks to
           the model
           {input.familiarity != null && ` (${percent(input.familiarity)})`} and how sure it is
-          {input.certainty != null && ` (${percent(input.certainty)})`}.
+          {input.certainty != null && ` (${percent(input.certainty)})`}. These are scores used to
+          weigh the photo, not chances that a diagnosis is right.
         </p>
       )}
       {!leftOut &&

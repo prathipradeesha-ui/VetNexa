@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent 
 import { Link } from 'react-router';
 import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
-import { confidencePercent, DemoModelNotice, photoWasUsed } from '../assessments/AssessmentBits';
+import { DemoModelNotice, matchStrength, photoWasUsed } from '../assessments/AssessmentBits';
 import { FirstAidNow } from '../assessments/FirstAidNow';
 import { FollowUpQuestions, followUpPlan } from '../assessments/FollowUpQuestions';
 import { LikelyProblem } from '../assessments/LikelyProblem';
@@ -73,7 +73,8 @@ export function GuestResult({
           result.confidence !== null &&
           photoWasUsed(result.triageDetails) && (
             <p className="field__hint">
-              Photo model confidence: {confidencePercent(result.confidence)}
+              Photo model match: {matchStrength(result.confidence)} (a model score, not a chance or
+              a diagnosis)
             </p>
           )}
         <h4 className="assessment-verdict__subtitle">What to do now</h4>

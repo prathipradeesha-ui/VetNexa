@@ -254,7 +254,7 @@ describe('emergency page without an account', () => {
     expect(await within(section).findByText('Emergency signs were reported.')).toBeInTheDocument();
     expect(within(section).getByText('Urgent veterinary attention')).toBeInTheDocument();
     expect(section).toHaveTextContent('The photo was not used for this result');
-    expect(section).not.toHaveTextContent('Photo model confidence');
+    expect(section).not.toHaveTextContent('Photo model match');
     expect(section).not.toHaveTextContent('NaN');
   });
 
@@ -311,14 +311,16 @@ describe('emergency page without an account', () => {
 
   it('hides the photo confidence when the photo was assessed but set aside', async () => {
     const section = await checkWithPhotoWeight(0);
-    expect(section).not.toHaveTextContent('Photo model confidence');
+    expect(section).not.toHaveTextContent('Photo model match');
     expect(section).toHaveTextContent('set aside');
     expect(section).not.toHaveTextContent('Looks most like');
   });
 
   it('shows the photo confidence when the photo counted towards the result', async () => {
     const section = await checkWithPhotoWeight(0.44);
-    expect(within(section).getByText('Photo model confidence: 35%')).toBeInTheDocument();
+    expect(within(section).getByText(/Photo model match: weak match/)).toHaveTextContent(
+      /not a\s+chance or a diagnosis/,
+    );
     expect(section).toHaveTextContent('counted for 44%');
   });
 
