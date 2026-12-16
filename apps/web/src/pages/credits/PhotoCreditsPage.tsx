@@ -90,6 +90,12 @@ const credits = [
   },
   { animal: 'Snowy', author: 'Anbarasu Thiraviyam', licence: BY_SA_4, file: 'Kitten_10.jpg' },
   { animal: 'Ginger', author: 'Etaped', licence: BY_SA_4, file: 'Cautious_Tabby_Red_Cat.jpg' },
+  {
+    animal: 'About page photo (dog at Sigiriya)',
+    author: 'Abishek Palraj',
+    licence: BY_SA_4,
+    file: 'Sigiriya_is_not_only_for_humans_to_admire.jpg',
+  },
 ];
 
 /** Credits for the free-licence photos used on the demo adoption ads. */
@@ -104,7 +110,8 @@ export function PhotoCreditsPage() {
             The dogs and cats in our demonstration adoption ads are shown with real photos shared
             under free licences on Wikimedia Commons. Each photo was resized and converted to WebP;
             nothing else was changed. The animals’ names and stories are fictional. The photos of
-            Sudu, Luna, Kalu, Rani and Pepper and Salt also appear on the home page.
+            Sudu, Luna, Kalu, Rani and Pepper and Salt also appear on the home page, and the dog at
+            Sigiriya appears on the About page.
           </p>
         </div>
       </section>
