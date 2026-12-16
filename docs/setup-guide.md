@@ -72,16 +72,20 @@ Before seeding, set `SEED_DEMO_PASSWORD` in `.env` to a password of your own (at
 characters with upper and lower case letters and a number). Every demo account gets that
 password; it is not stored anywhere in the repository:
 
-| Role                                 | Email                          |
-| ------------------------------------ | ------------------------------ |
-| Administrator                        | admin@vetnexa.lk               |
-| Pet owner                            | nimali.perera@example.com      |
-| Veterinarian (verified)              | dr.ruwan@example.com           |
-| Veterinarian (verified)              | dr.anjali@example.com          |
-| Veterinarian (awaiting verification) | dr.shalini@example.com         |
-| Rescuer (approved)                   | rescue@helpingpaws.example.com |
-| Rescuer (approved)                   | hillcountry.rescue@example.com |
-| Rescuer (awaiting approval)          | new.rescuer@example.com        |
+| Role                    | Email                          |
+| ----------------------- | ------------------------------ |
+| Administrator           | admin@vetnexa.lk               |
+| Pet owner               | nimali.perera@example.com      |
+| Veterinarian (verified) | dr.ruwan@example.com           |
+| Veterinarian (verified) | dr.anjali@example.com          |
+| Veterinarian (verified) | dr.shalini@example.com         |
+| Rescuer (approved)      | rescue@helpingpaws.example.com |
+| Rescuer (approved)      | hillcountry.rescue@example.com |
+| Rescuer (approved)      | new.rescuer@example.com        |
+
+Every seeded veterinarian and rescuer is already verified or approved, so none is waiting for
+approval. To show the approval step, register a new veterinarian or rescuer, then approve them as
+the administrator.
 
 Never seed a real installation: the seed deletes all data first, and every demo account shares
 one password.

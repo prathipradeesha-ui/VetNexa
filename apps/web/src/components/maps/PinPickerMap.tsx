@@ -1,8 +1,9 @@
 import 'leaflet/dist/leaflet.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Circle, CircleMarker, MapContainer, TileLayer, useMap, useMapEvents } from 'react-leaflet';
+import { Circle, CircleMarker, MapContainer, useMap, useMapEvents } from 'react-leaflet';
 import { distanceKm, SRI_LANKA_CENTER, type LatLng, type LiveFix } from '../../lib/maps';
 import { PIN_FOCUS_ZOOM, PIN_STREET_ZOOM, zoomAfterTap } from '../../lib/pinPicker';
+import { OsmTiles } from './OsmTiles';
 
 export interface PinPickerMapProps {
   /** Where the pin is (the map's centre). Null before any position is known. */
@@ -142,11 +143,7 @@ export default function PinPickerMap({
         doubleClickZoom="center"
         style={{ height: '100%', width: '100%' }}
       >
-        <TileLayer
-          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          maxZoom={19}
-        />
+        <OsmTiles />
         <PinController
           pin={pin}
           onUserMove={onUserMove}

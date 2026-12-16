@@ -69,39 +69,6 @@ const locationError = (error: GeolocationPositionError) =>
       ? 'Finding your location took too long. Try again (outdoors works best), or choose your place.'
       : 'Your device could not find its location. Try again, or choose your place.';
 
-export type GeoState =
-  | { status: 'idle' }
-  | { status: 'locating' }
-  | { status: 'ready'; position: LatLng }
-  | { status: 'error'; message: string };
-
-/**
- * Asks the browser for the user's location only when they press a button. The position stays
- * in the browser: it is used to sort and measure distances and is never sent to the server.
- */
-export function useGeolocation() {
-  const [state, setState] = useState<GeoState>({ status: 'idle' });
-
-  const locate = useCallback(() => {
-    if (!('geolocation' in navigator)) {
-      setState({ status: 'error', message: 'Your browser cannot share your location.' });
-      return;
-    }
-    setState({ status: 'locating' });
-    navigator.geolocation.getCurrentPosition(
-      (position) =>
-        setState({
-          status: 'ready',
-          position: { lat: position.coords.latitude, lng: position.coords.longitude },
-        }),
-      (error) => setState({ status: 'error', message: locationError(error) }),
-      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 },
-    );
-  }, []);
-
-  return { state, locate };
-}
-
 /** Moves smaller than this are GPS wobble, so the list is not re-sorted for them. */
 export const LIVE_MIN_MOVE_M = 25;
 /** Above this the position is a Wi-Fi or mobile-network estimate, not GPS. */
@@ -219,8 +186,8 @@ export function isBetterFix(current: LiveFix, next: LiveFix) {
 
 /**
  * Follows the user's location while they move. Each new position re-sorts the clinics, so the
- * nearest one stays up to date on the way. Like useGeolocation, the position stays in the browser
- * and is never sent to the server. Watching stops when the user turns it off or leaves the page.
+ * nearest one stays up to date on the way. The position stays in the browser: the clinic search
+ * never sends it to the server. Watching stops when the user turns it off or leaves the page.
  *
  * With `auto`, it starts as soon as the page opens: silently if the user has already allowed
  * location, with the browser's own question if not, and not at all if location is blocked.

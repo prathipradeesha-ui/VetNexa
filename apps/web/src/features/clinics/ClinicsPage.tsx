@@ -324,6 +324,11 @@ export function ClinicsPage() {
                 )}
               </p>
             )}
+            {search.isSuccess && me && (
+              <p className="field__hint">
+                Distances are measured in a straight line. By road it is usually further.
+              </p>
+            )}
           </div>
 
           {search.isPending && <p className="muted">Loading clinics…</p>}

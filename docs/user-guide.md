@@ -241,7 +241,10 @@ As soon as the page opens, with nothing to type, it finds where you are and show
   clinics Google knows around you as red pins. Tap the map to open it in Google Maps.
 
 Your location stays **live** while the page is open, so everything updates as you move; press
-**Live location on** to stop. Your location is never sent to VetNexa.
+**Live location on** to stop. Finding clinics does not send your location to VetNexa: the list is
+sorted on your device. Google Maps receives it to draw the map. Distances are measured in a straight
+line, so by road it is usually further. (A rescue report is different: it sends the spot you confirm,
+so the rescuer can find the animal.)
 
 | Device                      | How VetNexa finds you                                     | Usually accurate to             |
 | --------------------------- | --------------------------------------------------------- | ------------------------------- |

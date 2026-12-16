@@ -8,7 +8,6 @@ import {
   MapContainer,
   Marker,
   Popup,
-  TileLayer,
   useMap,
   useMapEvents,
 } from 'react-leaflet';
@@ -21,6 +20,7 @@ import {
   type LatLng,
 } from '../../lib/maps';
 import type { LiveMapProps } from './LiveMap';
+import { OsmTiles } from './OsmTiles';
 
 /** How many of the nearest clinics the first view is zoomed to show next to the user. */
 const FIT_NEAREST = 3;
@@ -112,11 +112,7 @@ export default function OsmLiveMap({
           scrollWheelZoom={false}
           style={{ height: '100%', width: '100%' }}
         >
-          <TileLayer
-            url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            maxZoom={19}
-          />
+          <OsmTiles />
           <FitAndFollow position={position} fitTo={fitTo} />
           {onPick && <TapToPick onPick={onPick} />}
           {accuracyM > 0 && (

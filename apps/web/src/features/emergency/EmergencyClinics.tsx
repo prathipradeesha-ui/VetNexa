@@ -110,8 +110,9 @@ export function EmergencyClinics() {
       </div>
       <LocationPanel location={tracker} />
       <p className="field__hint">
-        Your location is never sent to VetNexa. It sorts the list on your device, and Google Maps
-        uses it to show every vet clinic around you.
+        Finding the nearest clinic does not send your location to VetNexa: the list is sorted on
+        your device, and Google Maps uses your location to show every vet clinic around you.
+        Distances are measured in a straight line; by road it is usually further.
       </p>
 
       {saved && (

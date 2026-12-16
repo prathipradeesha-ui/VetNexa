@@ -252,6 +252,10 @@ Temporary password**, after checking who is asking (see the
 | Rescuer       | hillcountry.rescue@example.com |
 | Rescuer       | new.rescuer@example.com        |
 
+Every seeded veterinarian and rescuer is already verified or approved, so none is waiting for
+approval. To show the approval step, register a new veterinarian or rescuer, then approve them as
+the administrator.
+
 ## Continuous integration
 
 GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every push to
@@ -310,7 +314,6 @@ advisory skin check is trained on 767 of the 841 collected real dog and cat phot
 - [AI wound assessment – model card](docs/ai-model.md)
 - [Real-photo dataset, audit and skin models](docs/dataset-audit-and-skin-models.md)
 - [Usability testing](docs/usability-testing.md)
-- [Final demonstration script](docs/demo-script.md)
 - [AI service setup](services/ai/README.md)
 - [Pet-care assistant](docs/assistant.md)
 - [Triage evaluation](docs/evaluation.md)
