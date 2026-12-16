@@ -84,12 +84,7 @@ export const rescueStatusSchema = z.object({
 
 export const AGE_GROUPS = ['BABY', 'YOUNG', 'ADULT', 'SENIOR'] as const;
 export type AgeGroup = (typeof AGE_GROUPS)[number];
-export const AGE_GROUP_LABELS: Record<AgeGroup, string> = {
-  BABY: 'Baby (under 6 months)',
-  YOUNG: 'Young (6 months – 2 years)',
-  ADULT: 'Adult (2 – 8 years)',
-  SENIOR: 'Senior (8 years +)',
-};
+export { AGE_GROUP_LABELS } from '../labels';
 
 export const ANIMAL_SIZES = ['Small', 'Medium', 'Large'] as const;
 

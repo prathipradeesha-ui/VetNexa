@@ -1,4 +1,4 @@
-import { AGE_GROUP_LABELS, SPECIES_LABELS } from '@vetnexa/shared';
+import { AGE_GROUP_LABELS, SPECIES_LABELS } from '@vetnexa/shared/labels';
 import {
   ArrowRight,
   Camera,

@@ -62,10 +62,7 @@ export const petSchema = z.object({
 export type PetInput = z.input<typeof petSchema>;
 export type PetData = z.output<typeof petSchema>;
 
-export const SPECIES_LABELS: Record<(typeof SPECIES)[number], string> = {
-  DOG: 'Dog',
-  CAT: 'Cat',
-};
+export { SPECIES_LABELS } from '../labels';
 
 export const PET_SEX_LABELS: Record<(typeof PET_SEX)[number], string> = {
   MALE: 'Male',
