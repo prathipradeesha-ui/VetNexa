@@ -52,7 +52,7 @@ describe('adoptionListingSchema', () => {
       goodWithChildren: true,
       goodWithPets: null,
       size: undefined,
-      isVaccinated: false,
+      vaccination: 'NOT_STARTED',
     });
     expect(adoptionListingSchema.parse({ ...valid, goodWithChildren: 'no' }).goodWithChildren).toBe(
       false,

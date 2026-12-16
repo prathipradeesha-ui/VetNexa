@@ -114,7 +114,7 @@ describe('adoption applications', () => {
         ageGroup: 'YOUNG',
         city: 'Colombo',
         description: 'A playful, affectionate young dog who loves car rides and belly rubs.',
-        isVaccinated: true,
+        vaccination: 'COMPLETE',
         isNeutered: true,
       })
       .expect(201);

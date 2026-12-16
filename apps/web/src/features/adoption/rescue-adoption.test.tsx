@@ -27,7 +27,7 @@ const coco = {
   city: 'Colombo',
   description: 'A playful young dog who loves car rides.',
   healthSummary: 'Vaccinated and spayed.',
-  isVaccinated: true,
+  vaccination: 'COMPLETE',
   isNeutered: true,
   goodWithChildren: true,
   goodWithPets: null,

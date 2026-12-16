@@ -2,6 +2,7 @@ import {
   ADOPTION_STATUS_LABELS,
   AGE_GROUP_LABELS,
   PET_SEX_LABELS,
+  VACCINATION_LABELS,
   type AdoptionStatus,
 } from '@vetnexa/shared';
 import {
@@ -74,13 +75,21 @@ export function ListingTraits({ listing }: { listing: Listing }) {
       <X size={14} aria-label="no" />
     );
   const traits = [
-    { icon: Syringe, label: 'Vaccinated', value: listing.isVaccinated },
     { icon: ShieldCheck, label: 'Spayed / neutered', value: listing.isNeutered },
     { icon: Baby, label: 'Good with children', value: listing.goodWithChildren },
     { icon: HeartHandshake, label: 'Good with other pets', value: listing.goodWithPets },
   ];
+  // Vaccination has three states, so it is said in words rather than with a tick or a cross.
+  const vaccinationTone = {
+    COMPLETE: 'trait trait--yes',
+    STARTED: 'trait trait--partial',
+    NOT_STARTED: 'trait trait--no',
+  }[listing.vaccination];
   return (
     <ul className="trait-list">
+      <li className={vaccinationTone}>
+        <Syringe size={14} aria-hidden="true" /> {VACCINATION_LABELS[listing.vaccination]}
+      </li>
       {traits
         .filter((trait) => trait.value !== null)
         .map(({ icon: Icon, label, value }) => (

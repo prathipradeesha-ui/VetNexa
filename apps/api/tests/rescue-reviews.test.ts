@@ -12,7 +12,7 @@ const listing = {
   ageGroup: 'YOUNG',
   city: 'Colombo',
   description: 'A playful, affectionate young dog who loves car rides and belly rubs.',
-  isVaccinated: true,
+  vaccination: 'COMPLETE',
   isNeutered: true,
   goodWithChildren: 'yes',
   goodWithPets: '',

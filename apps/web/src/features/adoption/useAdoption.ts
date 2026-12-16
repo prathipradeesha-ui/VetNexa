@@ -7,6 +7,7 @@ import type {
   ApplicationStatus,
   PetSex,
   Species,
+  VaccinationStatus,
 } from '@vetnexa/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, apiUpload } from '../../lib/api';
@@ -24,7 +25,7 @@ export interface Listing {
   city: string;
   description: string;
   healthSummary: string | null;
-  isVaccinated: boolean;
+  vaccination: VaccinationStatus;
   isNeutered: boolean;
   goodWithChildren: boolean | null;
   goodWithPets: boolean | null;

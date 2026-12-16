@@ -92,6 +92,18 @@ export const AGE_GROUP_LABELS: Record<AgeGroup, string> = {
 };
 
 export const ANIMAL_SIZES = ['Small', 'Medium', 'Large'] as const;
+
+/**
+ * Vaccination of an animal for adoption. Young animals often have a course that has started but
+ * is not finished, which a yes/no field could not say.
+ */
+export const VACCINATION_STATUSES = ['NOT_STARTED', 'STARTED', 'COMPLETE'] as const;
+export type VaccinationStatus = (typeof VACCINATION_STATUSES)[number];
+export const VACCINATION_LABELS: Record<VaccinationStatus, string> = {
+  NOT_STARTED: 'Not vaccinated yet',
+  STARTED: 'Vaccinations started, course not finished',
+  COMPLETE: 'Vaccinations complete for age',
+};
 export const ADOPTION_STATUSES = ['AVAILABLE', 'PENDING', 'ADOPTED', 'WITHDRAWN'] as const;
 export type AdoptionStatus = (typeof ADOPTION_STATUSES)[number];
 export const ADOPTION_STATUS_LABELS: Record<AdoptionStatus, string> = {
@@ -126,7 +138,7 @@ export const adoptionListingSchema = z.object({
     .min(30, 'Tell adopters about the animal’s personality in at least 30 characters')
     .max(2000),
   healthSummary: optionalText(1000),
-  isVaccinated: z.boolean().default(false),
+  vaccination: z.enum(VACCINATION_STATUSES).default('NOT_STARTED'),
   isNeutered: z.boolean().default(false),
   goodWithChildren: triState,
   goodWithPets: triState,

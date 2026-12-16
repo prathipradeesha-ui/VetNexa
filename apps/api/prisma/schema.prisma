@@ -455,6 +455,13 @@ enum AgeGroup {
   SENIOR
 }
 
+/// Vaccination of an animal for adoption: a course can be started but not finished.
+enum VaccinationStatus {
+  NOT_STARTED
+  STARTED
+  COMPLETE
+}
+
 model AdoptionListing {
   id               String         @id @default(cuid())
   rescuerId        String
@@ -468,7 +475,7 @@ model AdoptionListing {
   city             String         @db.VarChar(80)
   description      String         @db.Text
   healthSummary    String?        @db.Text
-  isVaccinated     Boolean        @default(false)
+  vaccination      VaccinationStatus @default(NOT_STARTED)
   isNeutered       Boolean        @default(false)
   goodWithChildren Boolean?
   goodWithPets     Boolean?

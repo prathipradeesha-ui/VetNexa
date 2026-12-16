@@ -8,6 +8,8 @@ import {
   PET_SEX_LABELS,
   SPECIES,
   SPECIES_LABELS,
+  VACCINATION_LABELS,
+  VACCINATION_STATUSES,
   type AdoptionListingData,
   type AdoptionListingInput,
 } from '@vetnexa/shared';
@@ -58,7 +60,7 @@ function ListingForm({ listing }: { listing?: Listing }) {
       city: listing?.city ?? '',
       description: listing?.description ?? '',
       healthSummary: listing?.healthSummary ?? '',
-      isVaccinated: listing?.isVaccinated ?? false,
+      vaccination: listing?.vaccination ?? 'NOT_STARTED',
       isNeutered: listing?.isNeutered ?? false,
       goodWithChildren: yesNo(listing?.goodWithChildren),
       goodWithPets: yesNo(listing?.goodWithPets),
@@ -187,10 +189,13 @@ function ListingForm({ listing }: { listing?: Listing }) {
             {...register('healthSummary')}
           />
         </FieldWrapper>
+        {select(
+          'listing-vaccination',
+          'Vaccinations',
+          'vaccination',
+          VACCINATION_STATUSES.map((status) => [status, VACCINATION_LABELS[status]]),
+        )}
         <div className="checkbox-row">
-          <label className="checkbox">
-            <input type="checkbox" {...register('isVaccinated')} /> Vaccinated
-          </label>
           <label className="checkbox">
             <input type="checkbox" {...register('isNeutered')} /> Spayed or neutered
           </label>

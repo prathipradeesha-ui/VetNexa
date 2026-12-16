@@ -156,6 +156,10 @@
   background: var(--color-mint);
   color: var(--color-primary-darker);
 }
+.trait--partial {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
 .trait--no {
   background: var(--color-surface);
   color: var(--color-text-muted);

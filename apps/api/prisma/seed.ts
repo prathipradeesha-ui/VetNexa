@@ -1010,7 +1010,7 @@ async function main() {
         description:
           'Coco is a playful, affectionate young dog who loves car rides and belly rubs. Walks well on a lead.',
         healthSummary: 'Vaccinated, dewormed and spayed. Healthy.',
-        isVaccinated: true,
+        vaccination: 'COMPLETE' as const,
         isNeutered: true,
         goodWithChildren: true,
         goodWithPets: true,
@@ -1028,7 +1028,7 @@ async function main() {
         description:
           'A calm black cat who enjoys quiet homes and sunny windowsills. Litter trained.',
         healthSummary: 'Neutered and vaccinated. FIV negative.',
-        isVaccinated: true,
+        vaccination: 'COMPLETE' as const,
         isNeutered: true,
         goodWithChildren: true,
         goodWithPets: false,
@@ -1046,7 +1046,7 @@ async function main() {
         description:
           'Rescued from the streets near Kandy Lake. Gentle and loyal, recovering well from a skin condition.',
         healthSummary: 'Mange treatment completed, coat regrowing. Vaccinated.',
-        isVaccinated: true,
+        vaccination: 'COMPLETE' as const,
         isNeutered: true,
         goodWithChildren: true,
         goodWithPets: true,
@@ -1064,7 +1064,7 @@ async function main() {
         description:
           'Two inseparable kittens looking to be adopted together. Curious, playful and very social.',
         healthSummary: 'First vaccination done. Second due in 3 weeks.',
-        isVaccinated: false,
+        vaccination: 'STARTED' as const,
         isNeutered: false,
         goodWithChildren: true,
         goodWithPets: true,
@@ -1082,7 +1082,7 @@ async function main() {
         description:
           'Tiger is a dignified senior who loves slow walks and naps. Perfect for a quiet household.',
         healthSummary: 'Mild arthritis managed with supplements.',
-        isVaccinated: true,
+        vaccination: 'COMPLETE' as const,
         isNeutered: true,
         goodWithChildren: true,
         goodWithPets: false,
@@ -1099,7 +1099,7 @@ async function main() {
         city: 'Colombo',
         description: 'Energetic and smart. Already knows sit and stay.',
         healthSummary: 'Vaccinated and spayed.',
-        isVaccinated: true,
+        vaccination: 'COMPLETE' as const,
         isNeutered: true,
         goodWithChildren: true,
         goodWithPets: true,

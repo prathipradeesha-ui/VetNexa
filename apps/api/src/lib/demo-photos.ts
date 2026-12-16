@@ -50,7 +50,7 @@ export const DEMO_EXTRA_ANIMALS: (Omit<Prisma.AdoptionListingCreateManyInput, 'r
     description:
       'Kalu was found alone near a market in Pettah. A brave little puppy who loves to play and follow people around.',
     healthSummary: 'First vaccination and deworming done.',
-    isVaccinated: false,
+    vaccination: 'STARTED',
     isNeutered: false,
     goodWithChildren: true,
     goodWithPets: true,
@@ -68,7 +68,7 @@ export const DEMO_EXTRA_ANIMALS: (Omit<Prisma.AdoptionListingCreateManyInput, 'r
     description:
       'Rani is a gentle mother dog who raised her puppies on the street. Her puppies have found homes; now it is her turn.',
     healthSummary: 'Vaccinated and spayed after her puppies were weaned.',
-    isVaccinated: true,
+    vaccination: 'COMPLETE',
     isNeutered: true,
     goodWithChildren: true,
     goodWithPets: true,
@@ -86,7 +86,7 @@ export const DEMO_EXTRA_ANIMALS: (Omit<Prisma.AdoptionListingCreateManyInput, 'r
     description:
       'Bruno is a loyal, easy-going dog who enjoys long walks and lying at your feet. Needs a home with a garden.',
     healthSummary: 'Vaccinated and neutered. Healthy.',
-    isVaccinated: true,
+    vaccination: 'COMPLETE',
     isNeutered: true,
     goodWithChildren: true,
     goodWithPets: false,
@@ -104,7 +104,7 @@ export const DEMO_EXTRA_ANIMALS: (Omit<Prisma.AdoptionListingCreateManyInput, 'r
     description:
       'Max is a clever, happy puppy who is already learning to sit. He will need daily exercise and training.',
     healthSummary: 'First vaccination done. Second due next month.',
-    isVaccinated: false,
+    vaccination: 'STARTED',
     isNeutered: false,
     goodWithChildren: true,
     goodWithPets: true,
@@ -122,7 +122,7 @@ export const DEMO_EXTRA_ANIMALS: (Omit<Prisma.AdoptionListingCreateManyInput, 'r
     description:
       'Luna has striking blue eyes and a soft, calm nature. She likes quiet corners and gentle strokes.',
     healthSummary: 'Vaccinated and spayed.',
-    isVaccinated: true,
+    vaccination: 'COMPLETE',
     isNeutered: true,
     goodWithChildren: true,
     goodWithPets: true,
@@ -140,7 +140,7 @@ export const DEMO_EXTRA_ANIMALS: (Omit<Prisma.AdoptionListingCreateManyInput, 'r
     description:
       'Patches is a curious black-and-white kitten who explores everything. Litter trained and very chatty.',
     healthSummary: 'Dewormed. First vaccination due soon.',
-    isVaccinated: false,
+    vaccination: 'NOT_STARTED',
     isNeutered: false,
     goodWithChildren: true,
     goodWithPets: true,
@@ -158,7 +158,7 @@ export const DEMO_EXTRA_ANIMALS: (Omit<Prisma.AdoptionListingCreateManyInput, 'r
     description:
       'Snowy is a tiny white kitten with grey patches. She is shy at first but loves to cuddle once she knows you.',
     healthSummary: 'First vaccination done.',
-    isVaccinated: false,
+    vaccination: 'STARTED',
     isNeutered: false,
     goodWithChildren: true,
     goodWithPets: null,
@@ -176,7 +176,7 @@ export const DEMO_EXTRA_ANIMALS: (Omit<Prisma.AdoptionListingCreateManyInput, 'r
     description:
       'Ginger is a relaxed outdoor cat who now prefers a warm windowsill. Friendly with people, unsure of dogs.',
     healthSummary: 'Vaccinated and neutered. FIV negative.',
-    isVaccinated: true,
+    vaccination: 'COMPLETE',
     isNeutered: true,
     goodWithChildren: true,
     goodWithPets: false,
