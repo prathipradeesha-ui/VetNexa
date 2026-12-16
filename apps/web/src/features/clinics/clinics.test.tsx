@@ -300,13 +300,14 @@ describe('clinic map and near me', () => {
       names.indexOf('Hillside Pet Care Centre'),
     );
 
+    // With the position known, the Google map shows the route from the person to the clinic.
     await userEvent.click(screen.getByRole('button', { name: 'Map' }));
     expect(screen.getByTitle(/Map of veterinary clinics/).getAttribute('src')).toContain(
-      '6.93%2C79.84',
+      'daddr=6.9300,79.8400',
     );
     await userEvent.click(screen.getAllByRole('button', { name: 'Show on map' })[1]!);
     expect(screen.getByTitle(/Map of veterinary clinics/).getAttribute('src')).toContain(
-      '7.29%2C80.63',
+      'daddr=7.2900,80.6300',
     );
     expect(screen.getAllByRole('link', { name: /Directions/ })[0]).toHaveAttribute(
       'href',

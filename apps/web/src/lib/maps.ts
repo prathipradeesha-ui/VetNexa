@@ -49,6 +49,16 @@ export function embedUrl(at: LatLng | string, zoom = 15) {
   return `https://maps.google.com/maps?q=${encodeURIComponent(query)}&z=${zoom}&output=embed`;
 }
 
+/**
+ * Keyless Google Maps embed of the driving route from one point to another, so the map shows
+ * both the person (the start circle) and the place. Positions are rounded to about 10 m, so a
+ * live position that moves a little does not reload the map each time.
+ */
+export function routeEmbedUrl(from: LatLng, to: LatLng) {
+  const point = (p: LatLng) => `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`;
+  return `https://maps.google.com/maps?saddr=${point(from)}&daddr=${point(to)}&dirflg=d&output=embed`;
+}
+
 /** What Google Maps searches for when showing every vet clinic around someone. */
 export const NEARBY_VET_QUERY = 'veterinary clinic';
 

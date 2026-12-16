@@ -14,6 +14,7 @@ import {
   directionsUrl,
   embedUrl,
   placeUrl,
+  routeEmbedUrl,
   GOOGLE_MAPS_API_KEY,
   GOOGLE_MAPS_MAP_ID,
   hasInteractiveMaps,
@@ -40,7 +41,10 @@ interface MapViewProps {
   places: MapPlace[];
   selectedId?: string | null;
   onSelect?: (id: string | null) => void;
-  /** The user's own location, shown as a blue dot. Never sent to the server. */
+  /**
+   * The user's own location: a blue dot on the interactive map, or the start of the route in the
+   * keyless Google embed (so Google receives it then). It is never sent to VetNexa.
+   */
   userLocation?: LatLng | null;
   label: string;
   height?: number;
@@ -161,30 +165,59 @@ function EmbedMap(props: MapViewProps) {
       </div>
     );
   }
-  return <EmbedPlace place={place} label={props.label} height={props.height} />;
+  return (
+    <EmbedPlace
+      place={place}
+      from={props.userLocation ?? null}
+      label={props.label}
+      height={props.height}
+    />
+  );
 }
 
-/** One place in Google's keyless embed, with a message while the map loads. */
-function EmbedPlace({ place, label, height }: { place: MapPlace; label: string; height?: number }) {
-  const src = embedUrl(place.position, place.approximateRadiusM ? 14 : 15);
+/**
+ * One place in Google's keyless embed, with a message while the map loads. When the person's
+ * position is known it shows the route from them to the place, so both appear on the map; the
+ * keyless embed cannot show a "you are here" dot any other way. Approximate areas (rescue
+ * reports) never get a route.
+ */
+function EmbedPlace({
+  place,
+  from,
+  label,
+  height,
+}: {
+  place: MapPlace;
+  from: LatLng | null;
+  label: string;
+  height?: number;
+}) {
+  const route = from !== null && !place.approximateRadiusM;
+  const src = route
+    ? routeEmbedUrl(from, place.position)
+    : embedUrl(place.position, place.approximateRadiusM ? 14 : 15);
   const frame = useMapFrameLoading(src);
   return (
     <figure className="map-embed">
       <span className="map-embed__frame" style={{ height }}>
         <iframe
-          title={`${label}: ${place.title}`}
+          title={route ? `${label}: route from you to ${place.title}` : `${label}: ${place.title}`}
           src={src}
           onLoad={frame.onLoad}
           referrerPolicy="no-referrer-when-downgrade"
         />
         {!frame.loaded && (
-          <MapLoadingMessage slow={frame.slow} openUrl={placeUrl(place.position)} />
+          <MapLoadingMessage
+            slow={frame.slow}
+            openUrl={route ? directionsUrl(place.position) : placeUrl(place.position)}
+          />
         )}
       </span>
       <figcaption>
         <span>
           <strong>{place.title}</strong>
           {place.approximateRadiusM ? ' · approximate area' : ''}
+          {route ? ' · route from your location' : ''}
         </span>
         {!place.approximateRadiusM && (
           <a href={directionsUrl(place.position)} target="_blank" rel="noreferrer">
