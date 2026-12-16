@@ -113,14 +113,20 @@ container with `docker compose restart ai`.
 
 ### 2.4 Everyday commands
 
+On the laptop VetNexa is installed on, the [laptop guide](laptop-guide.md) gives one-line
+PowerShell commands to start, stop, restart, rebuild and check it, using `scripts/vetnexa.ps1`.
+The plain Docker commands, run in the project folder in WSL, are:
+
 ```bash
 docker compose ps                          # status and health of each service
 docker compose logs -f api                 # follow the API log
 docker compose up -d --build web           # rebuild one service after a code change
-docker compose down                        # stop (data is kept)
-docker compose down -v                     # stop and DELETE the database and photos
+docker compose stop                        # stop (data is kept)
 docker compose exec api node dist/migrate-uploads.js   # move old local photos into MinIO
+bash scripts/check-data.sh                 # count saved records and photos
 ```
+
+Never add `-v` to `docker compose down`: it permanently deletes the database and every photo.
 
 ## 3. Local development
 

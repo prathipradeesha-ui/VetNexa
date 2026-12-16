@@ -302,6 +302,7 @@ advisory skin check is trained on 767 of the 841 collected real dog and cat phot
 
 - [User guide](docs/user-guide.md) – how to use VetNexa, with screenshots
 - [Setup guide](docs/setup-guide.md) – install, run, test and deploy
+- [Running VetNexa on this laptop](docs/laptop-guide.md) – start, stop, restart and check it day to day
 - [AI evaluation report](docs/ai-evaluation-report.md) – final results of the wound assessment
 
 **Reference**
