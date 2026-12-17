@@ -9,6 +9,8 @@
 #   logs [service]    Show the last 100 log lines (all services, or one: web, api, ai, db, minio).
 #   rebuild [service] Rebuild after a code change and start again. Data is kept.
 #   check-data        Count the saved records and photos, to confirm data survived a restart.
+#   phone             Open a secure (https) address for phones on the same Wi-Fi, and show it.
+#   phone-off         Close the phone address again.
 #
 # It only ever runs Docker in the WSL copy of the project, so an older copy elsewhere (for example
 # in C:\Users\...\Projects) can never be started or rebuilt by mistake. It never deletes data:
@@ -16,10 +18,10 @@
 
 param(
   [Parameter(Position = 0)]
-  [ValidateSet('start', 'stop', 'restart', 'status', 'logs', 'rebuild', 'check-data')]
+  [ValidateSet('start', 'stop', 'restart', 'status', 'logs', 'rebuild', 'check-data', 'phone', 'phone-off')]
   [string]$Command = 'status',
   [Parameter(Position = 1)]
-  [ValidateSet('', 'web', 'api', 'ai', 'db', 'minio', 'mailpit', 'migrate')]
+  [ValidateSet('', 'web', 'api', 'ai', 'db', 'minio', 'mailpit', 'migrate', 'phone-https')]
   [string]$Service = ''
 )
 
@@ -91,9 +93,41 @@ function Confirm-Docker {
   return $false
 }
 
+# The laptop's address on the current network (Wi-Fi or cable): the connected adapter with a
+# gateway, ignoring the virtual adapters of WSL and Docker.
+function Get-LanAddress {
+  $config = Get-NetIPConfiguration | Where-Object {
+    $_.IPv4DefaultGateway -and $_.NetAdapter.Status -eq 'Up' -and $_.InterfaceAlias -notmatch 'vEthernet|WSL|Docker'
+  } | Select-Object -First 1
+  if ($config) { return $config.IPv4Address[0].IPAddress }
+  return $null
+}
+
+function Start-Phone {
+  if (-not (Test-VetNexa)) { Start-VetNexa }
+  $lan = Get-LanAddress
+  if (-not $lan) { Show-Problem 'This laptop is not connected to a Wi-Fi or cable network.'; exit 1 }
+  Show-Step "Opening the phone address on $lan..."
+  # The address changes from network to network, so the door is recreated with the current one.
+  wsl.exe -d $distro --cd $linuxPath -e env LAN_HOST=$lan docker compose --profile phone up -d --force-recreate --no-deps phone-https 2>&1 | ForEach-Object { "$_" } | Out-Host
+  if ($LASTEXITCODE -ne 0) { Show-Problem 'The phone address could not be opened. Run: vetnexa.ps1 logs phone-https'; exit 1 }
+  Start-Sleep -Seconds 3
+  Write-Host ''
+  Write-Host '============================================================' -ForegroundColor Green
+  Write-Host ' On a phone connected to the SAME Wi-Fi as this laptop:' -ForegroundColor Green
+  Write-Host ''
+  Write-Host ' First time only - trust the VetNexa certificate:' -ForegroundColor Green
+  Write-Host "   http://${lan}:8444" -ForegroundColor Yellow
+  Write-Host '   (see the laptop guide, section 12, for the steps)' -ForegroundColor Green
+  Write-Host ''
+  Write-Host ' Then open VetNexa:' -ForegroundColor Green
+  Write-Host "   https://${lan}:8443" -ForegroundColor Yellow
+  Write-Host '============================================================' -ForegroundColor Green
+}
+
 function Show-Status {
   Show-Step 'VetNexa services:'
-  $null = Invoke-Compose ps --format 'table {{.Service}}\t{{.Status}}'
+  $null = Invoke-Compose --profile phone ps --format 'table {{.Service}}\t{{.Status}}'
   if (Test-VetNexa) {
     Write-Host "`nVetNexa is running at $url" -ForegroundColor Green
   } else {
@@ -118,7 +152,7 @@ function Start-VetNexa {
 
 function Stop-VetNexa {
   Show-Step 'Stopping VetNexa (the database, photos and settings are kept)...'
-  if ((Invoke-Compose stop) -ne 0) { Show-Problem 'Docker could not stop every service.'; exit 1 }
+  if ((Invoke-Compose --profile phone stop) -ne 0) { Show-Problem 'Docker could not stop every service.'; exit 1 }
   Write-Host 'VetNexa is stopped.' -ForegroundColor Green
 }
 
@@ -139,14 +173,25 @@ switch ($Command) {
   }
   'logs' {
     if (-not (Confirm-Docker)) { exit 1 }
-    if ($Service) { $null = Invoke-Compose logs --tail 100 $Service } else { $null = Invoke-Compose logs --tail 100 }
+    if ($Service) { $null = Invoke-Compose --profile phone logs --tail 100 $Service } else { $null = Invoke-Compose --profile phone logs --tail 100 }
   }
   'rebuild' {
     if (-not (Confirm-Docker)) { exit 1 }
+    if ($Service -eq 'phone-https') { Show-Problem 'The phone address has nothing to rebuild. Run: vetnexa.ps1 phone'; exit 1 }
     Show-Step 'Rebuilding from the code in WSL. The database and photos are kept...'
     if ($Service) { $code = Invoke-Compose up -d --build $Service } else { $code = Invoke-Compose up -d --build }
     if ($code -ne 0) { Show-Problem 'The rebuild failed. See the messages above.'; exit 1 }
     if (Wait-VetNexa) { Write-Host "`nVetNexa is running. Open $url" -ForegroundColor Green } else { Show-Problem 'VetNexa did not answer yet. Run: vetnexa.ps1 logs'; exit 1 }
+  }
+  'phone' {
+    if (-not (Confirm-Docker)) { exit 1 }
+    Start-Phone
+  }
+  'phone-off' {
+    if (-not (Confirm-Docker)) { exit 1 }
+    Show-Step 'Closing the phone address...'
+    $null = Invoke-Compose --profile phone stop phone-https
+    Write-Host 'Phones can no longer reach VetNexa. It still runs on this laptop.' -ForegroundColor Green
   }
   'check-data' {
     if (-not (Confirm-Docker)) { exit 1 }

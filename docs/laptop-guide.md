@@ -28,15 +28,17 @@ There is one active copy of VetNexa. It lives inside WSL (the Linux system that 
 Every command in this guide uses one script, `scripts/vetnexa.ps1`. Open **PowerShell** (Start
 menu → type "PowerShell") and paste a command. Each one is a single line.
 
-| You want to…                                 | Command word |
-| -------------------------------------------- | ------------ |
-| Start VetNexa                                | `start`      |
-| See whether it is running                    | `status`     |
-| Read the logs                                | `logs`       |
-| Stop it (keeps all data)                     | `stop`       |
-| Stop and start again                         | `restart`    |
-| Rebuild after changing the code (keeps data) | `rebuild`    |
-| Count saved records and photos               | `check-data` |
+| You want to…                                  | Command word |
+| --------------------------------------------- | ------------ |
+| Start VetNexa                                 | `start`      |
+| See whether it is running                     | `status`     |
+| Read the logs                                 | `logs`       |
+| Stop it (keeps all data)                      | `stop`       |
+| Stop and start again                          | `restart`    |
+| Rebuild after changing the code (keeps data)  | `rebuild`    |
+| Count saved records and photos                | `check-data` |
+| Open a secure address for phones (section 12) | `phone`      |
+| Close the phone address                       | `phone-off`  |
 
 No command in the script deletes data. It never removes Docker volumes, where the database and
 photos are kept.
@@ -82,14 +84,15 @@ powershell -ExecutionPolicy Bypass -File \\wsl.localhost\Ubuntu\home\student\pro
 
 Each service should say `(healthy)`, and the last line should say VetNexa is running.
 
-| Service   | What it does                                        |
-| --------- | --------------------------------------------------- |
-| `web`     | The website, and the door to the API                |
-| `api`     | Accounts, pets, consultations, rescue, adoption     |
-| `ai`      | Wound and skin checks, and the VetNexa assistant    |
-| `db`      | The MySQL database                                  |
-| `minio`   | Photo storage                                       |
-| `mailpit` | A test mailbox for emails (<http://localhost:8026>) |
+| Service       | What it does                                                         |
+| ------------- | -------------------------------------------------------------------- |
+| `web`         | The website, and the door to the API                                 |
+| `api`         | Accounts, pets, consultations, rescue, adoption                      |
+| `ai`          | Wound and skin checks, and the VetNexa assistant                     |
+| `db`          | The MySQL database                                                   |
+| `minio`       | Photo storage                                                        |
+| `phone-https` | The secure address for phones; only while `phone` is on (section 12) |
+| `mailpit`     | A test mailbox for emails (<http://localhost:8026>)                  |
 
 `migrate` is not listed while VetNexa runs: it updates the database at start-up, then stops.
 
@@ -170,3 +173,84 @@ and photos are kept in Docker volumes (`vetnexa_db-data`, `vetnexa_minio-data` a
 
 **Never run `docker compose down -v`** or delete the `vetnexa_…` volumes in Docker Desktop: that
 permanently deletes the database and every photo.
+
+## 12. Open VetNexa on a phone
+
+A phone on the **same Wi-Fi** as the laptop can use VetNexa through a secure (https) address.
+Plain `http://<laptop address>:8088` opens on a phone but is not enough: browsers only keep the
+sign-in cookie, share the location and install the app on secure pages, so signing in would fail.
+The secure address is served by a small extra service (`phone-https`) that runs only when you ask
+for it. Everything stays on your own network: nothing is sent to the internet.
+
+### 12.1 Open the phone address
+
+```powershell
+powershell -ExecutionPolicy Bypass -File \\wsl.localhost\Ubuntu\home\student\projects\VetNexa\scripts\vetnexa.ps1 phone
+```
+
+It finds the laptop's current Wi-Fi address and prints two links, for example:
+
+```text
+First time only - trust the VetNexa certificate:   http://192.168.1.25:8444
+Then open VetNexa:                                 https://192.168.1.25:8443
+```
+
+The numbers change from network to network. **Run `phone` again whenever the laptop joins a
+different Wi-Fi**, and use the links it prints.
+
+### 12.2 First time only: trust the VetNexa certificate on the phone
+
+The secure address uses a certificate made on this laptop, so the phone must be told once to
+trust it. Until then the phone shows a "not private" or "not secure" warning.
+
+**Android** (menu names differ slightly between makers):
+
+1. In Chrome, open the first link (`http://…:8444`). The file `vetnexa-local-certificate.crt`
+   downloads.
+2. Open **Settings**, search for **CA certificate**, and choose **Install a certificate → CA
+   certificate** (often under Security → More security settings → Encryption & credentials).
+3. Tap **Install anyway**, then choose the downloaded file.
+
+**iPhone or iPad:**
+
+1. In Safari, open the first link and tap **Allow** to download the profile.
+2. Open **Settings → Profile Downloaded → Install**, and enter the phone's passcode.
+3. Open **Settings → General → About → Certificate Trust Settings** and switch on
+   **Caddy Local Authority**.
+
+Then open the second link (`https://…:8443`). VetNexa loads without a warning, and signing in,
+the location and "Add to Home screen" work as on the laptop.
+
+The certificate is kept in the Docker volume `vetnexa_caddy-data`, so the phone only needs to
+trust it once, even when the address changes.
+
+**After the demonstration, remove the certificate from the phone**, because the phone trusts
+anything this laptop's certificate authority signs:
+
+- Android: Settings → search **User credentials** (or Trusted credentials → User) → remove
+  **Caddy Local Authority**.
+- iPhone: Settings → General → **VPN & Device Management** → the Caddy profile → **Remove Profile**.
+
+### 12.3 Close the phone address
+
+```powershell
+powershell -ExecutionPolicy Bypass -File \\wsl.localhost\Ubuntu\home\student\projects\VetNexa\scripts\vetnexa.ps1 phone-off
+```
+
+VetNexa keeps running on the laptop. `stop` also closes the phone address, and `start` does not
+reopen it: run `phone` when you need it.
+
+### 12.4 If the phone cannot connect
+
+| Problem                                             | What to do                                                                                                                                                  |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The page does not load at all                       | Check that the phone is on the same Wi-Fi as the laptop, and run `phone` again to get the current address.                                                  |
+| It still does not load on a college or public Wi-Fi | Many shared networks stop devices from reaching each other. Turn on the phone's hotspot, connect the laptop to it, run `phone` again and use the new links. |
+| "Your connection is not private"                    | The certificate is not trusted yet (section 12.2), or the iPhone trust switch is still off.                                                                 |
+| Windows asks whether to allow Docker on the network | Allow it for this network, otherwise phones cannot reach the laptop.                                                                                        |
+| "Too many sign-in attempts"                         | Ten wrong passwords in 15 minutes can pause sign-in for every device, because Docker Desktop may show them all as one visitor. Wait 15 minutes.             |
+
+Links inside VetNexa's test emails (in Mailpit) point to `localhost`, so open them on the laptop.
+
+The free share link (`scripts/share-link.ps1`) is another way to reach VetNexa from any network,
+but it depends on Cloudflare's free service, which has no guarantee of working at a given time.

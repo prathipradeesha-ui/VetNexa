@@ -57,14 +57,15 @@ docker compose run --rm migrate npm run db:seed    # optional: demo data (develo
 The first build takes several minutes (MinIO is compiled from source and PyTorch is large).
 Open `http://localhost:8080` (or your `WEB_PORT`).
 
-| Container | Role                                                         | Reachable from your computer |
-| --------- | ------------------------------------------------------------ | ---------------------------- |
-| `web`     | Nginx: serves the website and forwards `/api` and `/uploads` | `WEB_PORT` (8080)            |
-| `api`     | REST API                                                     | No (only through `web`)      |
-| `migrate` | Applies database migrations, then stops                      | –                            |
-| `ai`      | Wound assessment and assistant                               | No                           |
-| `db`      | MySQL 8.4                                                    | `127.0.0.1:3307` for tools   |
-| `minio`   | Photo storage (private bucket)                               | Console on `127.0.0.1:9001`  |
+| Container     | Role                                                                                           | Reachable from your computer                  |
+| ------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `web`         | Nginx: serves the website and forwards `/api` and `/uploads`                                   | `WEB_PORT` (8080)                             |
+| `api`         | REST API                                                                                       | No (only through `web`)                       |
+| `migrate`     | Applies database migrations, then stops                                                        | –                                             |
+| `ai`          | Wound assessment and assistant                                                                 | No                                            |
+| `db`          | MySQL 8.4                                                                                      | `127.0.0.1:3307` for tools                    |
+| `minio`       | Photo storage (private bucket)                                                                 | Console on `127.0.0.1:9001`                   |
+| `phone-https` | Optional HTTPS door for phones on the same Wi-Fi ([laptop guide](laptop-guide.md), section 12) | 8443 and 8444, only after `vetnexa.ps1 phone` |
 
 ### 2.2 Demo accounts
 

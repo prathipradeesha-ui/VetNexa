@@ -169,6 +169,15 @@ Nothing private is saved for offline use. Health records, wound photos and accou
 always come from the server; the only things kept on the phone are the public clinic list and,
 until it is sent, a rescue report the person wrote themselves.
 
+### Opening VetNexa on a phone on the same Wi-Fi
+
+`scripts/vetnexa.ps1 phone` opens a secure address (`https://<laptop address>:8443`) for phones on
+the same Wi-Fi, through an optional Caddy service with a certificate made on the laptop. Nothing
+goes through the internet. The phone must trust that certificate once; the
+[laptop guide](docs/laptop-guide.md) (section 12) gives the steps for Android and iPhone and how
+to remove it afterwards. Plain `http://<laptop address>:8088` is not enough on a phone: browsers
+drop the secure sign-in cookie and block the location on pages that are not secure.
+
 ### Sharing a demo link (free, from this computer)
 
 For a viva or a supervisor meeting, the Docker stack can be shared through a free Cloudflare

@@ -1,0 +1,40 @@
+# Optional HTTPS door for phones on the same Wi-Fi (started with: vetnexa.ps1 phone).
+# Phones need https: browsers only keep the secure sign-in cookie, share the location and run the
+# installable app on secure pages. Certificates come from Caddy's own local certificate authority,
+# created on this laptop; nothing is requested from the internet.
+{
+	local_certs
+	skip_install_trust
+	auto_https disable_redirects
+	# Browsers send no server name when opening a bare IP address, so name the certificate to use.
+	default_sni {$LAN_HOST}
+	# A phone that opens the secure address with "http://" is sent on to "https://" instead of
+	# seeing "Client sent an HTTP request to an HTTPS server".
+	servers :8443 {
+		listener_wrappers {
+			http_redirect
+			tls
+		}
+	}
+}
+
+# LAN_HOST is the laptop's Wi-Fi address, filled in by vetnexa.ps1.
+https://{$LAN_HOST}:8443 {
+	tls internal
+	reverse_proxy web:80 {
+		# The web server reads the visitor's address from this header (see infra/nginx), so it
+		# sees the address Caddy received instead of Caddy's own. Caddy replaces any value the
+		# phone sends, so it cannot be faked.
+		header_up CF-Connecting-IP {remote_host}
+	}
+}
+
+# The phone downloads the authority's public certificate here once, to trust the address above.
+# Only the public certificate is served; its private key never leaves the caddy-data volume.
+http://{$LAN_HOST}:8444 {
+	root * /data/caddy/pki/authorities/local
+	rewrite * /root.crt
+	header Content-Type application/x-x509-ca-cert
+	header Content-Disposition "attachment; filename=vetnexa-local-certificate.crt"
+	file_server
+}

@@ -161,6 +161,25 @@ services:
         condition: service_healthy
     networks: [backend]
 
+  # Optional HTTPS door for phones on the same Wi-Fi. Not started by "docker compose up": run
+  # "vetnexa.ps1 phone" (or LAN_HOST=<Wi-Fi address> docker compose --profile phone up -d).
+  phone-https:
+    image: caddy:2-alpine
+    profiles: [phone]
+    restart: unless-stopped
+    environment:
+      LAN_HOST: ${LAN_HOST:-localhost}
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    ports:
+      - '8443:8443'
+      - '8444:8444'
+    depends_on:
+      web:
+        condition: service_started
+    networks: [backend]
+
 networks:
   backend:
 
@@ -168,3 +187,4 @@ volumes:
   db-data:
   uploads:
   minio-data:
+  caddy-data:
