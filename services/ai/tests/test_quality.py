@@ -46,3 +46,10 @@ def test_sharpness_does_not_depend_on_resolution(good_image):
     """Measurements use a downscaled copy, so a 4× larger photo is judged the same way."""
     large = cv2.resize(good_image, None, fx=4, fy=4, interpolation=cv2.INTER_CUBIC)
     assert check_quality(large).ok == check_quality(good_image).ok
+
+
+def test_too_small_message_names_the_shorter_side():
+    wide_but_short = np.full((220, 330, 3), 128, dtype=np.uint8)
+    message = next(p for p in check_quality(wide_but_short).problems if "too small" in p)
+    assert "330 × 220 pixels" in message
+    assert "shorter side must be at least 224 pixels" in message

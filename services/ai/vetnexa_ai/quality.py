@@ -81,8 +81,9 @@ def check_quality(image: np.ndarray, limits: QualityThresholds = QUALITY) -> Qua
 
     if min(width, height) < limits.min_side_px:
         report.problems.append(
-            f"The photo is too small ({width}×{height}). Please use a photo at least "
-            f"{limits.min_side_px} pixels on each side."
+            f"The photo is too small ({width} × {height} pixels): its shorter side must be at "
+            f"least {limits.min_side_px} pixels. Take the photo with your phone's camera, or "
+            "choose a larger photo from the gallery."
         )
     if max(width, height) > limits.max_side_px:
         report.problems.append("The photo is too large. Please use a normal phone photo.")
