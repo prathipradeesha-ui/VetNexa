@@ -122,6 +122,12 @@ export function EmergencyClinics() {
           open.
         </Alert>
       )}
+      {!online && (
+        <p className="field__hint">
+          The map needs an internet connection, so offline the clinics are shown as a list. Once
+          your location is found, the nearest are listed first.
+        </p>
+      )}
       {search.isError && !saved && (
         <Alert tone="error">
           {online

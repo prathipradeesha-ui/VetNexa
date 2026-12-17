@@ -72,12 +72,25 @@ export function nearbyVetsUrl(at: LatLng, zoom = 14) {
   return `https://www.google.com/maps/search/${encodeURIComponent(NEARBY_VET_QUERY)}/@${at.lat},${at.lng},${zoom}z`;
 }
 
-const locationError = (error: GeolocationPositionError) =>
+export const locationError = (error: GeolocationPositionError, online = navigator.onLine) =>
   error.code === error.PERMISSION_DENIED
     ? 'Location permission was declined. You can still search by town.'
-    : error.code === error.TIMEOUT
-      ? 'Finding your location took too long. Try again (outdoors works best), or choose your place.'
-      : 'Your device could not find its location. Try again, or choose your place.';
+    : !online
+      ? 'No GPS signal yet. Offline, the phone has only GPS to find you, which is slow indoors: move near a window or outside and try again. The saved clinic list and call buttons still work.'
+      : error.code === error.TIMEOUT
+        ? 'Finding your location took too long. Try again (outdoors works best), or choose your place.'
+        : 'Your device could not find its location. Try again, or choose your place.';
+
+/**
+ * Online, the phone can use Wi-Fi and mobile networks to find itself quickly, so a fresh
+ * position is asked for. Offline it has only GPS, which can take a minute to get a first fix,
+ * so it is given longer and a position from the last few minutes is accepted.
+ */
+export function locationOptions(online = navigator.onLine): PositionOptions {
+  return online
+    ? { enableHighAccuracy: true, timeout: 20_000, maximumAge: 0 }
+    : { enableHighAccuracy: true, timeout: 60_000, maximumAge: 5 * 60_000 };
+}
 
 /** Moves smaller than this are GPS wobble, so the list is not re-sorted for them. */
 export const LIVE_MIN_MOVE_M = 25;
@@ -288,7 +301,7 @@ export function useLiveLocation({ auto = false }: { auto?: boolean } = {}) {
             : { status: 'error', message: locationError(error) },
         );
       },
-      { enableHighAccuracy: true, timeout: 20_000, maximumAge: 0 },
+      locationOptions(),
     );
   }, [clearWatch]);
 
@@ -336,7 +349,7 @@ export function useLiveLocation({ auto = false }: { auto?: boolean } = {}) {
     navigator.geolocation?.getCurrentPosition(
       () => {},
       () => {},
-      { enableHighAccuracy: true, timeout: 20_000, maximumAge: 0 },
+      locationOptions(),
     );
   }, [clearWatch, start]);
 
