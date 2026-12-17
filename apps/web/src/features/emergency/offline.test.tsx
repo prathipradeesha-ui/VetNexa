@@ -126,8 +126,15 @@ describe('emergency page offline', () => {
     );
     expect(within(clinics).queryByLabelText('Map of emergency clinics')).not.toBeInTheDocument();
 
-    const wound = screen.getByRole('heading', { name: /Check a wound/ }).closest('section')!;
-    expect(wound).toHaveTextContent('The photo check needs an internet connection');
+    const wound = screen
+      .getByRole('heading', { name: /Check for danger signs/ })
+      .closest('section')!;
+    expect(wound).toHaveTextContent('You are offline, so the photo check cannot run');
+    expect(screen.queryByRole('heading', { name: /Check a wound/ })).not.toBeInTheDocument();
+    // The top button no longer promises a photo that cannot be taken offline.
+    const jump = screen.getByRole('navigation', { name: 'Emergency options' });
+    expect(within(jump).getByRole('link', { name: 'Check danger signs' })).toBeInTheDocument();
+    expect(within(jump).queryByRole('link', { name: 'Take a photo' })).not.toBeInTheDocument();
     expect(within(wound).queryByLabelText(/Photo of the wound or skin/)).not.toBeInTheDocument();
 
     await userEvent.click(within(wound).getByRole('checkbox', { name: /Seizure/ }));
@@ -142,7 +149,7 @@ describe('emergency page offline', () => {
     goOffline();
     renderRoute('/emergency');
 
-    const wound = (await screen.findByRole('heading', { name: /Check a wound/ })).closest(
+    const wound = (await screen.findByRole('heading', { name: /Check for danger signs/ })).closest(
       'section',
     )!;
     await userEvent.click(within(wound).getByRole('button', { name: 'Check danger signs' }));
@@ -158,6 +165,9 @@ describe('emergency page offline', () => {
     mockApi({}); // the phone says it is online, but no request gets through
     renderRoute('/emergency');
     expect(await screen.findByRole('button', { name: 'Check danger signs' })).toBeInTheDocument();
+    expect(
+      screen.getByText(/VetNexa cannot be reached right now, so the photo check/),
+    ).toBeInTheDocument();
     expect(
       await screen.findByText(/This is the clinic list saved on this phone/),
     ).toBeInTheDocument();

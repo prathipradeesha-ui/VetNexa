@@ -5,6 +5,7 @@ import {
   Megaphone,
   MessageCircleQuestion,
   ScanSearch,
+  ShieldAlert,
   Siren,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -53,12 +54,21 @@ export function EmergencyPage() {
           </span>
           <h1>Is your dog or cat in danger?</h1>
           <p className="lead">
-            Take a photo of the wound for a quick check, then see the nearest vet clinics and
-            directions from where you are. No account needed.
+            {canCheckPhoto
+              ? 'Take a photo of the wound for a quick check, then see the nearest vet clinics and directions from where you are. No account needed.'
+              : 'Check for danger signs, see first aid and call the nearest vet clinic. These work on this phone without internet.'}
           </p>
           <nav className="emergency-jump" aria-label="Emergency options">
             <a href="#wound-check-title" className="btn btn--primary">
-              <Camera size={18} aria-hidden="true" /> Take a photo
+              {canCheckPhoto ? (
+                <>
+                  <Camera size={18} aria-hidden="true" /> Take a photo
+                </>
+              ) : (
+                <>
+                  <ShieldAlert size={18} aria-hidden="true" /> Check danger signs
+                </>
+              )}
             </a>
             <a href="#emergency-clinics-title" className="btn btn--secondary">
               <Siren size={18} aria-hidden="true" /> Nearest clinic
@@ -78,7 +88,15 @@ export function EmergencyPage() {
           <div className="emergency-layout__main">
             <section className="card emergency-section" aria-labelledby="wound-check-title">
               <h2 id="wound-check-title" className="card-title">
-                <ScanSearch size={20} aria-hidden="true" /> Check a wound with your camera
+                {canCheckPhoto ? (
+                  <>
+                    <ScanSearch size={20} aria-hidden="true" /> Check a wound with your camera
+                  </>
+                ) : (
+                  <>
+                    <ShieldAlert size={20} aria-hidden="true" /> Check for danger signs
+                  </>
+                )}
               </h2>
               {canCheckPhoto ? (
                 <>
@@ -93,8 +111,11 @@ export function EmergencyPage() {
               ) : (
                 <>
                   <p className="field__hint">
-                    The photo check needs an internet connection. You can still check for danger
-                    signs, which works on this phone.
+                    {online
+                      ? 'VetNexa cannot be reached right now, so the photo check cannot run.'
+                      : 'You are offline, so the photo check cannot run: it needs the VetNexa server.'}{' '}
+                    Tick any danger signs below instead. This check works on this phone without
+                    internet.
                   </p>
                   <DangerSignCheck />
                 </>
