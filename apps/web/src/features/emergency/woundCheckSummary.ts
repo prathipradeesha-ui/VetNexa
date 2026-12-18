@@ -14,7 +14,7 @@ export interface AttachedWoundCheck {
 export function woundCheckForReport(result: GuestAssessmentResult): AttachedWoundCheck {
   const problem =
     (result.woundCheck?.status === 'OPEN_WOUND' &&
-      (result.triage === 'ROUTINE'
+      (result.triage === 'ROUTINE' || result.triage === 'UNABLE'
         ? 'Open wound not ruled out (photo check not sure)'
         : 'Open wound')) ||
     (result.skinCheck?.status === 'SUGGESTED' && result.skinCheck.label) ||

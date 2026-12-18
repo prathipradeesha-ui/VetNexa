@@ -33,6 +33,28 @@ describe('LikelyProblem', () => {
     expect(box).toHaveTextContent(/The check was not sure/);
     expect(box).toHaveTextContent(/If you can see an open wound, contact a vet/);
   });
+
+  it('shows a wound as only possible when the result could not be assessed safely', () => {
+    render(
+      <LikelyProblem answers={null} skinCheck={null} woundCheck={woundSeen} triage="UNABLE" />,
+    );
+    const box = screen.getByRole('note', { name: 'Possible problem' });
+    expect(within(box).getByText('Possible open wound')).toBeInTheDocument();
+    expect(within(box).queryByText('Open wound')).not.toBeInTheDocument();
+    expect(box).toHaveTextContent(
+      /not sure enough to rely on, so this could not be assessed safely/,
+    );
+    expect(box).not.toHaveTextContent(/your answers decided the result/);
+    expect(box).toHaveTextContent(/If you can see an open wound, contact a vet/);
+  });
+
+  it('names an open wound from the photo with an urgent result', () => {
+    render(
+      <LikelyProblem answers={null} skinCheck={null} woundCheck={woundSeen} triage="URGENT" />,
+    );
+    const box = screen.getByRole('note', { name: 'Possible problem' });
+    expect(within(box).getByText('Open wound')).toBeInTheDocument();
+  });
 });
 
 describe('LikelyProblem with nothing found', () => {
@@ -91,6 +113,11 @@ describe('woundCheckForReport', () => {
 
   it('does not report a found wound next to routine care', () => {
     const { summary } = woundCheckForReport(result('ROUTINE'));
+    expect(summary).toMatch(/Possible problem: open wound not ruled out \(photo check not sure\)/);
+  });
+
+  it('does not report a found wound when the result could not be assessed safely', () => {
+    const { summary } = woundCheckForReport(result('UNABLE'));
     expect(summary).toMatch(/Possible problem: open wound not ruled out \(photo check not sure\)/);
   });
 });

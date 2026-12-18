@@ -11,8 +11,8 @@ import { Stethoscope } from 'lucide-react';
  * "Possible problem" under the triage outcome: what the photo checks found (an open wound, or a
  * skin condition), and what the owner's answers point to. Each line says where it comes from;
  * none is a diagnosis. "No open wound seen" is never listed, because it could reassure.
- * When the result is routine care, the photo check was unsure and the answers outweighed it, so
- * a wound from the photo is shown as possible, never as found.
+ * When the result is routine care or unable to assess, the photo check was too unsure to rely
+ * on, so a wound from the photo is shown as possible, never as found.
  */
 /**
  * Whether the owner answered anything. A photo-only check still sends an answers record, with
@@ -39,7 +39,7 @@ export function LikelyProblem({
   const fromAnswers = likelyProblemFromAnswers(answers);
   const fromSkin = skinCheck?.status === 'SUGGESTED' && skinCheck.label ? skinCheck.label : null;
   const woundSeen = woundCheck?.status === 'OPEN_WOUND';
-  const woundUnsure = woundSeen && triage === 'ROUTINE';
+  const woundUnsure = woundSeen && (triage === 'ROUTINE' || triage === 'UNABLE');
   const fromPhoto = woundSeen || fromSkin;
 
   return (
@@ -57,8 +57,11 @@ export function LikelyProblem({
           <p className="likely-problem__line">
             <strong>Possible open wound</strong>{' '}
             <span className="field__hint">
-              from the photo (open-wound check). The check was not sure, so your answers decided the
-              result. If you can see an open wound, contact a vet.
+              from the photo (open-wound check).{' '}
+              {triage === 'UNABLE'
+                ? 'The check was not sure enough to rely on, so this could not be assessed safely.'
+                : 'The check was not sure, so your answers decided the result.'}{' '}
+              If you can see an open wound, contact a vet.
             </span>
           </p>
         )}
