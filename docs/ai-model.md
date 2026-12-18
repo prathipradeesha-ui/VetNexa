@@ -15,15 +15,15 @@ an open wound? The rest of this card describes the earlier five-class wound-type
 was trained on drawn images. It is no longer used, except as a fallback when the open-wound
 model is missing.
 
-|                    |                                                                                                                                                                                                                             |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Classes            | `open_wound`, `no_open_wound`                                                                                                                                                                                               |
-| Training photos    | 168 with an open wound (5 from a clinic, 139 community photos, 24 openly licensed photos) and 533 without one                                                                                                               |
-| Results            | Grouped 5-fold cross-validation, fixed 0.5 threshold: 136 of 168 open wounds found (0.81; 95 % interval 0.74–0.86), 469 of 533 other photos cleared (0.88), 19 % of held-out skin conditions called a wound, precision 0.68 |
-| Calibration        | None: the temperature is 1.0, so the confidence shown is the model's raw probability                                                                                                                                        |
-| How triage uses it | A reliable photo showing an open wound always leads to at least a vet consultation. "No open wound seen" is never used (reliability 0): the result then comes from the answers and the safety rules                         |
-| Status             | Research prototype (`validated: false`). Most wound photos were checked by eye by the project, not by a veterinarian; there is no external test set                                                                         |
-| Details            | [Dataset audit](dataset-audit-and-skin-models.md), sections 5b–5g                                                                                                                                                           |
+|                    |                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Classes            | `open_wound`, `no_open_wound`                                                                                                                                                                                                                                                                                                                            |
+| Training photos    | 168 with an open wound (5 from a clinic, 139 community photos, 24 openly licensed photos) and 533 without one                                                                                                                                                                                                                                            |
+| Results            | Grouped 5-fold cross-validation, fixed 0.5 threshold: 136 of 168 open wounds found (0.81; 95 % interval 0.74–0.86), 469 of 533 other photos cleared (0.88), 19 % of held-out skin conditions called a wound, precision 0.68                                                                                                                              |
+| Calibration        | None: the temperature is 1.0, so the confidence shown is the model's raw probability                                                                                                                                                                                                                                                                     |
+| How triage uses it | A reliable photo showing an open wound, or an open wound the owner reports, always leads to at least a vet consultation. When the photo check does not confirm an open wound, the photo is never used (reliability 0) and the result comes from the answers and the safety rules; scores from 0.30 up to the 0.5 threshold are shown as "could not tell" |
+| Status             | Research prototype (`validated: false`). Most wound photos were checked by eye by the project, not by a veterinarian; there is no external test set                                                                                                                                                                                                      |
+| Details            | [Dataset audit](dataset-audit-and-skin-models.md), sections 5b–5g                                                                                                                                                                                                                                                                                        |
 
 ## Intended use
 
@@ -121,7 +121,10 @@ safely**.
 - **Safe abstention:** overall reliability below 0.35 → unable to assess safely.
 - **Safety overrides:** red flags → urgent; a reliable input (r ≥ 0.5) saying "see a vet" can
   never end as routine, and its "urgent" can drop at most to a consultation; a reliable photo of
-  a cut, puncture or infection always refers. When the evidence is too weak to assess but an
+  a cut, puncture or infection always refers. An open wound the owner reports always refers too,
+  however many other questions were answered: "routine care" and "unable to assess" become a
+  consultation (added 18 Dec 2026; a safety choice made by the project, not a veterinary rule).
+  When the evidence is too weak to assess but an
   input that was used (reliability above 0) points to urgency, the result is urgent, not
   "unable". An unfamiliar photo that was not used cannot make the result urgent.
 - **Status of these numbers:** the class risks, the 0.25 / 0.60 levels, the 0.35 abstention

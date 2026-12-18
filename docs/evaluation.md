@@ -61,6 +61,44 @@ urgent, consultation or "unable to assess" (all of which tell the owner to see a
 vet, shown routine_: the most dangerous error. _Under-/over-triage_ and _macro-F1_ are measured on
 assessed cases; _coverage_ is the share not answered "unable to assess safely".
 
+### Change on 18 Dec 2026: an open wound the owner reports
+
+A new safety rule makes an open wound the owner reports always lead to at least a vet
+consultation, like one the photo confirms (see the [model card](ai-model.md)). Before it, ticking
+"An open wound or cut" with otherwise calm answers gave routine care, because that answer adds
+only 0.15 to the answers' risk and a consultation starts at 0.25.
+
+**Same evaluation before and after.** Both runs used the same code apart from the new rule, the
+same demonstration model, test photos, simulated answers and seed (7). The table shows only the
+measures that change; a value that changed is shown as before → after:
+
+| Method                                 | Needed a vet, shown routine | Under-triage    | Over-triage     | Macro-F1      | Coverage        |
+| -------------------------------------- | --------------------------- | --------------- | --------------- | ------------- | --------------- |
+| Reliability-weighted fusion (proposed) | 2.7 %                       | 3.3 %           | 25.9 % → 25.7 % | 0.704 → 0.705 | 80.2 % → 80.8 % |
+| Unweighted fusion (ablation)           | 9.5 % → 9.4 %               | 10.4 % → 10.3 % | 27.6 %          | 0.612 → 0.613 | 96.7 %          |
+| Image only (baseline)                  | 1.2 %                       | 8.0 %           | 30.7 %          | 0.564         | 66.7 %          |
+
+Urgent sensitivity and "urgent sent to a vet" did not change for any method. The effect is small
+here because in the simulated answers only cuts tick "open wound" (apart from random noise), and
+most of those already reached a consultation. The image-only baseline does not use the answers, so
+it is unchanged. The "before" run reproduced every figure in the overall table above except the AURC
+(0.322 for the proposed method in this run).
+
+**Every possible set of answers.** All complete answer sets without emergency signs were counted
+(the risk was computed for each one, and checked against the real old and new triage code on a
+random sample of 120,000 results, including incomplete answers and an unconfirmed photo):
+
+- 37,158,912 complete answer sets; 18,579,456 have "open wound" ticked.
+- Of those, **1,320** were routine care before and are now a consultation; the rest already led
+  to a consultation (694,645) or urgent care (17,883,491).
+- With "open wound" as the only sign ticked: 360 of 9,072 answer sets (4.0 %) were routine care
+  before and are now a consultation.
+- No answer set without "open wound" changed. In the sample, all 28 results that changed were a
+  reported open wound moving from routine care or "unable to assess" to a consultation.
+
+These counts describe what the rule does, not how accurate it is: the answer sets are not equally
+likely in real life, and the rule has not been reviewed by a veterinarian.
+
 ### Where the methods differ
 
 Share of cases that needed a veterinarian but were shown as routine care:
