@@ -56,8 +56,9 @@ a veterinarian before any real-world use.
 ## How a photo is assessed
 
 1. **Quality gate (OpenCV).** Photos that are blurry (variance of the Laplacian below 60), too
-   dark or bright, mostly black or white, or smaller than 224 px are rejected with advice on how
-   to retake them. Nothing is predicted for them. When the answers alone already point to a vet
+   dark or bright, or mostly black or white are rejected with advice on how to retake them.
+   Nothing is predicted for them. Photos of any size are accepted; one whose shorter side is under
+   224 px is still checked, and the result notes that fine details may be missed. When the answers alone already point to a vet
    (emergency signs, or answers that mean "see a vet" or "urgent"), the answers-only result is
    given instead of a retake request, and it says why the photo was not used.
 2. **Model.** The photo is resized and centre-cropped to 224 × 224 and classified.

@@ -59,7 +59,11 @@ class QualityReport:
 
 
 def check_quality(image: np.ndarray, limits: QualityThresholds = QUALITY) -> QualityReport:
-    """Measures size, focus and exposure and explains any problem in plain language."""
+    """Measures focus and exposure and explains any problem in plain language.
+
+    Photos of any size are accepted: the models resize every photo to their own input size.
+    A small photo is checked too, and the result notes that fine details may be missed.
+    """
     height, width = image.shape[:2]
     # Measure on a resized copy so the result does not depend on camera resolution.
     scale = 512 / max(height, width)
@@ -79,14 +83,6 @@ def check_quality(image: np.ndarray, limits: QualityThresholds = QUALITY) -> Qua
         clipped_fraction=float(((gray <= 5) | (gray >= 250)).mean()),
     )
 
-    if min(width, height) < limits.min_side_px:
-        report.problems.append(
-            f"The photo is too small ({width} × {height} pixels): its shorter side must be at "
-            f"least {limits.min_side_px} pixels. Take the photo with your phone's camera, or "
-            "choose a larger photo from the gallery."
-        )
-    if max(width, height) > limits.max_side_px:
-        report.problems.append("The photo is too large. Please use a normal phone photo.")
     if report.sharpness < limits.min_sharpness:
         report.problems.append(
             "The photo looks blurry. Hold the phone steady, tap the wound to focus and try again."

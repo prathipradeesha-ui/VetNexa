@@ -37,19 +37,14 @@ def test_rejects_dark_and_washed_out_photos(good_image):
     assert any("too bright" in p for p in check_quality(bright).problems)
 
 
-def test_rejects_tiny_photos(good_image):
-    tiny = cv2.resize(good_image, (120, 120))
-    assert any("too small" in p for p in check_quality(tiny).problems)
+def test_accepts_photos_of_any_size(good_image):
+    tiny = cv2.resize(good_image, (120, 120), interpolation=cv2.INTER_AREA)
+    assert not any("small" in p or "large" in p for p in check_quality(tiny).problems)
+    wide_but_short = cv2.resize(good_image, (330, 220), interpolation=cv2.INTER_AREA)
+    assert check_quality(wide_but_short).ok
 
 
 def test_sharpness_does_not_depend_on_resolution(good_image):
     """Measurements use a downscaled copy, so a 4× larger photo is judged the same way."""
     large = cv2.resize(good_image, None, fx=4, fy=4, interpolation=cv2.INTER_CUBIC)
     assert check_quality(large).ok == check_quality(good_image).ok
-
-
-def test_too_small_message_names_the_shorter_side():
-    wide_but_short = np.full((220, 330, 3), 128, dtype=np.uint8)
-    message = next(p for p in check_quality(wide_but_short).problems if "too small" in p)
-    assert "330 × 220 pixels" in message
-    assert "shorter side must be at least 224 pixels" in message

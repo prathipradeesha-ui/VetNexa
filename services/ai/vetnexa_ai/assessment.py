@@ -165,6 +165,15 @@ def red_flag_text(evidence: dict, answers: Answers | None) -> tuple[str, str]:
 
 PHOTO_NOT_USED = "The photo could not be used, so it did not affect this result."
 
+
+def small_photo_note(width: int, height: int) -> str:
+    """Said with the result of a small photo, which is checked but may miss fine details."""
+    return (
+        f"The photo is small ({width} × {height} pixels), so fine details may be missed. "
+        "A photo taken with the phone's camera works better."
+    )
+
+
 NOT_ENOUGH_EVIDENCE_GUIDANCE = (
     "There was not enough reliable information to assess this safely, so this is not a sign "
     "that your pet is fine. Please consult a veterinarian, especially if the problem is "
@@ -360,6 +369,8 @@ class Assessor:
         image_result = apply_safety_rules(probabilities)
         score = quality_score(quality.as_dict(), QUALITY)
         image_ev = image_evidence(probabilities, score, ood["familiarity"] if ood else None)
+        if min(quality.width, quality.height) < QUALITY.min_side_px:
+            image_ev["notes"].append(small_photo_note(quality.width, quality.height))
         triage = fuse(image_ev, evidence, self.fusion)
         return {
             **base,

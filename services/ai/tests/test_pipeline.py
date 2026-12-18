@@ -81,6 +81,19 @@ def test_assessor_returns_a_complete_cautious_result(trained):
     assert result["quality"]["ok"] is True
 
 
+def test_assessor_checks_a_small_photo_and_says_it_is_small(trained):
+    root, _ = trained
+    assessor = Assessor.from_checkpoint(root / "models" / "wound-classifier.pt")
+    small = cv2.resize(
+        draw("laceration", np.random.default_rng(7)), (330, 220), interpolation=cv2.INTER_AREA
+    )
+
+    result = assessor.assess(encode(small))
+
+    assert result["status"] != "REJECTED_QUALITY"
+    assert "The photo is small (330 × 220 pixels)" in json.dumps(result, ensure_ascii=False)
+
+
 def test_assessor_refuses_poor_photos_instead_of_guessing(trained):
     root, _ = trained
     assessor = Assessor.from_checkpoint(root / "models" / "wound-classifier.pt")

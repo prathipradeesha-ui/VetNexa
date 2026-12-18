@@ -102,8 +102,7 @@ DISCLAIMER = (
 class QualityThresholds:
     """Limits used to reject photos that cannot be assessed reliably."""
 
-    min_side_px: int = 224  #: smaller images lose too much detail
-    max_side_px: int = 8000  #: protects the service from huge images
+    min_side_px: int = 224  #: smaller photos get a note; training data skips them
     min_sharpness: float = 60.0  #: variance of the Laplacian; lower means blurry
     min_brightness: float = 40.0  #: mean grey level 0-255; lower means too dark
     max_brightness: float = 225.0  #: higher means washed out by flash or sunlight
