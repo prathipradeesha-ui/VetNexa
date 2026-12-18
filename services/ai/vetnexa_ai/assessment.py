@@ -165,6 +165,25 @@ def red_flag_text(evidence: dict, answers: Answers | None) -> tuple[str, str]:
 
 PHOTO_NOT_USED = "The photo could not be used, so it did not affect this result."
 
+#: Added when the answers outweighed an unsure photo that pointed to a higher urgency.
+OUTWEIGHED_PHOTO_ADVICE = (
+    "The photo check could not rule out a problem: if you can see an open wound, bleeding, "
+    "swelling or pus, contact a veterinarian."
+)
+
+
+def outweighed_photo_summary(image_input: dict, outcome: str) -> str:
+    """Headline when an unsure photo pointed higher than the final result."""
+    seen = (
+        "The photo may show an open wound"
+        if image_input.get("topClass") == "open_wound"
+        else "The photo may show a problem"
+    )
+    return (
+        f"{seen}, but the check was not sure, so your answers counted for more. "
+        f"Together, they suggest {OUTCOME_NEED[outcome]}."
+    )
+
 
 def small_photo_note(width: int, height: int) -> str:
     """Said with the result of a small photo, which is checked but may miss fine details."""
@@ -235,7 +254,12 @@ def describe(
         guidance = image_result["guidance"]
         # The photo's own advice has its own timing ("within 24 hours"). When the answers moved
         # the outcome to another level, that timing would contradict the result shown.
-        if outcome != image_input["level"]:
+        if RANK.get(outcome, 0) < RANK.get(image_input["level"], 0):
+            # The photo was unsure and the answers outweighed it. Its own headline ("most likely
+            # shows an open wound") would contradict a lower result, so say what happened.
+            summary = outweighed_photo_summary(image_input, outcome)
+            guidance = f"{OUTCOME_GUIDANCE[outcome]} {OUTWEIGHED_PHOTO_ADVICE}"
+        elif outcome != image_input["level"]:
             summary = f"{summary} Together with your answers, this needs {OUTCOME_NEED[outcome]}."
             guidance = OUTCOME_GUIDANCE[outcome]
     else:

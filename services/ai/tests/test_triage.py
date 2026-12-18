@@ -281,6 +281,26 @@ def test_unable_with_an_unused_photo_gives_only_the_not_used_reason():
     assert "unsure between several wound types" not in text["guidance"]
 
 
+def test_unsure_wound_photo_outweighed_by_calm_answers_does_not_contradict_itself():
+    # An unfamiliar-looking skin photo the open-wound model was unsure about, with calm complete
+    # answers: the answers outweigh the photo and the result is routine. The headline must not
+    # still say "most likely shows an open wound" next to "routine care".
+    from vetnexa_ai.assessment import apply_safety_rules, describe
+
+    unsure = {"no_open_wound": 0.27, "open_wound": 0.73}
+    img = image(unsure, quality=0.45, familiarity=0.62)
+    triage = fuse(img, symptoms())
+    text = describe(apply_safety_rules(unsure), triage, symptoms())
+    assert img["reliability"] > 0 and img["level"] == "CONSULT"
+    assert triage["outcome"] == "ROUTINE"
+    assert "most likely shows an open wound" not in text["summary"]
+    assert text["summary"].startswith(
+        "The photo may show an open wound, but the check was not sure"
+    )
+    assert "routine care" in text["summary"]
+    assert "if you can see an open wound" in text["guidance"]
+
+
 def test_unable_with_a_used_photo_keeps_its_notes():
     unsure = probs(abrasion=0.3, laceration=0.3)
     img = image(unsure, quality=0.4, familiarity=0.9)
