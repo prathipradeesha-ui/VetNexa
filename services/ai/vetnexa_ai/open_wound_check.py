@@ -4,7 +4,9 @@ It answers one question about a photo that passed the quality checks: does it lo
 an open wound? It was trained on 168 open-wound photos and 533 photos without one (healthy skin
 and skin conditions) and passed the project's three rules in grouped 5-fold cross-validation
 (open wounds found 0.81, "no open wound" correct 0.88, held-out skin conditions called a wound
-0.19). It has not been validated by a veterinarian or on an external test set.
+0.19). On its own held-out test split (100 photos never used in training) it found 19 of 24
+open wounds and cleared 69 of 76 other photos. It has not been validated by a veterinarian
+or on an external test set.
 
 It is advisory only: it never changes the triage outcome, and it never reassures. When it does
 not see an open wound it says that this does not rule one out, because it misses about one wound

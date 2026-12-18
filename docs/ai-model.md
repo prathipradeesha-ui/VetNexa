@@ -15,15 +15,16 @@ an open wound? The rest of this card describes the earlier five-class wound-type
 was trained on drawn images. It is no longer used, except as a fallback when the open-wound
 model is missing.
 
-|                    |                                                                                                                                                                                                                                                                                                                                                          |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Classes            | `open_wound`, `no_open_wound`                                                                                                                                                                                                                                                                                                                            |
-| Training photos    | 168 with an open wound (5 from a clinic, 139 community photos, 24 openly licensed photos) and 533 without one                                                                                                                                                                                                                                            |
-| Results            | Grouped 5-fold cross-validation, fixed 0.5 threshold: 136 of 168 open wounds found (0.81; 95 % interval 0.74–0.86), 469 of 533 other photos cleared (0.88), 19 % of held-out skin conditions called a wound, precision 0.68                                                                                                                              |
-| Calibration        | None: the temperature is 1.0, so the confidence shown is the model's raw probability                                                                                                                                                                                                                                                                     |
-| How triage uses it | A reliable photo showing an open wound, or an open wound the owner reports, always leads to at least a vet consultation. When the photo check does not confirm an open wound, the photo is never used (reliability 0) and the result comes from the answers and the safety rules; scores from 0.30 up to the 0.5 threshold are shown as "could not tell" |
-| Status             | Research prototype (`validated: false`). Most wound photos were checked by eye by the project, not by a veterinarian; there is no external test set                                                                                                                                                                                                      |
-| Details            | [Dataset audit](dataset-audit-and-skin-models.md), sections 5b–5g                                                                                                                                                                                                                                                                                        |
+|                    |                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Classes            | `open_wound`, `no_open_wound`                                                                                                                                                                                                                                                                                                                                                                   |
+| Training photos    | 168 with an open wound (5 from a clinic, 139 community photos, 24 openly licensed photos) and 533 without one                                                                                                                                                                                                                                                                                   |
+| Results            | Grouped 5-fold cross-validation, fixed 0.5 threshold: 136 of 168 open wounds found (0.81; 95 % interval 0.74–0.86), 469 of 533 other photos cleared (0.88), 19 % of held-out skin conditions called a wound, precision 0.68. By photo source: openly licensed photos 14 of 24 (0.58), community photos 118 of 139 (0.85), clinic photos 4 of 5                                                  |
+| Held-out test      | On the 100 test photos kept out of training (24 with an open wound), at the 0.5 threshold: 19 of 24 open wounds found (0.79; 95 % interval 0.60–0.91), 69 of 76 other photos cleared (0.91; 0.82–0.95), precision 0.73 (19 of 26). Four of the five missed wounds scored between 0.30 and 0.50. Measured on 18 Dec 2026 and rechecked on 19 Dec 2026; the training run did not save this result |
+| Calibration        | None: the temperature is 1.0, so the confidence shown is the model's raw probability                                                                                                                                                                                                                                                                                                            |
+| How triage uses it | A reliable photo showing an open wound, or an open wound the owner reports, always leads to at least a vet consultation. When the photo check does not confirm an open wound, the photo is never used (reliability 0) and the result comes from the answers and the safety rules; scores from 0.30 up to the 0.5 threshold are shown as "could not tell"                                        |
+| Status             | Research prototype (`validated: false`). Most wound photos were checked by eye by the project, not by a veterinarian; there is no external test set                                                                                                                                                                                                                                             |
+| Details            | [Dataset audit](dataset-audit-and-skin-models.md), sections 5b–5g                                                                                                                                                                                                                                                                                                                               |
 
 ## Intended use
 
@@ -197,6 +198,27 @@ training on real data._ Results on synthetic test images are reported there only
 the method works as designed; they say nothing about real wounds.
 
 ## Known limitations and risks
+
+For the live open-wound check:
+
+- **Weaker on photos like an owner's own.** In cross-validation, openly licensed photos, which look
+  most like an owner's own photos, were found 14 of 24 times (0.58), against 118 of 139 (0.85) for
+  community photos.
+- **Most wound photos come from three sources.** 120 of the 168 open-wound photos come from three
+  injury-detection datasets on Roboflow Universe, so the model may have learned what those photos
+  look like rather than what a wound looks like (not yet tested).
+- **Inconsistent labels for raw sores.** 11 photos labelled dermatitis in their source dataset show
+  raw, red sores on the legs and paws and count as "no open wound" (10 in training, 1 in the test
+  set), while similar raw sores from other sources count as "open wound". The labels come from the
+  source datasets and the project, not a veterinarian.
+- **Unstable near the cut-off.** For two photos that scored between 0.30 and 0.50, mirroring,
+  rotating or resizing the photo moved the score across 0.5, although training already uses random
+  flips, rotations and crops. Partly for this reason, and because four of the five missed test
+  wounds scored in that range, scores from 0.30 up to 0.5 are shown as "could not tell".
+- **Small test set.** The held-out test has only 24 open wounds, so its 95 % interval is wide
+  (0.60–0.91), and there is no external test set.
+
+For the models in general:
 
 - **Small data.** Verified dog and cat wound data is scarce (a few hundred images at best), so
   performance estimates will have wide uncertainty and may not generalise.

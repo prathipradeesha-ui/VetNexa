@@ -233,6 +233,17 @@ ones and 14 of 24 in the openly licensed ones.
 - **Limits, stated plainly:** recall only just clears the rule and its 95 % interval starts at
   0.74; most wound photos are community photos picked by the project, not confirmed by a
   veterinarian; there are only 5 clinic wound photos; and no external test set exists.
+- **Held-out test of the live model (measured 18 Dec 2026, rechecked 19 Dec 2026):** on the 100 test
+  photos kept out of training, 19 of 24 open wounds were found (0.79; 95 % interval 0.60–0.91) and
+  69 of 76 other photos were cleared (0.91; 0.82–0.95), precision 0.73. Four of the five missed
+  wounds scored between 0.30 and 0.50.
+- **Where the wound photos come from:** 120 of the 168 come from three injury-detection datasets on
+  Roboflow Universe, and the openly licensed photos, which look most like an owner's own photos,
+  were found only 14 of 24 times (0.58).
+- **Label conflict:** 11 photos labelled dermatitis in their source dataset show raw, red sores on
+  the legs and paws and count as "no open wound" (10 in training, 1 in the test set), while similar
+  raw sores from other sources count as "open wound". The four photos labelled hot spot were set
+  aside for review, as described in section 5b.
 
 ### 5g. The real-photo model replaces the drawing-based model (14 Dec 2026)
 
@@ -244,11 +255,12 @@ model is now the photo model, with these fixed rules (`triage.py`, `config.py`):
 - **Open wound seen:** the photo counts with its usual reliability, and a reliable open-wound
   photo always recommends a vet (it is in `always_refer`). Calm answers cannot lower it to
   routine care.
-- **No open wound seen:** the photo is **not used** (reliability 0), because the model misses
-  about one wound in five. The result comes from the answers and the safety rules; with no
-  answers it is "unable to assess", never "routine". The guidance says a wound is not ruled out.
-- **Skin problems:** when no open wound is seen and the advisory skin check names a condition,
-  the headline says so; the urgency still comes from the answers.
+- **Open wound not confirmed:** the photo is **not used** (reliability 0), because the model
+  misses about one wound in five. The result comes from the answers and the safety rules; with
+  no answers it is "unable to assess", never "routine". The guidance says a wound is not ruled
+  out, and since 18 Dec 2026 scores from 0.30 up to 0.5 are shown as "could not tell".
+- **Skin problems:** when the photo check does not confirm an open wound and the advisory skin check
+  names a condition, the headline says so; the urgency still comes from the answers.
 - **Unchanged:** emergency signs always give "urgent"; poor or unsuitable photos are rejected.
 
 The app no longer names wound types (cut, bite, burn) from the photo; a possible problem comes
@@ -288,6 +300,8 @@ in the repository as a documented fallback (used only if no open-wound model exi
 - **Consent:** written owner and clinic consent for training on clinical photos.
 - **Wound data:** about 30 animals per wound class.
 - **Skin data:** cat photos, and photos from more cameras, before any skin model can be called validated.
+- **Open-wound labels:** a veterinarian's decision on raw, licked sores and hot spots, so they are labelled the same way everywhere.
+- **Open-wound photos:** more openly licensed close-up photos of leg and paw sores and grazes, then retraining and a new evaluation.
 
 ## Evidence files
 
