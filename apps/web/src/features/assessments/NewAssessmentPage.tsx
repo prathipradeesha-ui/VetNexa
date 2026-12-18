@@ -20,9 +20,9 @@ import {
 import { photoQualityProblems, useAssessmentStatus, useCreateAssessment } from './useAssessments';
 import '../pets/pets.css';
 import './assessments.css';
+import { MAX_UPLOAD_BYTES, shrinkPhoto, TOO_LARGE_MESSAGE } from '../../lib/shrinkPhoto';
 
 const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const MAX_MB = 5;
 
 type Errors = Partial<Record<'petId' | 'photo' | 'understood' | 'answers', string>>;
 
@@ -62,16 +62,17 @@ export function NewAssessmentPage() {
     [preview],
   );
 
-  const onPhoto = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  const onPhoto = async (event: ChangeEvent<HTMLInputElement>) => {
+    const chosen = event.target.files?.[0];
     event.target.value = '';
-    if (!file) return;
-    if (!TYPES.includes(file.type)) {
+    if (!chosen) return;
+    if (!TYPES.includes(chosen.type)) {
       setErrors((e) => ({ ...e, photo: 'Please choose a JPG, PNG or WebP image.' }));
       return;
     }
-    if (file.size > MAX_MB * 1024 * 1024) {
-      setErrors((e) => ({ ...e, photo: `Photos must be ${MAX_MB} MB or smaller.` }));
+    const file = await shrinkPhoto(chosen);
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setErrors((e) => ({ ...e, photo: TOO_LARGE_MESSAGE }));
       return;
     }
     create.reset();
@@ -256,7 +257,7 @@ export function NewAssessmentPage() {
                   id="assessment-photo"
                   label="Photo of the wound"
                   error={errors.photo}
-                  hint={`JPG, PNG or WebP, up to ${MAX_MB} MB`}
+                  hint="JPG, PNG or WebP. Large photos are made smaller."
                 >
                   {/* On phones the first opens the camera straight away; the second the gallery. */}
                   <input
@@ -266,7 +267,7 @@ export function NewAssessmentPage() {
                     accept={TYPES.join(',')}
                     capture="environment"
                     className="sr-only"
-                    onChange={onPhoto}
+                    onChange={(event) => void onPhoto(event)}
                   />
                   <input
                     ref={galleryInput}
@@ -274,7 +275,7 @@ export function NewAssessmentPage() {
                     accept={TYPES.join(',')}
                     className="sr-only"
                     aria-label="Choose a photo from the gallery"
-                    onChange={onPhoto}
+                    onChange={(event) => void onPhoto(event)}
                   />
                   {preview ? (
                     <button

@@ -10,8 +10,7 @@ import { formatDate } from './format';
 import { PetAvatar } from './PetAvatar';
 import { useDeletePet, usePet, usePetPhoto, type Pet } from './usePets';
 import './pets.css';
-
-const MAX_PHOTO_MB = 5;
+import { MAX_UPLOAD_BYTES, shrinkPhoto, TOO_LARGE_MESSAGE } from '../../lib/shrinkPhoto';
 
 export function PetDetailPage() {
   const { petId = '' } = useParams();
@@ -41,17 +40,18 @@ function PetDetail({ pet }: { pet: Pet }) {
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
-  const onFileChosen = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  const onFileChosen = async (event: ChangeEvent<HTMLInputElement>) => {
+    const chosen = event.target.files?.[0];
     event.target.value = ''; // allow choosing the same file again
-    if (!file) return;
+    if (!chosen) return;
     // Quick checks in the browser for instant feedback; the server checks again.
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(chosen.type)) {
       setPhotoError('Please choose a JPG, PNG or WebP image.');
       return;
     }
-    if (file.size > MAX_PHOTO_MB * 1024 * 1024) {
-      setPhotoError(`Photos must be ${MAX_PHOTO_MB} MB or smaller.`);
+    const file = await shrinkPhoto(chosen);
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setPhotoError(TOO_LARGE_MESSAGE);
       return;
     }
     setPhotoError(null);
@@ -104,7 +104,7 @@ function PetDetail({ pet }: { pet: Pet }) {
             accept="image/jpeg,image/png,image/webp"
             className="sr-only"
             id="pet-photo"
-            onChange={onFileChosen}
+            onChange={(event) => void onFileChosen(event)}
             aria-label={`Upload a photo of ${pet.name}`}
             aria-describedby="pet-photo-help"
           />
@@ -128,7 +128,7 @@ function PetDetail({ pet }: { pet: Pet }) {
             </button>
           )}
           <span id="pet-photo-help" className="field__hint">
-            JPG, PNG or WebP, up to {MAX_PHOTO_MB} MB
+            JPG, PNG or WebP. Large photos are made smaller.
           </span>
         </div>
 

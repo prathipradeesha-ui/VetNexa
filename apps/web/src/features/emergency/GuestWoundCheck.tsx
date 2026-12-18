@@ -24,9 +24,9 @@ import { photoQualityProblems } from '../assessments/useAssessments';
 import { useCurrentUser } from '../auth/useAuth';
 import { useEmergencyStatus, useGuestAssessment } from './useEmergency';
 import '../assessments/assessments.css';
+import { MAX_UPLOAD_BYTES, shrinkPhoto, TOO_LARGE_MESSAGE } from '../../lib/shrinkPhoto';
 
 const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const MAX_MB = 5;
 
 /**
  * A wound check result that was not stored: every guest check, and a signed-in check that
@@ -182,14 +182,14 @@ export function GuestWoundCheck({
     [preview],
   );
 
-  const onPhoto = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  const onPhoto = async (event: ChangeEvent<HTMLInputElement>) => {
+    const chosen = event.target.files?.[0];
     event.target.value = '';
-    if (!file) return;
-    if (!TYPES.includes(file.type))
+    if (!chosen) return;
+    if (!TYPES.includes(chosen.type))
       return setErrors({ photo: 'Please choose a JPG, PNG or WebP image.' });
-    if (file.size > MAX_MB * 1024 * 1024)
-      return setErrors({ photo: `Photos must be ${MAX_MB} MB or smaller.` });
+    const file = await shrinkPhoto(chosen);
+    if (file.size > MAX_UPLOAD_BYTES) return setErrors({ photo: TOO_LARGE_MESSAGE });
     check.reset();
     setErrors({});
     setPhoto(file);
@@ -279,7 +279,7 @@ export function GuestWoundCheck({
           capture="environment"
           className="sr-only"
           aria-labelledby="guest-photo-label"
-          onChange={onPhoto}
+          onChange={(event) => void onPhoto(event)}
         />
         <input
           ref={galleryInput}
@@ -288,7 +288,7 @@ export function GuestWoundCheck({
           accept={TYPES.join(',')}
           className="sr-only"
           aria-label="Choose a photo from the gallery"
-          onChange={onPhoto}
+          onChange={(event) => void onPhoto(event)}
         />
         {preview ? (
           <button

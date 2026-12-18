@@ -2,9 +2,9 @@ import { Camera } from 'lucide-react';
 import { useRef, useState, type ChangeEvent } from 'react';
 import { Alert } from './Alert';
 import { Button } from './Button';
+import { MAX_UPLOAD_BYTES, shrinkPhoto, TOO_LARGE_MESSAGE } from '../../lib/shrinkPhoto';
 
 const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const MAX_MB = 5;
 
 interface PhotoPickerProps {
   label: string;
@@ -14,20 +14,20 @@ interface PhotoPickerProps {
 }
 
 /**
- * "Add photo" button with quick checks in the browser (type and size) before uploading.
- * The server validates and re-encodes the image again, so these checks are only for speed.
+ * "Add photo" button with a quick type check in the browser before uploading. Large photos are
+ * made smaller first; the server validates and re-encodes the image again.
  */
 export function PhotoPicker({ label, hasPhoto, uploading, onUpload }: PhotoPickerProps) {
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const onChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  const onChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const chosen = event.target.files?.[0];
     event.target.value = '';
-    if (!file) return;
-    if (!TYPES.includes(file.type)) return setError('Please choose a JPG, PNG or WebP image.');
-    if (file.size > MAX_MB * 1024 * 1024)
-      return setError(`Photos must be ${MAX_MB} MB or smaller.`);
+    if (!chosen) return;
+    if (!TYPES.includes(chosen.type)) return setError('Please choose a JPG, PNG or WebP image.');
+    const file = await shrinkPhoto(chosen);
+    if (file.size > MAX_UPLOAD_BYTES) return setError(TOO_LARGE_MESSAGE);
     setError(null);
     onUpload(file, setError);
   };
@@ -40,7 +40,7 @@ export function PhotoPicker({ label, hasPhoto, uploading, onUpload }: PhotoPicke
         accept={TYPES.join(',')}
         className="sr-only"
         aria-label={label}
-        onChange={onChange}
+        onChange={(event) => void onChange(event)}
       />
       <Button
         variant="secondary"
@@ -51,7 +51,7 @@ export function PhotoPicker({ label, hasPhoto, uploading, onUpload }: PhotoPicke
       >
         <Camera size={16} aria-hidden="true" /> {hasPhoto ? 'Change photo' : 'Add photo'}
       </Button>
-      <span className="field__hint">JPG, PNG or WebP, up to {MAX_MB} MB</span>
+      <span className="field__hint">JPG, PNG or WebP. Large photos are made smaller.</span>
       {error && <Alert tone="error">{error}</Alert>}
     </div>
   );
