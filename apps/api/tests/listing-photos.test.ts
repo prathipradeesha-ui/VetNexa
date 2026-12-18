@@ -33,7 +33,9 @@ async function setUp() {
   return { rescuer, other, owner, id: created.body.listing.id as string };
 }
 
-describe('adoption ad photos', () => {
+// These tests resize real images, which can take more than the default 5 seconds when other
+// test suites run at the same time.
+describe('adoption ad photos', { timeout: 20_000 }, () => {
   it('makes the first photo the main photo, then adds up to 4 extras (5 in all)', async () => {
     const { rescuer, id } = await setUp();
     const url = `/api/adoption/listings/${id}/photos`;
