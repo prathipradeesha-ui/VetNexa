@@ -150,15 +150,29 @@ def test_poor_photo_with_red_flag_is_still_urgent(client):
     assert body["severity"] == "SEVERE" and body["referToVet"]
 
 
-def test_poor_photo_without_red_flags_is_rejected(client):
+def test_poor_photo_with_calm_answers_is_rejected(client):
+    dark = np.full((320, 320, 3), 5, dtype=np.uint8)
+    body = client.post(
+        "/assess",
+        files={"image": ("dark.jpg", encode(dark), "image/jpeg")},
+        data={"answers": json.dumps({**COMPLETE, "signs": ["licking"]})},
+    ).json()
+    assert body["status"] == "REJECTED_QUALITY"
+    assert body["symptoms"]["level"] == "routine"
+    assert body["triage"] is None
+
+
+def test_poor_photo_with_a_reported_open_wound_gives_the_answers_result(client):
+    # A reported open wound always needs a vet, so the owner is not held up by a retake.
     dark = np.full((320, 320, 3), 5, dtype=np.uint8)
     body = client.post(
         "/assess",
         files={"image": ("dark.jpg", encode(dark), "image/jpeg")},
         data={"answers": json.dumps(COMPLETE)},
     ).json()
-    assert body["status"] == "REJECTED_QUALITY"
-    assert body["symptoms"]["level"] == "routine"
+    assert body["predictedClass"] is None  # the photo itself was not used
+    assert body["triage"]["outcome"] == "CONSULT" and body["referToVet"]
+    assert "You reported an open wound, so a vet should check it." in body["triage"]["overrides"]
 
 
 def test_service_rejects_invalid_answers(client, good_image):

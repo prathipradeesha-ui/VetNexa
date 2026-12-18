@@ -13,7 +13,7 @@ from vetnexa_ai.model import build_model
 from vetnexa_ai.ood import OODDetector
 from vetnexa_ai.service import create_app
 from vetnexa_ai.symptoms import evaluate_symptoms, parse_answers
-from vetnexa_ai.triage import fuse, image_evidence, quality_score
+from vetnexa_ai.triage import REPORTED_WOUND_OVERRIDE, fuse, image_evidence, quality_score
 
 from .conftest import encode
 
@@ -452,3 +452,57 @@ def test_answers_only_result_says_what_to_do_for_its_outcome():
     triage, text = explain(probs(laceration=0.8), 0.2, symptoms(**SERIOUS_ANSWERS))
     assert triage["outcome"] == "URGENT"
     assert "Contact or go to a veterinary clinic now." in text["guidance"]
+
+
+# ── An open wound the owner reports ────────────────────────────────────────────────────────
+
+
+def test_a_reported_open_wound_with_calm_answers_needs_a_vet():
+    calm = symptoms(signs=["open_wound"], pain="mild")
+    assert calm["level"] == "routine"  # the answers on their own still score as routine
+    for photo in (None, image(probs(healthy_skin=0.95)), image(probs(laceration=0.8), 1.0, 0.2)):
+        result = fuse(photo, calm)
+        assert result["outcome"] == "CONSULT"
+        assert REPORTED_WOUND_OVERRIDE in result["overrides"]
+
+
+def test_a_reported_open_wound_counts_even_when_most_questions_were_skipped():
+    sparse = evaluate_symptoms(
+        parse_answers({"species": "cat", "redFlags": [], "signs": ["open_wound"]})
+    )
+    assert sparse["completeness"] < 0.5
+    result = fuse(None, sparse)
+    assert result["outcome"] == "CONSULT"
+    assert REPORTED_WOUND_OVERRIDE in result["overrides"]
+
+
+def test_a_reported_open_wound_turns_unable_to_assess_into_a_consultation():
+    sparse = evaluate_symptoms(
+        parse_answers({"species": "dog", "redFlags": [], "signs": ["open_wound"]})
+    )
+    unfamiliar_photo = image(probs(healthy_skin=0.9), quality=0.3, familiarity=0.1)
+    without_wound = evaluate_symptoms(
+        parse_answers({"species": "dog", "redFlags": [], "signs": []})
+    )
+    assert fuse(unfamiliar_photo, without_wound)["outcome"] == "UNABLE"
+    assert fuse(unfamiliar_photo, sparse)["outcome"] == "CONSULT"
+
+
+def test_the_reported_wound_rule_never_lowers_a_result():
+    urgent = fuse(None, symptoms(signs=["open_wound"], redFlags=["collapse"]))
+    assert urgent["outcome"] == "URGENT"
+    serious = fuse(None, symptoms(signs=["open_wound", "pus"], energy="very_low", pain="severe"))
+    assert serious["outcome"] == "URGENT"
+    assert REPORTED_WOUND_OVERRIDE not in serious["overrides"]
+
+
+def test_without_a_reported_wound_nothing_changes():
+    result = fuse(image(probs(healthy_skin=0.95)), symptoms(signs=["itching"]))
+    assert result["outcome"] == "ROUTINE"
+    assert REPORTED_WOUND_OVERRIDE not in result["overrides"]
+
+
+def test_the_photo_only_baseline_ignores_the_answers():
+    result = fuse(image(probs(healthy_skin=0.95)), symptoms(signs=["open_wound"]), "image_only")
+    assert result["outcome"] == "ROUTINE"
+    assert REPORTED_WOUND_OVERRIDE not in result["overrides"]

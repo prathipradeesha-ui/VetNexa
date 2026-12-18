@@ -25,7 +25,10 @@ veterinary attention, or *unable to assess safely* when the overall reliability 
   as routine care – missed urgent cases are the most important error to avoid;
 * a reliable photo of a cut, puncture or infection always recommends a vet;
 * when the evidence is too weak to assess but any input that was used (reliability above 0)
-  points to urgent care, the result is urgent rather than "unable to assess".
+  points to urgent care, the result is urgent rather than "unable to assess";
+* an open wound the owner reports always recommends a vet too, like one the photo confirms,
+  however many other questions were answered: "routine care" and "unable to assess" become a
+  consultation. This is a safety choice made by the project, not a veterinary rule.
 """
 
 from __future__ import annotations
@@ -79,6 +82,9 @@ MIN_RELIABILITY = 0.35
 #: An input at least this reliable limits how far the other input can lower the outcome.
 FLOOR_RELIABILITY = 0.5
 FUSION_MODES = ("reliability", "unweighted", "image_only")
+#: Questionnaire rules that fire when the owner ticks "An open wound or cut".
+REPORTED_WOUND_RULES = frozenset({"open_wound", "open_wound_body"})
+REPORTED_WOUND_OVERRIDE = "You reported an open wound, so a vet should check it."
 
 
 def level_for(risk: float) -> str:
@@ -218,6 +224,17 @@ def fuse(image: dict | None, symptoms: dict | None, mode: str = "reliability") -
             overrides.append(
                 f"Photos showing {CLASS_LABELS[image['topClass']]} always need a veterinarian."
             )
+
+    # An open wound the owner can see is treated like one the photo confirmed. The photo check
+    # misses about one open wound in five, so it can never talk the owner's report down.
+    reported_wound = (
+        mode != "image_only"
+        and symptoms is not None
+        and any(rule["id"] in REPORTED_WOUND_RULES for rule in symptoms.get("rules", ()))
+    )
+    if reported_wound and outcome in ("ROUTINE", "UNABLE"):
+        outcome = "CONSULT"
+        overrides.append(REPORTED_WOUND_OVERRIDE)
 
     return {
         "outcome": outcome,
