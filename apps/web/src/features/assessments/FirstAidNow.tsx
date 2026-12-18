@@ -1,6 +1,7 @@
 import {
   firstAidFromAnswers,
   type OpenWoundCheck,
+  openWoundUnsure,
   type SkinCheck,
   type SymptomAnswers,
 } from '@vetnexa/shared';
@@ -18,7 +19,7 @@ export function FirstAidNow({
 }: {
   answers: SymptomAnswers | null;
   skinCheck: SkinCheck | null;
-  /** The photo's open-wound check: with no wound seen, wound care is not the default. */
+  /** The photo's open-wound check: when it did not confirm a wound, wound care is not the default. */
   woundCheck?: OpenWoundCheck | null;
   /** The final result is urgent: the first aid must not suggest waiting. */
   urgent?: boolean;
@@ -27,7 +28,8 @@ export function FirstAidNow({
     answers,
     skinCheck?.status === 'SUGGESTED',
     urgent,
-    woundCheck?.status === 'NOT_SEEN',
+    // A score close to the threshold could not tell either way: keep wound care.
+    woundCheck?.status === 'NOT_SEEN' && !openWoundUnsure(woundCheck),
   );
   return (
     <section className="first-aid-now" aria-label="First aid until you reach the vet">

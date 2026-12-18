@@ -67,7 +67,7 @@ function InputCard({
 }) {
   const isImage = input.source === 'image';
   const Icon = isImage ? Camera : ClipboardList;
-  // A photo with no weight either showed no clear open wound (never used to lower the urgency)
+  // A photo with no weight either did not confirm an open wound (never used to lower the urgency)
   // or was set aside, so nothing the model said about it is shown as if it counted.
   const setAside = setAsideReason(input);
   const leftOut = setAside !== null;

@@ -147,7 +147,10 @@ def never_reassure(skin: dict) -> dict:
 
 def skin_summary(label: str) -> str:
     """Headline when no open wound was seen but the skin check names a condition."""
-    return f"No open wound was seen. The skin looks most like: {label.lower()}."[:200]
+    return (
+        f"The photo check could not confirm an open wound. The skin looks most like: "
+        f"{label.lower()}."
+    )[:200]
 
 
 def error(status: int, code: str, message: str) -> JSONResponse:

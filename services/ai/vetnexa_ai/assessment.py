@@ -35,7 +35,14 @@ from .preprocessing import eval_transform
 from .quality import check_quality, decode_image
 from .suitability import NOT_SUITABLE, SuitabilityChecker
 from .symptoms import Answers, evaluate_symptoms
-from .triage import RANK, fuse, image_evidence, quality_score
+from .triage import (
+    NO_WOUND_SEEN_NOTE,
+    RANK,
+    WOUND_UNSURE_NOTE,
+    fuse,
+    image_evidence,
+    quality_score,
+)
 
 
 def apply_safety_rules(probabilities: dict[str, float], rules: SafetyRules = SAFETY) -> dict:
@@ -265,14 +272,28 @@ def describe(
     else:
         # Not urgent from emergency signs and not "unable", with no usable photo: the answers
         # decided. The left-out photo's own advice is never shown, because it did not count.
-        no_wound_seen = image_input is not None and any(
-            "no open wound was clearly seen" in note for note in image_input["notes"]
-        )
-        summary = (
-            "No open wound was clearly seen in the photo, so this result is based on your answers."
-            if no_wound_seen
-            else "The photo was not used, so this result is based only on your answers."
-        )
+        notes = image_input["notes"] if image_input is not None else []
+        photo_unsure = WOUND_UNSURE_NOTE in notes
+        not_confirmed = photo_unsure or NO_WOUND_SEEN_NOTE in notes
+        # Never lead with the photo's negative answer when the owner says there is a wound.
+        reported_wound = answers is not None and "open_wound" in (answers.signs or ())
+        if not_confirmed and reported_wound:
+            summary = (
+                "You reported an open wound. The photo check could not confirm it, so this "
+                "result is based on your answers."
+            )
+        elif photo_unsure:
+            summary = (
+                "The photo check could not tell whether this is an open wound, so this result is "
+                "based on your answers."
+            )
+        elif not_confirmed:
+            summary = (
+                "The photo check could not confirm an open wound, so this result is based on your "
+                "answers."
+            )
+        else:
+            summary = "The photo was not used, so this result is based only on your answers."
         guidance = (
             f"{photo_not_used or PHOTO_NOT_USED} Your answers suggest "
             f"{OUTCOME_NEED[outcome]}. {OUTCOME_ACTION[outcome]}"

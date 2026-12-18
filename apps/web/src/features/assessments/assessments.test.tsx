@@ -611,7 +611,8 @@ describe('wound check result', () => {
     )!;
     // Item 1: the photo was assessed; the negative result was not used to lower the urgency.
     expect(within(why).getByText('assessed, not used to lower urgency')).toBeInTheDocument();
-    expect(within(why).getByText(/no open wound was clearly detected/)).toBeInTheDocument();
+    // An older saved result still uses the old note wording and is still recognised.
+    expect(within(why).getByText(/could not confirm an open wound/)).toBeInTheDocument();
     expect(within(why).queryByText(/photo was not used/i)).not.toBeInTheDocument();
     // Item 2: no risk number that could read as "safe".
     expect(within(why).queryByText(/Combined risk/)).not.toBeInTheDocument();
@@ -891,7 +892,7 @@ describe('wound check result', () => {
     const panel = (await screen.findByRole('heading', { name: /Open-wound check/ })).closest(
       'section',
     )!;
-    expect(within(panel).getByText('No open wound clearly seen')).toBeInTheDocument();
+    expect(within(panel).getByText('Open wound not confirmed')).toBeInTheDocument();
     expect(within(panel).queryByText(/12%/)).not.toBeInTheDocument();
     expect(within(panel).getByText(/does not rule one out/)).toBeInTheDocument();
     // "No open wound seen" is never listed as a possible problem.

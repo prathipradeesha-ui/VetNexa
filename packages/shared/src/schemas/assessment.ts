@@ -50,7 +50,7 @@ export const WOUND_CLASS_LABELS: Record<string, string> = {
   healthy_skin: 'No obvious wound',
   // The live photo model, trained on real dog and cat photos.
   open_wound: 'Open wound',
-  no_open_wound: 'No clear open wound',
+  no_open_wound: 'Open wound not confirmed',
 };
 
 export const SEVERITY_LABELS: Record<WoundSeverity, string> = {
@@ -132,7 +132,7 @@ export interface SkinCheck {
  * triage and never reassures: "not seen" does not rule out a wound.
  */
 export interface OpenWoundCheck {
-  /** OPEN_WOUND: the photo looks like an open wound. NOT_SEEN: none clearly seen. UNFAMILIAR: unlike the training photos. */
+  /** OPEN_WOUND: the photo looks like an open wound. NOT_SEEN: an open wound was not confirmed (never "no wound"). UNFAMILIAR: unlike the training photos. */
   status: 'OPEN_WOUND' | 'NOT_SEEN' | 'UNFAMILIAR';
   /** Calibrated probability of an open wound; null when UNFAMILIAR. */
   probability: number | null;
@@ -142,6 +142,34 @@ export interface OpenWoundCheck {
   /** False: the model has not passed an external or veterinary validation test. */
   validated: boolean;
 }
+
+/**
+ * Open-wound scores from this value up to the threshold mean the check could not tell, not that
+ * it saw no wound: on the live model's own held-out test photos, 4 of its 5 missed open wounds
+ * scored 0.30-0.50. Wording only; the threshold and the triage are unchanged. Kept in step with
+ * OPEN_WOUND_UNSURE_FROM in services/ai/vetnexa_ai/config.py (a test checks this).
+ */
+export const OPEN_WOUND_UNSURE_FROM = 0.3;
+
+/** The photo check could not tell either way: "not confirmed", with a score close to the threshold. */
+export function openWoundUnsure(check: OpenWoundCheck | null | undefined): boolean {
+  return (
+    check?.status === 'NOT_SEEN' &&
+    check.probability !== null &&
+    check.probability >= OPEN_WOUND_UNSURE_FROM &&
+    check.probability < check.threshold
+  );
+}
+
+/**
+ * Words that mark the AI's note for a photo whose open-wound answer was not confirmed, so it
+ * counted for nothing. The last one is the wording of older saved results.
+ */
+export const PHOTO_NOT_CONFIRMED_MARKERS = [
+  'could not confirm an open wound',
+  'could not tell whether this is an open wound',
+  'no open wound was clearly seen',
+] as const;
 
 export interface WoundAssessmentResult {
   id: string;

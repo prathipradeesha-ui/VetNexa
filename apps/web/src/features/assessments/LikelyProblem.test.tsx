@@ -140,6 +140,17 @@ describe('woundCheckForReport', () => {
     expect(summary).toMatch(/Possible problem: open wound not ruled out \(photo check not sure\)/);
   });
 
+  it('reports a close call as an open wound not ruled out', () => {
+    const closeCall = { ...woundSeen, status: 'NOT_SEEN', probability: 0.36 } as OpenWoundCheck;
+    const { summary } = woundCheckForReport({
+      triage: 'ROUTINE',
+      woundCheck: closeCall,
+      skinCheck: null,
+      answers: null,
+    } as GuestAssessmentResult);
+    expect(summary).toMatch(/Possible problem: open wound not ruled out \(photo check not sure\)/);
+  });
+
   it('does not report a found wound when the result could not be assessed safely', () => {
     const { summary } = woundCheckForReport(result('UNABLE'));
     expect(summary).toMatch(/Possible problem: open wound not ruled out \(photo check not sure\)/);

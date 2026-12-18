@@ -51,7 +51,9 @@ def test_headline_names_the_skin_condition(good_image):
     skin = FixedSkin("SUGGESTED", "ringworm", "Ringworm")
     plain = post(TestClient(create_app(no_wound_assessor())), good_image)
     body = post(TestClient(create_app(no_wound_assessor(), skin=skin)), good_image)
-    assert body["summary"] == "No open wound was seen. The skin looks most like: ringworm."
+    assert body["summary"] == (
+        "The photo check could not confirm an open wound. The skin looks most like: ringworm."
+    )
     # Only the headline changes; the urgency stays the same.
     assert body["triage"] == plain["triage"]
 

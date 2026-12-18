@@ -53,7 +53,7 @@ export function followUpPlan(
       return {
         reason:
           photoSetAside(result.triageDetails) === 'no_wound_seen'
-            ? 'No open wound was clearly seen in the photo, but that cannot rule a problem out, so your answers decide the result. A few quick answers can turn “unable to assess” into real advice.'
+            ? 'The photo check could not confirm an open wound, but that cannot rule a problem out, so your answers decide the result. A few quick answers can turn “unable to assess” into real advice.'
             : 'The photo could not be used for this check, so your answers decide the result. A few quick answers can turn “unable to assess” into real advice.',
         questions: ['bodyLocation', 'duration', 'cause', 'signs', 'pain'],
       };

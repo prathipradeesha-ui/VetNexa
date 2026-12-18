@@ -1,5 +1,6 @@
 import {
   likelyProblemFromAnswers,
+  openWoundUnsure,
   TRIAGE_OUTCOME_LABELS,
   type GuestAssessmentResult,
   type TriageOutcome,
@@ -17,6 +18,7 @@ export function woundCheckForReport(result: GuestAssessmentResult): AttachedWoun
       (result.triage === 'ROUTINE' || result.triage === 'UNABLE'
         ? 'Open wound not ruled out (photo check not sure)'
         : 'Open wound')) ||
+    (openWoundUnsure(result.woundCheck) && 'Open wound not ruled out (photo check not sure)') ||
     (result.skinCheck?.status === 'SUGGESTED' && result.skinCheck.label) ||
     likelyProblemFromAnswers(result.answers)?.label ||
     null;

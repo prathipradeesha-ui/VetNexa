@@ -1,17 +1,17 @@
-import type { OpenWoundCheck } from '@vetnexa/shared';
+import { openWoundUnsure, type OpenWoundCheck } from '@vetnexa/shared';
 import { ScanSearch } from 'lucide-react';
 import { matchStrength, MODEL_SCORE_NOTE } from './AssessmentBits';
 
 const STATUS_TEXT = {
   OPEN_WOUND: 'Looks like an open wound',
-  NOT_SEEN: 'No open wound clearly seen',
+  NOT_SEEN: 'Open wound not confirmed',
   UNFAMILIAR: 'No answer',
 } as const;
 
 /**
  * Advisory open-wound check from the model trained on real dog and cat photos. It is shown below
- * the triage and never changes it. "Not seen" shows no percentage, so it never reads as
- * reassurance. Hidden when no check was made (older results, no model, poor photo).
+ * the triage and never changes it. "Not confirmed" shows no percentage, so it never reads as
+ * reassurance; a score close to the threshold says the check could not tell. Hidden when no check was made (older results, no model, poor photo).
  */
 export function OpenWoundCheckPanel({ woundCheck }: { woundCheck?: OpenWoundCheck | null }) {
   if (!woundCheck) return null;
@@ -25,7 +25,9 @@ export function OpenWoundCheckPanel({ woundCheck }: { woundCheck?: OpenWoundChec
       <p className="skin-check__status">
         <span>Photo check</span>
         <strong>
-          {STATUS_TEXT[woundCheck.status]}
+          {openWoundUnsure(woundCheck)
+            ? 'Could not tell (close to the cut-off)'
+            : STATUS_TEXT[woundCheck.status]}
           {woundCheck.status === 'OPEN_WOUND' &&
             woundCheck.probability !== null &&
             ` (${matchStrength(woundCheck.probability)})`}

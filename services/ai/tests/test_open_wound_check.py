@@ -12,6 +12,7 @@ from vetnexa_ai.open_wound_check import (
     NOT_SEEN_ADVICE,
     SEEN_ADVICE,
     THRESHOLD,
+    UNSURE_ADVICE,
     OpenWoundChecker,
 )
 from vetnexa_ai.quality import decode_image
@@ -28,12 +29,14 @@ def assessor():
     return Assessor(model, list(CLASSES), 1.0, "wound-test-1", demo=True)
 
 
-def fixed_checker(open_wound: bool, ood=None) -> OpenWoundChecker:
-    """A checker whose model always gives the same, very confident answer."""
+def fixed_checker(open_wound: bool, ood=None, margin: float = 5.0) -> OpenWoundChecker:
+    """A checker whose model always gives the same answer; a small margin is close to 0.5."""
     model = build_model(len(OPEN_WOUND_CLASSES), pretrained=False).eval()
     with torch.no_grad():
         model.head[-1].weight.zero_()
-        model.head[-1].bias.copy_(torch.tensor([-5.0, 5.0] if open_wound else [5.0, -5.0]))
+        model.head[-1].bias.copy_(
+            torch.tensor([-margin, margin] if open_wound else [margin, -margin])
+        )
     return OpenWoundChecker(model, OPEN_WOUND_CLASSES, 1.0, "open-wound-test", ood)
 
 
@@ -59,6 +62,16 @@ def test_no_wound_seen_never_reassures(good_image):
     assert result["advice"] == NOT_SEEN_ADVICE
     assert "does not rule one out" in result["advice"]
     assert "healthy" not in result["advice"].lower()
+    assert "could not confirm" in result["advice"]
+
+
+def test_a_score_close_to_the_threshold_could_not_tell(good_image):
+    result = fixed_checker(False, margin=0.3).check(decode_image(encode(good_image)))
+    assert result["status"] == "NOT_SEEN"  # the 0.5 threshold is unchanged
+    assert 0.3 <= result["probability"] < THRESHOLD
+    assert result["advice"] == UNSURE_ADVICE
+    assert "could not tell" in result["advice"]
+    assert "treat it as one" in result["advice"]
 
 
 def test_unfamiliar_photo_gives_no_answer(good_image):

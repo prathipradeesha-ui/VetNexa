@@ -19,6 +19,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from .config import OPEN_WOUND_UNSURE_FROM
 from .model import load_checkpoint
 from .ood import OODDetector
 from .preprocessing import eval_transform
@@ -33,8 +34,14 @@ SEEN_ADVICE = (
     "ask a vet to check it, especially if it is deep, bleeding, swollen or smells bad."
 )
 NOT_SEEN_ADVICE = (
-    "The check did not clearly see an open wound in this photo. This does not rule one out: it "
+    "The check could not confirm an open wound in this photo. This does not rule one out: it "
     "misses about one open wound in five. Trust what you see, and ask a vet if you are worried."
+)
+#: A NOT_SEEN score close to the threshold (OPEN_WOUND_UNSURE_FROM up to 0.5): could not tell.
+UNSURE_ADVICE = (
+    "The check could not tell whether this photo shows an open wound: its score was close to the "
+    "cut-off. If you can see a wound, treat it as one: keep it clean, stop your pet licking it "
+    "and ask a vet to check it."
 )
 UNFAMILIAR_ADVICE = (
     "This photo looks different from the photos the check learned from, so it gives no answer. "
@@ -99,5 +106,5 @@ class OpenWoundChecker:
             **base,
             "status": "NOT_SEEN",
             "probability": round(probability, 4),
-            "advice": NOT_SEEN_ADVICE,
+            "advice": UNSURE_ADVICE if probability >= OPEN_WOUND_UNSURE_FROM else NOT_SEEN_ADVICE,
         }

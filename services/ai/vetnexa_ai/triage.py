@@ -32,7 +32,7 @@ from __future__ import annotations
 
 import math
 
-from .config import CLASS_LABELS, SAFETY, QualityThresholds
+from .config import CLASS_LABELS, OPEN_WOUND_UNSURE_FROM, SAFETY, QualityThresholds
 from .symptoms import questionnaire
 
 #: Expected urgency of each wound class (0 = none, 1 = emergency). Clinical draft values.
@@ -49,11 +49,18 @@ CLASS_RISK: dict[str, float] = {
     "no_open_wound": 0.05,
 }
 
-#: Note for a photo of the open-wound model that showed no clear wound. It contains "not used"
-#: so the result explains that the photo did not count.
+#: Note for a photo of the open-wound model that did not show a clear wound. It contains "not
+#: used" so the result explains that the photo did not count. It never says "no open wound": the
+#: check misses about one wound in five. The web recognises these notes by their opening words
+#: (PHOTO_NOT_CONFIRMED_MARKERS in packages/shared/src/schemas/assessment.ts).
 NO_WOUND_SEEN_NOTE = (
-    "The photo was assessed and no open wound was clearly seen. The check can miss wounds, so "
-    "this was not used to lower the urgency; it does not rule a wound out."
+    "The photo check could not confirm an open wound. It can miss wounds, so this was not used "
+    "to lower the urgency; it does not rule a wound out."
+)
+#: The same, for a score close to the 0.5 threshold (OPEN_WOUND_UNSURE_FROM up to 0.5).
+WOUND_UNSURE_NOTE = (
+    "The photo check could not tell whether this is an open wound: its score was close to the "
+    "cut-off. It was not used to lower the urgency; if you can see a wound, treat it as one."
 )
 
 OUTCOMES = ("ROUTINE", "CONSULT", "URGENT", "UNABLE")
@@ -123,7 +130,8 @@ def image_evidence(
     no_wound_seen = top == "no_open_wound"
     if no_wound_seen and not unfamiliar:
         reliability = 0.0
-        notes.append(NO_WOUND_SEEN_NOTE)
+        unsure = probabilities.get("open_wound", 0.0) >= OPEN_WOUND_UNSURE_FROM
+        notes.append(WOUND_UNSURE_NOTE if unsure else NO_WOUND_SEEN_NOTE)
     if certainty < 0.5 and not no_wound_seen:
         notes.append(
             "The model is unsure whether this is an open wound."

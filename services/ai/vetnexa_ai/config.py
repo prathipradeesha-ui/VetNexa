@@ -27,8 +27,14 @@ CLASS_LABELS: dict[str, str] = {
     "healthy_skin": "no obvious wound",
     # The two classes of the open-wound model trained on real photos (open_wound_check.py).
     "open_wound": "an open wound",
-    "no_open_wound": "no clear open wound",
+    "no_open_wound": "no confirmed open wound",
 }
+
+#: Open-wound scores from this value up to the 0.5 threshold are "could not tell", not "not
+#: seen". On the live model's own held-out test photos, 4 of its 5 missed open wounds scored
+#: 0.30-0.50 (with 8 photos without a wound in the same range). Wording only: the 0.5 threshold
+#: and the triage are unchanged. Kept in step with packages/shared/src/schemas/assessment.ts.
+OPEN_WOUND_UNSURE_FROM = 0.30
 
 #: Class names of the open-wound model, which is the live photo model.
 OPEN_WOUND_CLASSES: tuple[str, ...] = ("no_open_wound", "open_wound")
@@ -78,8 +84,8 @@ GUIDANCE: dict[str, str] = {
         "go now if it is deep, gaping, bleeding heavily or your pet is in a lot of pain."
     ),
     "no_open_wound": (
-        "No open wound was clearly seen in the photo. This does not rule one out: the photo "
-        "check misses about one open wound in five. Trust what you see, and consult a vet if "
+        "The photo check could not confirm an open wound. This does not rule one out: the "
+        "photo check misses about one open wound in five. Trust what you see, and consult a vet if "
         "your pet is in pain, limping or licking one area."
     ),
 }

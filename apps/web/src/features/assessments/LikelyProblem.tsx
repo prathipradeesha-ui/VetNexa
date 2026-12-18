@@ -1,5 +1,6 @@
 import {
   likelyProblemFromAnswers,
+  openWoundUnsure,
   type OpenWoundCheck,
   type SkinCheck,
   type SymptomAnswers,
@@ -12,7 +13,8 @@ import { Stethoscope } from 'lucide-react';
  * skin condition), and what the owner's answers point to. Each line says where it comes from;
  * none is a diagnosis. "No open wound seen" is never listed, because it could reassure.
  * When the result is routine care or unable to assess, the photo check was too unsure to rely
- * on, so a wound from the photo is shown as possible, never as found.
+ * on, so a wound from the photo is shown as possible, never as found. A score close to the
+ * threshold (the check could not tell) is shown as a possible wound too.
  */
 /**
  * Whether the owner answered anything. A photo-only check still sends an answers record, with
@@ -39,8 +41,9 @@ export function LikelyProblem({
   const fromAnswers = likelyProblemFromAnswers(answers);
   const fromSkin = skinCheck?.status === 'SUGGESTED' && skinCheck.label ? skinCheck.label : null;
   const woundSeen = woundCheck?.status === 'OPEN_WOUND';
-  const woundUnsure = woundSeen && (triage === 'ROUTINE' || triage === 'UNABLE');
-  const fromPhoto = woundSeen || fromSkin;
+  const photoUnsure = openWoundUnsure(woundCheck);
+  const woundUnsure = (woundSeen && (triage === 'ROUTINE' || triage === 'UNABLE')) || photoUnsure;
+  const fromPhoto = woundSeen || photoUnsure || fromSkin;
 
   return (
     <div className="likely-problem" role="note" aria-label="Possible problem">
@@ -58,9 +61,11 @@ export function LikelyProblem({
             <strong>Possible open wound</strong>{' '}
             <span className="field__hint">
               from the photo (open-wound check).{' '}
-              {triage === 'UNABLE'
-                ? 'The check was not sure enough to rely on, so this could not be assessed safely.'
-                : 'The check was not sure, so your answers decided the result.'}{' '}
+              {photoUnsure
+                ? 'The check could not tell either way.'
+                : triage === 'UNABLE'
+                  ? 'The check was not sure enough to rely on, so this could not be assessed safely.'
+                  : 'The check was not sure, so your answers decided the result.'}{' '}
               If you can see an open wound, contact a vet.
             </span>
           </p>
