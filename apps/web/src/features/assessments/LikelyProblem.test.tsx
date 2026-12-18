@@ -101,6 +101,30 @@ describe('LikelyProblem with nothing found', () => {
   });
 });
 
+describe('LikelyProblem with an emergency sign', () => {
+  it('names the emergency sign instead of saying the problem is unknown', () => {
+    const answers = {
+      redFlags: ['collapse'],
+      bodyLocation: null,
+      duration: null,
+      cause: null,
+      signs: [],
+      appetite: null,
+      energy: null,
+      pain: null,
+      notSure: [],
+    } as unknown as SymptomAnswers;
+    const noWound = { ...woundSeen, status: 'NOT_SEEN' } as OpenWoundCheck;
+    render(
+      <LikelyProblem answers={answers} skinCheck={null} woundCheck={noWound} triage="URGENT" />,
+    );
+    const box = screen.getByRole('note', { name: 'Possible problem' });
+    expect(within(box).getByText('Collapse')).toBeInTheDocument();
+    expect(box).toHaveTextContent(/collapsed or is not responding normally/);
+    expect(box).not.toHaveTextContent(/cannot tell what the problem is/);
+  });
+});
+
 describe('woundCheckForReport', () => {
   const result = (triage: GuestAssessmentResult['triage']) =>
     ({ triage, woundCheck: woundSeen, skinCheck: null, answers: null }) as GuestAssessmentResult;

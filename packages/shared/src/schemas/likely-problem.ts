@@ -21,6 +21,24 @@ export function likelyProblemFromAnswers(
   const signs = new Set(answers.signs ?? []);
   const cause = answers.cause;
 
+  if (flags.has('breathing_difficulty')) {
+    return { label: 'Breathing difficulty', reason: 'You reported trouble breathing.' };
+  }
+  if (flags.has('collapse')) {
+    return {
+      label: 'Collapse',
+      reason: 'You reported that your pet collapsed or is not responding normally.',
+    };
+  }
+  if (flags.has('seizure')) {
+    return { label: 'Seizure (fit)', reason: 'You reported a seizure.' };
+  }
+  if (flags.has('rapid_swelling')) {
+    return {
+      label: 'Fast swelling or possible snake bite',
+      reason: 'You reported fast swelling of the face or throat, or a possible snake bite.',
+    };
+  }
   if (flags.has('deep_or_penetrating')) {
     return { label: 'Deep or penetrating wound', reason: 'You reported a very deep wound.' };
   }
