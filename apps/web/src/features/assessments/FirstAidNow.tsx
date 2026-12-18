@@ -1,4 +1,9 @@
-import { firstAidFromAnswers, type SkinCheck, type SymptomAnswers } from '@vetnexa/shared';
+import {
+  firstAidFromAnswers,
+  type OpenWoundCheck,
+  type SkinCheck,
+  type SymptomAnswers,
+} from '@vetnexa/shared';
 import { Ban, HeartPulse } from 'lucide-react';
 
 /**
@@ -8,14 +13,22 @@ import { Ban, HeartPulse } from 'lucide-react';
 export function FirstAidNow({
   answers,
   skinCheck,
+  woundCheck,
   urgent = false,
 }: {
   answers: SymptomAnswers | null;
   skinCheck: SkinCheck | null;
+  /** The photo's open-wound check: with no wound seen, wound care is not the default. */
+  woundCheck?: OpenWoundCheck | null;
   /** The final result is urgent: the first aid must not suggest waiting. */
   urgent?: boolean;
 }) {
-  const advice = firstAidFromAnswers(answers, skinCheck?.status === 'SUGGESTED', urgent);
+  const advice = firstAidFromAnswers(
+    answers,
+    skinCheck?.status === 'SUGGESTED',
+    urgent,
+    woundCheck?.status === 'NOT_SEEN',
+  );
   return (
     <section className="first-aid-now" aria-label="First aid until you reach the vet">
       <h4 className="first-aid-now__title">

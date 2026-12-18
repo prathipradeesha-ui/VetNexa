@@ -87,6 +87,7 @@ export function AssessmentResultPage() {
             answers={result.answers}
             skinCheck={result.skinCheck}
             woundCheck={result.woundCheck}
+            triage={result.triage}
           />
 
           {!uncertain && photoUsed && (
@@ -116,6 +117,7 @@ export function AssessmentResultPage() {
           <FirstAidNow
             answers={result.answers}
             skinCheck={result.skinCheck}
+            woundCheck={result.woundCheck}
             urgent={result.triage === 'URGENT'}
           />
 

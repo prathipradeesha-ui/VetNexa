@@ -68,6 +68,7 @@ export function GuestResult({
           answers={result.answers}
           skinCheck={result.skinCheck}
           woundCheck={result.woundCheck}
+          triage={result.triage}
         />
         {result.status === 'ASSESSED' &&
           result.confidence !== null &&
@@ -82,6 +83,7 @@ export function GuestResult({
         <FirstAidNow
           answers={result.answers}
           skinCheck={result.skinCheck}
+          woundCheck={result.woundCheck}
           urgent={result.triage === 'URGENT'}
         />
         {result.referToVet && result.triage !== 'URGENT' && result.triage !== 'CONSULT' && (

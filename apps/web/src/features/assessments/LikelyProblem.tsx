@@ -3,6 +3,7 @@ import {
   type OpenWoundCheck,
   type SkinCheck,
   type SymptomAnswers,
+  type TriageOutcome,
 } from '@vetnexa/shared';
 import { Stethoscope } from 'lucide-react';
 
@@ -10,19 +11,35 @@ import { Stethoscope } from 'lucide-react';
  * "Possible problem" under the triage outcome: what the photo checks found (an open wound, or a
  * skin condition), and what the owner's answers point to. Each line says where it comes from;
  * none is a diagnosis. "No open wound seen" is never listed, because it could reassure.
+ * When the result is routine care, the photo check was unsure and the answers outweighed it, so
+ * a wound from the photo is shown as possible, never as found.
  */
+/**
+ * Whether the owner answered anything. A photo-only check still sends an answers record, with
+ * every question empty, so its existence alone does not mean anything was described.
+ */
+export function describedAnything(answers: SymptomAnswers | null | undefined): boolean {
+  if (!answers) return false;
+  return Object.values(answers).some((value) =>
+    Array.isArray(value) ? value.length > 0 : value !== null && value !== undefined,
+  );
+}
+
 export function LikelyProblem({
   answers,
   skinCheck,
   woundCheck,
+  triage,
 }: {
   answers: SymptomAnswers | null;
   skinCheck: SkinCheck | null;
   woundCheck?: OpenWoundCheck | null;
+  triage?: TriageOutcome;
 }) {
   const fromAnswers = likelyProblemFromAnswers(answers);
   const fromSkin = skinCheck?.status === 'SUGGESTED' && skinCheck.label ? skinCheck.label : null;
   const woundSeen = woundCheck?.status === 'OPEN_WOUND';
+  const woundUnsure = woundSeen && triage === 'ROUTINE';
   const fromPhoto = woundSeen || fromSkin;
 
   return (
@@ -30,10 +47,19 @@ export function LikelyProblem({
       <Stethoscope size={20} aria-hidden="true" className="likely-problem__icon" />
       <div>
         <span className="likely-problem__title">Possible problem</span>
-        {woundSeen && (
+        {woundSeen && !woundUnsure && (
           <p className="likely-problem__line">
             <strong>Open wound</strong>{' '}
             <span className="field__hint">from the photo (open-wound check)</span>
+          </p>
+        )}
+        {woundUnsure && (
+          <p className="likely-problem__line">
+            <strong>Possible open wound</strong>{' '}
+            <span className="field__hint">
+              from the photo (open-wound check). The check was not sure, so your answers decided the
+              result. If you can see an open wound, contact a vet.
+            </span>
           </p>
         )}
         {fromSkin && (
@@ -50,7 +76,9 @@ export function LikelyProblem({
         )}
         {!fromPhoto && !fromAnswers && (
           <p className="likely-problem__line field__hint">
-            VetNexa cannot tell what the problem is from this photo, and no symptoms were described.
+            {describedAnything(answers)
+              ? 'VetNexa cannot tell what the problem is from this photo or your answers.'
+              : 'VetNexa cannot tell what the problem is from this photo, and no symptoms were described.'}{' '}
             A vet can examine it.
           </p>
         )}

@@ -25,13 +25,17 @@ export const URGENT_STEP = 'Go to a vet now: the result is urgent, so do not wai
 /**
  * First aid for what the owner reported. When the final result is urgent, any "see a vet
  * within a day" timing is replaced, so the first aid never suggests waiting.
+ *
+ * ``noWoundSeen``: the photo check saw no open wound. Wound care is then shown only when the
+ * owner reported a wound, bleeding or an injury; otherwise general steps are given.
  */
 export function firstAidFromAnswers(
   answers: SymptomAnswers | null | undefined,
   skinSuggested = false,
   urgent = false,
+  noWoundSeen = false,
 ): FirstAidAdvice {
-  const advice = chooseFirstAid(answers, skinSuggested);
+  const advice = chooseFirstAid(answers, skinSuggested, noWoundSeen);
   if (!urgent) return advice;
   const waits = (step: string) => /^See a vet/.test(step);
   if (advice.steps.some(waits)) {
@@ -42,9 +46,27 @@ export function firstAidFromAnswers(
   return saysNow ? advice : { ...advice, steps: [URGENT_STEP, ...advice.steps] };
 }
 
+/** General steps when no wound was seen in the photo and none was reported. */
+export const GENERAL_FIRST_AID: FirstAidAdvice = {
+  title: 'Until a vet can check',
+  steps: [
+    'Keep your pet calm and stop it licking or scratching the area (a cone helps).',
+    'Take a clear photo each day, so you and the vet can see whether it changes.',
+    'See a vet if it gets worse, bleeds, swells, smells or your pet seems unwell.',
+  ],
+  avoid: [
+    'Do not use human creams or medicines on your pet.',
+    'Do not give human painkillers: many are poisonous to dogs and cats.',
+  ],
+};
+
+/** Causes that mean an injury, so wound care stays relevant. */
+const INJURY_CAUSES = new Set(['accident', 'sharp_object', 'surgery', 'bite_fight']);
+
 function chooseFirstAid(
   answers: SymptomAnswers | null | undefined,
   skinSuggested: boolean,
+  noWoundSeen = false,
 ): FirstAidAdvice {
   const flags = new Set(answers?.redFlags ?? []);
   const signs = new Set(answers?.signs ?? []);
@@ -179,6 +201,9 @@ function chooseFirstAid(
       ],
     };
   }
+  const woundReported =
+    signs.has('open_wound') || signs.has('bleeding') || (cause ? INJURY_CAUSES.has(cause) : false);
+  if (noWoundSeen && !woundReported) return GENERAL_FIRST_AID;
   return {
     title: 'Caring for the wound until you see a vet',
     steps: [

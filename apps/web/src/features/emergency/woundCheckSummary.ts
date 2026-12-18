@@ -13,7 +13,10 @@ export interface AttachedWoundCheck {
 /** The wound check in one line for a rescue report: the triage outcome and the possible problem. */
 export function woundCheckForReport(result: GuestAssessmentResult): AttachedWoundCheck {
   const problem =
-    (result.woundCheck?.status === 'OPEN_WOUND' && 'Open wound') ||
+    (result.woundCheck?.status === 'OPEN_WOUND' &&
+      (result.triage === 'ROUTINE'
+        ? 'Open wound not ruled out (photo check not sure)'
+        : 'Open wound')) ||
     (result.skinCheck?.status === 'SUGGESTED' && result.skinCheck.label) ||
     likelyProblemFromAnswers(result.answers)?.label ||
     null;

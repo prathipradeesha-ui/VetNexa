@@ -44,6 +44,38 @@ describe('firstAidFromAnswers', () => {
     expect(advice.avoid.join(' ')).toMatch(/hydrogen peroxide/);
   });
 
+  it('gives general steps, not wound care, when the photo saw no wound and none was reported', () => {
+    const advice = firstAidFromAnswers(answers({ cause: 'none_noticed' }), false, false, true);
+    expect(advice.title).toBe('Until a vet can check');
+    expect(advice.steps.join(' ')).not.toMatch(/wound/);
+    expect(advice.steps.join(' ')).toMatch(/See a vet if it gets worse/);
+    expect(firstAidFromAnswers(null, false, false, true).title).toBe('Until a vet can check');
+  });
+
+  it('keeps wound care when no wound was seen but the owner reported one or an injury', () => {
+    const noWound = (extra: Partial<SymptomAnswers>) =>
+      firstAidFromAnswers(answers(extra), false, false, true).title;
+    expect(noWound({ signs: ['open_wound'] } as Partial<SymptomAnswers>)).toMatch(
+      /Caring for the wound/,
+    );
+    expect(noWound({ signs: ['bleeding'] } as Partial<SymptomAnswers>)).toMatch(
+      /Caring for the wound/,
+    );
+    expect(noWound({ cause: 'accident' })).toMatch(/Caring for the wound/);
+    expect(noWound({ cause: 'sharp_object' })).toMatch(/Caring for the wound/);
+  });
+
+  it('keeps skin advice when no wound was seen and skin signs were reported', () => {
+    const skin = answers({ signs: ['itching'] } as Partial<SymptomAnswers>);
+    expect(firstAidFromAnswers(skin, false, false, true).title).toBe('Skin problem');
+  });
+
+  it('says to see a vet now with the general steps when the result is urgent', () => {
+    const steps = firstAidFromAnswers(null, false, true, true).steps;
+    expect(steps).toContain(URGENT_STEP);
+    expect(steps.join(' ')).not.toMatch(/See a vet if it gets worse/);
+  });
+
   it('never suggests waiting a day when the final result is urgent', () => {
     const bite = answers({ cause: 'bite_fight', signs: ['pus'] } as Partial<SymptomAnswers>);
     expect(firstAidFromAnswers(bite).steps.join(' ')).toMatch(/within a day/);
