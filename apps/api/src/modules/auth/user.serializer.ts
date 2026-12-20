@@ -20,6 +20,8 @@ export function toPublicUser(user: User & { vetProfile?: VetProfile | null }) {
     mustChangePassword: user.mustChangePassword,
     /** Emails about consultations and care reminders. */
     emailNotifications: user.emailNotifications,
+    /** WhatsApp messages about consultations (off until the person switches them on). */
+    whatsappNotifications: user.whatsappNotifications,
     /** Null for other roles; for rescuers, whether an administrator has approved the account. */
     rescuerApproved: user.role === 'RESCUER' ? user.rescuerVerifiedAt !== null : null,
     createdAt: user.createdAt,

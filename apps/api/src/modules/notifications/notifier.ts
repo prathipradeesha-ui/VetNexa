@@ -9,8 +9,10 @@ import {
   consultationCompletedEmail,
   consultationConfirmedEmail,
   consultationRequestedEmail,
+  consultationRescheduledEmail,
   type ConsultationMailInfo,
 } from './emails';
+import type { WhatsAppKind, WhatsAppOutbox } from './whatsapp';
 
 /** What the notifier needs to know about a consultation. */
 export interface ConsultationForMail {
@@ -29,11 +31,16 @@ export interface ConsultationForMail {
 }
 
 /**
- * Emails about consultations. Each one goes only to an active account that has not turned
- * emails off. Sending happens in the background: a slow or failing mail server never delays
- * or breaks the booking itself.
+ * Emails about consultations, and WhatsApp messages to the pet owner. Each email goes only to an
+ * active account that has not turned emails off; WhatsApp messages only to owners who switched
+ * them on (see whatsapp.ts). Sending happens in the background: a slow or failing mail server or
+ * WhatsApp service never delays or breaks the booking itself.
  */
-export function consultationNotifier(prisma: PrismaClient, mailer: Mailer) {
+export function consultationNotifier(
+  prisma: PrismaClient,
+  mailer: Mailer,
+  whatsapp?: WhatsAppOutbox,
+) {
   async function recipient(userId: string | null) {
     if (!userId) return null;
     const user = await prisma.user.findUnique({
@@ -65,6 +72,15 @@ export function consultationNotifier(prisma: PrismaClient, mailer: Mailer) {
   };
   const pending = new Set<Promise<void>>();
 
+  /** Writes the WhatsApp message to the outbox, then tries to send it straight away. */
+  const toWhatsApp = (c: ConsultationForMail, kind: WhatsAppKind, cancelledByVet?: boolean) => {
+    if (!whatsapp) return;
+    later(async () => {
+      const message = await whatsapp.enqueue(c.id, kind, { cancelledByVet });
+      if (message?.status === 'QUEUED') await whatsapp.processDue();
+    });
+  };
+
   return {
     requested(c: ConsultationForMail) {
       later(async () => {
@@ -77,6 +93,17 @@ export function consultationNotifier(prisma: PrismaClient, mailer: Mailer) {
         const owner = await recipient(c.ownerId);
         if (owner) await mailer.send(consultationConfirmedEmail(owner.email, info(c)));
       });
+      toWhatsApp(c, 'CONFIRMED');
+    },
+    /** The vet moved the appointment: the owner gets the new date and time. */
+    rescheduled(c: ConsultationForMail, previousAt: Date) {
+      later(async () => {
+        const owner = await recipient(c.ownerId);
+        if (owner) {
+          await mailer.send(consultationRescheduledEmail(owner.email, info(c), previousAt));
+        }
+      });
+      toWhatsApp(c, 'RESCHEDULED');
     },
     /** Tells the other person: the owner if the vet cancelled, the vet if the owner did. */
     cancelled(c: ConsultationForMail, cancelledByVet: boolean) {
@@ -87,6 +114,8 @@ export function consultationNotifier(prisma: PrismaClient, mailer: Mailer) {
         const greeting = cancelledByVet ? other.firstName : `Dr ${c.vet?.lastName ?? ''}`.trim();
         await mailer.send(consultationCancelledEmail(other.email, greeting, by, info(c)));
       });
+      // The owner always hears on WhatsApp, also as a confirmation when they cancelled.
+      toWhatsApp(c, 'CANCELLED', cancelledByVet);
     },
     completed(c: ConsultationForMail) {
       later(async () => {

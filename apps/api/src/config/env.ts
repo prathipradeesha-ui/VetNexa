@@ -68,11 +68,51 @@ const envSchema = z
       .enum(['true', 'false'])
       .default('true')
       .transform((value) => value === 'true'),
+    // WhatsApp consultation messages through the WhatsApp Business Platform (Cloud API). Off
+    // unless WHATSAPP_ENABLED=true; the token and secrets come only from .env, never the code.
+    WHATSAPP_ENABLED: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
+    WHATSAPP_API_VERSION: z
+      .string()
+      .regex(/^v\d+\.\d+$/, 'WHATSAPP_API_VERSION looks like v23.0')
+      .default('v23.0'),
+    // The sending number's id (not the phone number itself), from the WhatsApp section of the
+    // Meta app dashboard.
+    WHATSAPP_PHONE_NUMBER_ID: z
+      .string()
+      .regex(/^\d+$/, 'WHATSAPP_PHONE_NUMBER_ID is the numeric id from Meta')
+      .optional(),
+    WHATSAPP_ACCESS_TOKEN: z.string().min(20).optional(),
+    // Delivery reports: Meta signs them with the app secret, and checks the webhook once with
+    // the verify token. Without both, delivery reports are refused.
+    WHATSAPP_APP_SECRET: z.string().min(16).optional(),
+    WHATSAPP_WEBHOOK_VERIFY_TOKEN: z.string().min(16).optional(),
+    // The approved message templates and their language.
+    WHATSAPP_TEMPLATE_LANGUAGE: z.string().default('en'),
+    WHATSAPP_TEMPLATE_CONFIRMED: z.string().default('vetnexa_consultation_confirmed'),
+    WHATSAPP_TEMPLATE_RESCHEDULED: z.string().default('vetnexa_consultation_rescheduled'),
+    WHATSAPP_TEMPLATE_CANCELLED: z.string().default('vetnexa_consultation_cancelled'),
+    WHATSAPP_TEMPLATE_REMINDER: z.string().default('vetnexa_consultation_reminder'),
+    // The reminder goes this many hours before a confirmed appointment.
+    WHATSAPP_REMINDER_HOURS_BEFORE: z.coerce.number().int().min(1).max(72).default(24),
     LOG_LEVEL: z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),
   })
   .superRefine((value, ctx) => {
+    if (value.WHATSAPP_ENABLED) {
+      for (const key of ['WHATSAPP_PHONE_NUMBER_ID', 'WHATSAPP_ACCESS_TOKEN'] as const) {
+        if (!value[key]) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: `${key} is required when WHATSAPP_ENABLED=true`,
+          });
+        }
+      }
+    }
     if (value.STORAGE_DRIVER !== 's3') return;
     for (const key of ['S3_ENDPOINT', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'] as const) {
       if (!value[key]) {

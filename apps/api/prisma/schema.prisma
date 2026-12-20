@@ -26,33 +26,36 @@ enum AccountStatus {
 }
 
 model User {
-  id                 String        @id @default(cuid())
-  email              String        @unique @db.VarChar(191)
-  passwordHash       String
-  firstName          String        @db.VarChar(60)
-  lastName           String        @db.VarChar(60)
-  phone              String?       @db.VarChar(20)
-  role               UserRole      @default(OWNER)
-  status             AccountStatus @default(ACTIVE)
-  avatarUrl          String?
-  city               String?       @db.VarChar(80)
-  lastLoginAt        DateTime?
+  id                    String        @id @default(cuid())
+  email                 String        @unique @db.VarChar(191)
+  passwordHash          String
+  firstName             String        @db.VarChar(60)
+  lastName              String        @db.VarChar(60)
+  phone                 String?       @db.VarChar(20)
+  role                  UserRole      @default(OWNER)
+  status                AccountStatus @default(ACTIVE)
+  avatarUrl             String?
+  city                  String?       @db.VarChar(80)
+  lastLoginAt           DateTime?
   /// Set when the user is given a temporary password; cleared when they choose their own.
   /// Until then the API refuses everything except reading their account, changing the
   /// password and signing out.
-  mustChangePassword Boolean       @default(false)
+  mustChangePassword    Boolean       @default(false)
   /// Emails about consultations and care reminders; the person can turn them off.
-  emailNotifications Boolean       @default(true)
+  emailNotifications    Boolean       @default(true)
+  /// WhatsApp messages about consultations, to the mobile number in `phone`. Off until the
+  /// person switches it on, as WhatsApp requires their agreement.
+  whatsappNotifications Boolean       @default(false)
   /// When the password was last changed or reset (for the record; sessions use sessionVersion).
-  passwordChangedAt  DateTime?
+  passwordChangedAt     DateTime?
   /// Copied into every session token. Raising it (password change or reset) ends every
   /// session made before, even one created in the same second.
-  sessionVersion     Int           @default(0)
+  sessionVersion        Int           @default(0)
   /// Rescuers only: when an administrator approved the account. Until then the rescuer cannot
   /// see the rescue board or reporters' details, take on reports or publish adoption ads.
-  rescuerVerifiedAt  DateTime?
-  createdAt          DateTime      @default(now())
-  updatedAt          DateTime      @updatedAt
+  rescuerVerifiedAt     DateTime?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
 
   vetProfile            VetProfile?
   pets                  Pet[]
@@ -74,6 +77,7 @@ model User {
   passwordResets        PasswordReset[]       @relation("PasswordResetUser")
   passwordResetsDone    PasswordReset[]       @relation("PasswordResetAdmin")
   reminderEmails        ReminderEmail[]
+  whatsAppMessages      WhatsAppMessage[]
 
   @@index([role])
 }
@@ -360,6 +364,8 @@ model Consultation {
   vet    User?   @relation("ConsultationVet", fields: [vetId], references: [id], onDelete: SetNull)
   clinic Clinic? @relation(fields: [clinicId], references: [id], onDelete: SetNull)
 
+  whatsAppMessages WhatsAppMessage[]
+
   @@index([ownerId, scheduledAt])
   @@index([vetId, scheduledAt])
   @@index([status])
@@ -463,26 +469,26 @@ enum VaccinationStatus {
 }
 
 model AdoptionListing {
-  id               String         @id @default(cuid())
+  id               String            @id @default(cuid())
   rescuerId        String
-  name             String         @db.VarChar(60)
+  name             String            @db.VarChar(60)
   species          Species
-  breed            String?        @db.VarChar(80)
-  sex              PetSex         @default(UNKNOWN)
+  breed            String?           @db.VarChar(80)
+  sex              PetSex            @default(UNKNOWN)
   ageGroup         AgeGroup
   approxAgeMonths  Int?
-  size             String?        @db.VarChar(20)
-  city             String         @db.VarChar(80)
-  description      String         @db.Text
-  healthSummary    String?        @db.Text
+  size             String?           @db.VarChar(20)
+  city             String            @db.VarChar(80)
+  description      String            @db.Text
+  healthSummary    String?           @db.Text
   vaccination      VaccinationStatus @default(NOT_STARTED)
-  isNeutered       Boolean        @default(false)
+  isNeutered       Boolean           @default(false)
   goodWithChildren Boolean?
   goodWithPets     Boolean?
   photoUrl         String?
-  status           AdoptionStatus @default(AVAILABLE)
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
+  status           AdoptionStatus    @default(AVAILABLE)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
 
   rescuer      User                   @relation(fields: [rescuerId], references: [id], onDelete: Cascade)
   applications AdoptionApplication[]
@@ -672,4 +678,59 @@ model UsabilityResponse {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+
+enum WhatsAppMessageKind {
+  CONFIRMED
+  RESCHEDULED
+  CANCELLED
+  REMINDER
+}
+
+enum WhatsAppStatus {
+  QUEUED
+  SENDING
+  SENT
+  DELIVERED
+  READ
+  FAILED
+  SKIPPED
+}
+
+/// Every WhatsApp message about a consultation, sent to the pet owner through the WhatsApp
+/// Business Platform. A message is written here first and sent in the background, so a slow or
+/// failing WhatsApp service never delays or breaks the consultation itself. The status only
+/// moves to DELIVERED or READ when WhatsApp reports it.
+model WhatsAppMessage {
+  id                String              @id @default(cuid())
+  consultationId    String
+  userId            String
+  kind              WhatsAppMessageKind
+  /// The appointment time the message is about. With the kind it makes each message unique,
+  /// so a reminder is sent once for each appointment time.
+  scheduledFor      DateTime
+  /// International number without the plus sign, e.g. 94771234567. Empty when skipped.
+  toPhone           String              @db.VarChar(20)
+  templateName      String              @db.VarChar(100)
+  /// The template's values, in order (owner, pet, vet, date and time...).
+  params            Json
+  status            WhatsAppStatus      @default(QUEUED)
+  /// The message id WhatsApp returns; delivery reports refer to it.
+  providerMessageId String?             @unique @db.VarChar(191)
+  attempts          Int                 @default(0)
+  nextAttemptAt     DateTime            @default(now())
+  errorCode         String?             @db.VarChar(40)
+  errorMessage      String?             @db.VarChar(300)
+  sentAt            DateTime?
+  deliveredAt       DateTime?
+  readAt            DateTime?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  consultation Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([consultationId, kind, scheduledFor])
+  @@index([status, nextAttemptAt])
+  @@index([userId])
 }

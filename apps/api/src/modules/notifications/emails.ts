@@ -71,6 +71,27 @@ export function consultationConfirmedEmail(to: string, c: ConsultationMailInfo):
   };
 }
 
+export function consultationRescheduledEmail(
+  to: string,
+  c: ConsultationMailInfo,
+  previousAt: Date,
+): Email {
+  return {
+    to,
+    subject: `New time: ${c.petName}'s consultation with Dr ${c.vetName}`,
+    text: [
+      `Hello ${c.ownerName},`,
+      '',
+      `Dr ${c.vetName} has moved the ${modeLabel(c.mode)} for ${c.petName}.`,
+      `Before: ${when(previousAt)}`,
+      `Now: ${when(c.scheduledAt)}`,
+      '',
+      `Details: ${link(`/dashboard/consultations/${c.id}`)}`,
+      footer,
+    ].join('\n'),
+  };
+}
+
 export function consultationCancelledEmail(
   to: string,
   greeting: string,

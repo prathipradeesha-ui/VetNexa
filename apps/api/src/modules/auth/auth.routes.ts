@@ -4,6 +4,7 @@ import {
   changePasswordSchema,
   loginSchema,
   notificationSettingsSchema,
+  type NotificationSettingsData,
   registerSchema,
   vetDetailsSchema,
 } from '@vetnexa/shared';
@@ -134,9 +135,15 @@ export function authRouter(prisma: PrismaClient, loginLimiter: RequestHandler) {
     authenticate(prisma),
     validate(notificationSettingsSchema),
     async (req, res) => {
+      const { emailNotifications, whatsappNotifications } = res.locals[
+        'body'
+      ] as NotificationSettingsData;
       const user = await prisma.user.update({
         where: { id: currentUser(req).id },
-        data: { emailNotifications: res.locals['body'].emailNotifications },
+        data: {
+          ...(emailNotifications !== undefined && { emailNotifications }),
+          ...(whatsappNotifications !== undefined && { whatsappNotifications }),
+        },
         include: { vetProfile: true },
       });
       res.json({ user: toPublicUser(user) });

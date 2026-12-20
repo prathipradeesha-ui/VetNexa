@@ -4,6 +4,7 @@ import {
   isoToColombo,
   type ConsultationOutcomeData,
   type ConsultationRequestData,
+  type ConsultationRescheduleData,
   type ConsultationStatusData,
 } from '@vetnexa/shared';
 import type { Prisma, PrismaClient } from '../../generated/prisma/client';
@@ -25,6 +26,10 @@ const include = {
   owner: { select: { id: true, firstName: true, lastName: true, phone: true, email: true } },
   vet: { select: { id: true, firstName: true, lastName: true } },
   clinic: { select: { id: true, name: true, slug: true, phone: true, city: true } },
+  whatsAppMessages: {
+    orderBy: { createdAt: 'asc' },
+    select: { id: true, kind: true, status: true, errorMessage: true, updatedAt: true },
+  },
 } satisfies Prisma.ConsultationInclude;
 
 type ConsultationRow = Prisma.ConsultationGetPayload<{ include: typeof include }>;
@@ -64,10 +69,19 @@ export function toConsultationResponse(row: ConsultationRow, viewer: AuthUser) {
           email: row.owner.email,
         }
       : null,
+    /** WhatsApp messages to the owner about this consultation, oldest first. */
+    whatsapp: row.whatsAppMessages.map((message) => ({
+      id: message.id,
+      kind: message.kind,
+      status: message.status,
+      detail: message.errorMessage,
+      updatedAt: message.updatedAt.toISOString(),
+    })),
     actions: {
       canConfirm: isVet && row.status === 'REQUESTED',
       canComplete: isVet && row.status === 'CONFIRMED',
       canCancel: (isVet || isOwner) && active,
+      canReschedule: isVet && active,
       canViewPatient: isVet && row.status !== 'CANCELLED',
     },
     createdAt: row.createdAt.toISOString(),
@@ -207,6 +221,54 @@ export function consultationsService(prisma: PrismaClient, notify?: Consultation
       if (change.status === 'CONFIRMED') notify?.confirmed(updated);
       else notify?.cancelled(updated, viewer.role === 'VET');
       return toConsultationResponse(updated, viewer);
+    },
+
+    /**
+     * The vet moves a requested or confirmed consultation to a new date and time. The same
+     * booking rules apply (opening hours, at least an hour ahead, no clash with another
+     * appointment), and the owner is told by email and, if they chose it, WhatsApp.
+     */
+    async reschedule(vet: AuthUser, id: string, data: ConsultationRescheduleData) {
+      const row = await findForViewer(vet, id);
+      if (!toConsultationResponse(row, vet).actions.canReschedule) {
+        throw HttpError.conflict(
+          `This consultation is ${row.status.toLowerCase()} and cannot be moved.`,
+        );
+      }
+      const scheduledAt = new Date(colomboToIso(data.date, data.time));
+      if (scheduledAt.getTime() === row.scheduledAt.getTime()) {
+        throw HttpError.validation(
+          [{ field: 'time', message: 'Choose a different date or time' }],
+          'Choose a different date or time',
+        );
+      }
+      const windowMs = APPOINTMENT_MINUTES * 60 * 1000;
+      const clash = await prisma.consultation.findFirst({
+        where: {
+          id: { not: id },
+          vetId: vet.id,
+          status: { in: ACTIVE },
+          scheduledAt: {
+            gt: new Date(scheduledAt.getTime() - windowMs),
+            lt: new Date(scheduledAt.getTime() + windowMs),
+          },
+        },
+        select: { id: true },
+      });
+      if (clash) {
+        throw HttpError.conflict(
+          'You already have an appointment at this time. Please choose another time.',
+          'time',
+        );
+      }
+      const previousAt = row.scheduledAt;
+      const updated = await prisma.consultation.update({
+        where: { id },
+        data: { scheduledAt },
+        include,
+      });
+      notify?.rescheduled(updated, previousAt);
+      return toConsultationResponse(updated, vet);
     },
 
     /**

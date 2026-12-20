@@ -16,3 +16,4 @@ export * from './schemas/first-aid';
 export * from './schemas/rescue-profile';
 export * from './schemas/account';
 export * from './schemas/usability';
+export * from './schemas/whatsapp';

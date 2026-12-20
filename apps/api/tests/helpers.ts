@@ -17,6 +17,7 @@ export const TEST_PASSWORD = 'Password123';
 export async function resetDatabase() {
   await testPrisma.passwordReset.deleteMany();
   await testPrisma.reminderEmail.deleteMany();
+  await testPrisma.whatsAppMessage.deleteMany();
   await testPrisma.usabilityResponse.deleteMany();
   await testPrisma.rescueReviewReport.deleteMany();
   await testPrisma.rescueReview.deleteMany();

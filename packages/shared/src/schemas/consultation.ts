@@ -67,46 +67,61 @@ export function formatAppointment(iso: string) {
 
 // ─────────────────────────────── Schemas ───────────────────────────────
 
+/** The appointment date and time, entered in Sri Lanka time. Shared by booking and rescheduling. */
+const appointmentFields = {
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Please choose a date'),
+  time: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):(00|30)$/, 'Please choose a time')
+    .refine((time) => time >= BOOKING_HOURS.first && time <= BOOKING_HOURS.last, {
+      message: 'Appointments are available from 8.00 am to 7.30 pm',
+    }),
+};
+
+/** At least one hour from now and no more than MAX_DAYS_AHEAD days ahead. */
+function checkAppointmentTime(data: { date: string; time: string }, ctx: z.RefinementCtx) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data.date)) return;
+  const at = new Date(colomboToIso(data.date, data.time || '00:00')).getTime();
+  const now = Date.now();
+  if (at < now + 60 * 60 * 1000) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['date'],
+      message: 'Please choose a time at least one hour from now',
+    });
+  } else if (at > now + MAX_DAYS_AHEAD * 86_400_000) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['date'],
+      message: `Appointments can be booked up to ${MAX_DAYS_AHEAD} days ahead`,
+    });
+  }
+}
+
 /** An owner's request for a consultation. The date and time are entered in Sri Lanka time. */
 export const consultationRequestSchema = z
   .object({
     petId: z.string().min(1, 'Please choose a pet'),
     vetId: z.string().min(1, 'Please choose a veterinarian'),
     type: z.enum(CONSULTATION_TYPES).default('IN_PERSON'),
-    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Please choose a date'),
-    time: z
-      .string()
-      .regex(/^([01]\d|2[0-3]):(00|30)$/, 'Please choose a time')
-      .refine((time) => time >= BOOKING_HOURS.first && time <= BOOKING_HOURS.last, {
-        message: 'Appointments are available from 8.00 am to 7.30 pm',
-      }),
+    ...appointmentFields,
     reason: z
       .string()
       .trim()
       .min(10, 'Please describe the reason in at least 10 characters')
       .max(1000),
   })
-  .superRefine((data, ctx) => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(data.date)) return;
-    const at = new Date(colomboToIso(data.date, data.time || '00:00')).getTime();
-    const now = Date.now();
-    if (at < now + 60 * 60 * 1000) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['date'],
-        message: 'Please choose a time at least one hour from now',
-      });
-    } else if (at > now + MAX_DAYS_AHEAD * 86_400_000) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['date'],
-        message: `Appointments can be booked up to ${MAX_DAYS_AHEAD} days ahead`,
-      });
-    }
-  });
+  .superRefine(checkAppointmentTime);
 
 export type ConsultationRequestInput = z.input<typeof consultationRequestSchema>;
 export type ConsultationRequestData = z.output<typeof consultationRequestSchema>;
+
+/** The vet moves a requested or confirmed consultation to a new date and time. */
+export const consultationRescheduleSchema = z
+  .object(appointmentFields)
+  .superRefine(checkAppointmentTime);
+export type ConsultationRescheduleInput = z.input<typeof consultationRescheduleSchema>;
+export type ConsultationRescheduleData = z.output<typeof consultationRescheduleSchema>;
 
 /** Status changes. Completing a consultation uses consultationOutcomeSchema instead. */
 /**

@@ -1,9 +1,11 @@
 import {
   consultationOutcomeSchema,
   consultationRequestSchema,
+  consultationRescheduleSchema,
   consultationStatusSchema,
   type ConsultationOutcomeData,
   type ConsultationRequestData,
+  type ConsultationRescheduleData,
   type ConsultationStatusData,
 } from '@vetnexa/shared';
 import { Router } from 'express';
@@ -27,6 +29,7 @@ const listQuery = z.object({
  *   POST  /                  owner requests a consultation
  *   GET   /:id               one consultation
  *   PATCH /:id/status        confirm (vet) or cancel (vet or owner)
+ *   PATCH /:id/schedule      vet moves it to a new date and time
  *   POST  /:id/complete      vet records the outcome
  */
 export function consultationsRouter(prisma: PrismaClient, notify?: ConsultationNotifier) {
@@ -63,6 +66,19 @@ export function consultationsRouter(prisma: PrismaClient, notify?: ConsultationN
       const change = res.locals['body'] as ConsultationStatusData;
       res.json({
         consultation: await service.setStatus(currentUser(req), idOf(res.locals), change),
+      });
+    },
+  );
+
+  router.patch(
+    '/:id/schedule',
+    authorize('VET'),
+    validate(idParams, 'params'),
+    validate(consultationRescheduleSchema),
+    async (req, res) => {
+      const data = res.locals['body'] as ConsultationRescheduleData;
+      res.json({
+        consultation: await service.reschedule(currentUser(req), idOf(res.locals), data),
       });
     },
   );

@@ -64,6 +64,17 @@ export const vetDetailsSchema = z.object({
 export type VetDetailsInput = z.input<typeof vetDetailsSchema>;
 export type VetDetailsData = z.output<typeof vetDetailsSchema>;
 
-/** PUT /api/auth/me/notifications: emails about consultations and care reminders. */
-export const notificationSettingsSchema = z.object({ emailNotifications: z.boolean() });
+/**
+ * PUT /api/auth/me/notifications: emails about consultations and care reminders, and WhatsApp
+ * messages about consultations. Either one, or both, can be changed at a time.
+ */
+export const notificationSettingsSchema = z
+  .object({
+    emailNotifications: z.boolean().optional(),
+    whatsappNotifications: z.boolean().optional(),
+  })
+  .refine(
+    (value) => value.emailNotifications !== undefined || value.whatsappNotifications !== undefined,
+    { message: 'Choose a notification setting to change' },
+  );
 export type NotificationSettingsData = z.infer<typeof notificationSettingsSchema>;

@@ -8,7 +8,13 @@ import { env } from './config/env';
 import type { PrismaClient } from './generated/prisma/client';
 import { httpAiClient, type AiClient } from './lib/ai-client';
 import { smtpMailer, type Mailer } from './lib/mailer';
+import { cloudApiWhatsApp, type WhatsAppClient } from './lib/whatsapp';
 import { consultationNotifier } from './modules/notifications/notifier';
+import { whatsAppOutbox } from './modules/notifications/whatsapp';
+import {
+  whatsappWebhookRouter,
+  type WhatsAppWebhookSettings,
+} from './modules/notifications/whatsapp.routes';
 import { HttpError } from './lib/http-error';
 import { logger } from './lib/logger';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
@@ -40,6 +46,10 @@ export interface AppDependencies {
   aiClient?: AiClient;
   /** Sends emails. Tests pass a memory mailer; without SMTP settings nothing is sent. */
   mailer?: Mailer;
+  /** Sends WhatsApp messages. Off unless WHATSAPP_ENABLED; tests pass a fake client. */
+  whatsapp?: WhatsAppClient;
+  /** Secrets for WhatsApp delivery reports (from the environment unless a test passes them). */
+  whatsappWebhook?: WhatsAppWebhookSettings;
 }
 
 /**
@@ -52,8 +62,11 @@ export function createApp({
   rateLimits = env.NODE_ENV !== 'test',
   aiClient = httpAiClient(),
   mailer = smtpMailer(),
+  whatsapp = cloudApiWhatsApp(),
+  whatsappWebhook,
 }: AppDependencies) {
   const app = express();
+  const outbox = whatsAppOutbox(prisma, whatsapp);
 
   // Behind Nginx / Docker the real client IP comes from X-Forwarded-For (needed for rate limiting).
   app.set('trust proxy', 1);
@@ -67,6 +80,9 @@ export function createApp({
       credentials: true, // allow the auth cookie to be sent from the web app
     }),
   );
+  // WhatsApp delivery reports are signed over the exact bytes, so they are read before JSON.
+  app.use('/api/webhooks/whatsapp', whatsappWebhookRouter(outbox, whatsappWebhook));
+
   // JSON only (photos use multipart uploads). HTML form posts are not read, so a form on
   // another website cannot submit data to the API using the visitor's session.
   app.use(express.json({ limit: '1mb' }));
@@ -209,7 +225,10 @@ export function createApp({
     emergencyRouter(prisma, aiClient, guestAssessLimiter, guestRescueLimiter),
   );
   app.use('/api/clinics', clinicsRouter(prisma, reviewLimiter));
-  app.use('/api/consultations', consultationsRouter(prisma, consultationNotifier(prisma, mailer)));
+  app.use(
+    '/api/consultations',
+    consultationsRouter(prisma, consultationNotifier(prisma, mailer, outbox)),
+  );
   app.use('/api/vet', vetPortalRouter(prisma));
   app.use('/api/vets', vetsRouter(prisma));
   app.use('/api/rescue', rescueRouter(prisma, communityLimiter));
