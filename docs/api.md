@@ -139,6 +139,7 @@ only consultations they take part in; anything else returns `404`. Unverified ve
 | POST   | `/consultations`                                        | Owner, rescuer      | Request: `petId`, `vetId`, `type`, `date`, `time`, `reason`.                           |
 | GET    | `/consultations/:id`                                    | Owner, rescuer, vet | One consultation, including the viewer's `actions` and, for video calls, `meetingUrl`. |
 | PATCH  | `/consultations/:id/status`                             | Owner, rescuer, vet | `{ status: "CONFIRMED" \| "CANCELLED", note?, meetingUrl? }`.                          |
+| PATCH  | `/consultations/:id/schedule`                           | Vet                 | Move to a new `date` and `time` (Sri Lanka time).                                      |
 | POST   | `/consultations/:id/complete`                           | Vet                 | `diagnosis`, `treatment`, optional `vetNotes`, `followUpDate`.                         |
 | GET    | `/vet/summary`                                          | Vet                 | Pending requests, next 7 days, completed this month, today's list.                     |
 | GET    | `/vet/patients/:petId`                                  | Vet                 | Patient profile, full history and the 20 latest `woundChecks`.                         |
@@ -151,6 +152,13 @@ only consultations they take part in; anything else returns `404`. Unverified ve
   (`409`, field `time`).
 - Status changes: the vet confirms `REQUESTED`; either side cancels `REQUESTED` or
   `CONFIRMED`; only the vet completes a `CONFIRMED` consultation.
+- **Rescheduling:** only the vet moves a `REQUESTED` or `CONFIRMED` consultation, with the same
+  date and time rules as booking. A clash returns `409`, the same time `422`, and any other status
+  `409`. The owner is emailed the old and new time.
+- **WhatsApp:** each consultation includes `whatsapp`, the messages to the owner with `kind`
+  (`CONFIRMED`, `RESCHEDULED`, `CANCELLED`, `REMINDER`), `status` (`QUEUED`, `SENDING`, `SENT`,
+  `DELIVERED`, `READ`, `FAILED`, `SKIPPED`) and `detail` (the reason when not sent or not
+  delivered). See [WhatsApp consultation messages](whatsapp-notifications.md).
 - Completing adds a vet-authored `TREATMENT` record to the pet's history in the same
   transaction (owners cannot edit it), with the follow-up date as its next due date.
 - A vet can open `/vet/patients/:petId` only while they have a consultation with that pet that
@@ -159,6 +167,15 @@ only consultations they take part in; anything else returns `404`. Unverified ve
 - **Video calls:** confirming a `VIDEO` consultation requires `meetingUrl`, an `https://` link
   the vet created in a meeting service (up to 300 characters; otherwise `422`). VetNexa does not
   host the call. In-person consultations have no link.
+
+## WhatsApp delivery reports
+
+Called by Meta, not by the web app. Not signed in.
+
+| Method | Path                 | Notes                                                                                                       |
+| ------ | -------------------- | ----------------------------------------------------------------------------------------------------------- |
+| GET    | `/webhooks/whatsapp` | Meta's one-time check: answers `hub.challenge` only with the right `hub.verify_token`, otherwise `403`.     |
+| POST   | `/webhooks/whatsapp` | Delivery reports. `X-Hub-Signature-256` must match the app secret (`401` otherwise, `503` when not set up). |
 
 ## Rescue reports
 

@@ -31,7 +31,9 @@ VetNexa is built mainly for **animal rescuers and animal welfare organisations**
   every vet clinic around the user, directions and call buttons, reviews
 - Veterinary portal and consultations, with **email notifications** for requests,
   confirmations, cancellations and the vet's notes, and **care reminder emails** before
-  vaccinations or other care are due (each person can turn emails off)
+  vaccinations or other care are due (each person can turn emails off); optional **WhatsApp
+  messages** to pet owners when a vet confirms, moves or cancels a consultation, and a reminder
+  the day before, with delivery status (see `docs/whatsapp-notifications.md`)
 - **Request an appointment from any listed clinic** by WhatsApp, SMS or a call, with the message
   written for you
 - **Usability survey** (System Usability Scale) at `/feedback`, with results for administrators;

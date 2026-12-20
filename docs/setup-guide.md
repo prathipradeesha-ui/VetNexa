@@ -249,6 +249,9 @@ every pull request (see [.github/workflows/ci.yml](../.github/workflows/ci.yml))
 | `AI_SERVICE_URL`, `AI_SERVICE_TOKEN`, `AI_TIMEOUT_MS`                  | `http://127.0.0.1:8000`, –, `30000` | AI service                                               |
 | `PORT`, `LOG_LEVEL`                                                    | `4100`, `info`                      | Server                                                   |
 
+WhatsApp consultation messages are off unless `WHATSAPP_ENABLED=true`; their settings and the
+free Meta test setup are in [WhatsApp consultation messages](whatsapp-notifications.md).
+
 The API checks these at start-up and refuses to start with a clear message if one is missing
 or invalid.
 
