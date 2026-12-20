@@ -1,15 +1,31 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   CONSULTATION_TYPE_LABELS,
+  MAX_DAYS_AHEAD,
+  WHATSAPP_KIND_LABELS,
+  WHATSAPP_STATUS_LABELS,
   consultationOutcomeSchema,
+  consultationRescheduleSchema,
   meetingUrlSchema,
   formatAppointment,
   formatPetAge,
   isoToColombo,
   type ConsultationOutcomeData,
   type ConsultationOutcomeInput,
+  type ConsultationRescheduleData,
+  type ConsultationRescheduleInput,
 } from '@vetnexa/shared';
-import { ArrowLeft, ClipboardCheck, FileHeart, Mail, MapPin, Phone, Video } from 'lucide-react';
+import {
+  ArrowLeft,
+  CalendarClock,
+  ClipboardCheck,
+  FileHeart,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Phone,
+  Video,
+} from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useLocation, useParams } from 'react-router';
@@ -21,6 +37,7 @@ import { applyServerErrors, hasFieldErrors } from '../../lib/form-errors';
 import { formatDate } from '../pets/format';
 import { PetAvatar } from '../pets/PetAvatar';
 import { StatusBadge } from './ConsultationBits';
+import { slotLabel, timeSlots } from './timeSlots';
 import { useConsultation, useConsultationActions, type Consultation } from './useConsultations';
 import '../pets/pets.css';
 import './consultations.css';
@@ -191,6 +208,10 @@ function ConsultationDetail({ consultation }: { consultation: Consultation }) {
           )}
 
           {actions.canComplete && <CompleteForm consultation={consultation} />}
+
+          {consultation.whatsapp && consultation.whatsapp.length > 0 && (
+            <WhatsAppStatus messages={consultation.whatsapp} />
+          )}
         </div>
 
         <aside className="consultation-layout__side">
@@ -220,6 +241,8 @@ function ConsultationDetail({ consultation }: { consultation: Consultation }) {
               </ul>
             </section>
           )}
+
+          {actions.canReschedule && <RescheduleForm consultation={consultation} />}
 
           {(actions.canConfirm || actions.canCancel || actions.canViewPatient) && (
             <section className="card consultation-actions" aria-labelledby="actions-heading">
@@ -297,6 +320,128 @@ function ConsultationDetail({ consultation }: { consultation: Consultation }) {
         </aside>
       </div>
     </>
+  );
+}
+
+/**
+ * WhatsApp messages to the owner and what WhatsApp reported. "Sent" means WhatsApp accepted the
+ * message; it only shows as delivered or read once WhatsApp confirms it.
+ */
+function WhatsAppStatus({ messages }: { messages: NonNullable<Consultation['whatsapp']> }) {
+  return (
+    <section className="card" aria-labelledby="whatsapp-status-heading">
+      <h2 id="whatsapp-status-heading" className="card-title">
+        <MessageCircle size={20} aria-hidden="true" /> WhatsApp messages to the owner
+      </h2>
+      <ul className="whatsapp-status">
+        {messages.map((message) => (
+          <li key={message.id}>
+            <strong>{WHATSAPP_KIND_LABELS[message.kind]}:</strong>{' '}
+            <span
+              className={`whatsapp-status__state whatsapp-status__state--${message.status.toLowerCase()}`}
+            >
+              {WHATSAPP_STATUS_LABELS[message.status]}
+            </span>
+            {message.detail && <span className="muted"> – {message.detail}</span>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** The vet moves the appointment. The owner is told by email and, if they chose it, WhatsApp. */
+function RescheduleForm({ consultation }: { consultation: Consultation }) {
+  const { reschedule } = useConsultationActions(consultation.id);
+  const [open, setOpen] = useState(false);
+  const [done, setDone] = useState(false);
+  // Date limits for the picker, worked out once when the form opens (Sri Lanka dates).
+  const [{ today, lastDay }] = useState(() => ({
+    today: isoToColombo(new Date().toISOString()).date,
+    lastDay: isoToColombo(new Date(Date.now() + MAX_DAYS_AHEAD * 86_400_000).toISOString()).date,
+  }));
+  const current = isoToColombo(consultation.scheduledAt);
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors },
+  } = useForm<ConsultationRescheduleInput, unknown, ConsultationRescheduleData>({
+    resolver: zodResolver(consultationRescheduleSchema),
+    defaultValues: { date: current.date, time: current.time },
+  });
+
+  if (!open) {
+    return (
+      <section className="card consultation-actions" aria-labelledby="reschedule-heading">
+        <h2 id="reschedule-heading" className="card-title">
+          <CalendarClock size={20} aria-hidden="true" /> Date and time
+        </h2>
+        {done && (
+          <p className="field__hint" role="status">
+            Moved. The owner has been told about the new time.
+          </p>
+        )}
+        <Button variant="secondary" block onClick={() => setOpen(true)}>
+          Change date or time
+        </Button>
+      </section>
+    );
+  }
+
+  return (
+    <form
+      className="card consultation-actions"
+      aria-labelledby="reschedule-heading"
+      noValidate
+      onSubmit={handleSubmit((data) =>
+        reschedule.mutate(data, {
+          onSuccess: () => {
+            setOpen(false);
+            setDone(true);
+          },
+          onError: (error) => applyServerErrors(error, setError),
+        }),
+      )}
+    >
+      <h2 id="reschedule-heading" className="card-title">
+        <CalendarClock size={20} aria-hidden="true" /> Change date or time
+      </h2>
+      {reschedule.isError && !hasFieldErrors(reschedule.error) && (
+        <Alert tone="error">{reschedule.error.message}</Alert>
+      )}
+      <TextField
+        label="New date"
+        type="date"
+        min={today}
+        max={lastDay}
+        error={errors.date?.message}
+        {...register('date')}
+      />
+      <FieldWrapper id="reschedule-time" label="New time" error={errors.time?.message}>
+        <select
+          id="reschedule-time"
+          className="select"
+          aria-invalid={errors.time ? true : undefined}
+          {...register('time')}
+        >
+          {timeSlots().map((time) => (
+            <option key={time} value={time}>
+              {slotLabel(time)}
+            </option>
+          ))}
+        </select>
+      </FieldWrapper>
+      <p className="field__hint">Sri Lanka time. The owner is told by email and WhatsApp.</p>
+      <div className="form-actions">
+        <Button variant="secondary" size="sm" onClick={() => setOpen(false)}>
+          Keep current time
+        </Button>
+        <Button type="submit" size="sm" loading={reschedule.isPending} loadingText="Saving…">
+          Save new time
+        </Button>
+      </div>
+    </form>
   );
 }
 

@@ -4,6 +4,7 @@ import {
   changeEmailSchema,
   changePasswordSchema,
   ROLE_LABELS,
+  toWhatsAppNumber,
   vetDetailsSchema,
   type AccountDetailsData,
   type AccountDetailsInput,
@@ -65,6 +66,7 @@ export function AccountPage() {
             {user.role === 'VET' && user.vetProfile && <VetDetailsForm user={user} />}
             <EmailForm user={user} />
             <NotificationSettings user={user} />
+            {user.role === 'OWNER' && <WhatsAppSettings user={user} />}
           </>
         )}
         {!passwordFirst && <PasswordForm user={user} />}
@@ -381,6 +383,46 @@ function NotificationSettings({ user }: { user: User }) {
       {save.isSuccess && (
         <p className="field__hint" role="status">
           {on ? 'Emails are on.' : 'Emails are off. You will still see everything in VetNexa.'}
+        </p>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Pet owners: WhatsApp messages about their consultations, to the mobile number on the account.
+ * Off until the owner switches it on, because WhatsApp requires their agreement.
+ */
+function WhatsAppSettings({ user }: { user: User }) {
+  const save = useNotificationSettings();
+  const on = user.whatsappNotifications === true;
+  const number = toWhatsAppNumber(user.phone);
+  return (
+    <section className="card pet-form" aria-labelledby="whatsapp-heading">
+      <h2 id="whatsapp-heading" className="form-section-title">
+        WhatsApp messages
+      </h2>
+      <label className="pet-form__checkbox">
+        <input
+          type="checkbox"
+          checked={on}
+          disabled={save.isPending}
+          onChange={(event) => save.mutate({ whatsappNotifications: event.target.checked })}
+        />
+        <span>
+          Send me WhatsApp messages about my consultations: when a vet confirms, moves or cancels an
+          appointment, and a reminder the day before
+        </span>
+      </label>
+      <p className="field__hint">
+        {number
+          ? `Messages go to ${user.phone}, the mobile number on your account. Standard WhatsApp use applies; you can switch this off at any time.`
+          : 'Add a Sri Lankan mobile number (07X XXX XXXX) in your details above to receive WhatsApp messages.'}
+      </p>
+      {save.isError && <Alert tone="error">{save.error.message}</Alert>}
+      {save.isSuccess && (
+        <p className="field__hint" role="status">
+          {on ? 'WhatsApp messages are on.' : 'WhatsApp messages are off.'}
         </p>
       )}
     </section>

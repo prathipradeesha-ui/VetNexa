@@ -16,6 +16,8 @@ export interface User {
   mustChangePassword?: boolean;
   /** Emails about consultations and care reminders (on unless turned off). */
   emailNotifications?: boolean;
+  /** WhatsApp messages about consultations (off unless switched on). */
+  whatsappNotifications?: boolean;
   /** Rescuers: whether an administrator has approved the account. Null (or missing) otherwise. */
   rescuerApproved?: boolean | null;
   createdAt: string;

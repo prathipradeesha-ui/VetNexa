@@ -20,3 +20,21 @@
   gap: var(--space-1);
   margin: calc(-1 * var(--space-2)) 0 var(--space-4);
 }
+
+/* WhatsApp messages to the owner and their delivery status. */
+.whatsapp-status {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.whatsapp-status__state--delivered,
+.whatsapp-status__state--read {
+  color: var(--color-success, #166534);
+  font-weight: 600;
+}
+.whatsapp-status__state--failed {
+  color: var(--color-danger, #b91c1c);
+  font-weight: 600;
+}

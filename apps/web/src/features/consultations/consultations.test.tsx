@@ -317,6 +317,92 @@ describe('consultation page', () => {
   });
 });
 
+describe('rescheduling and WhatsApp status', () => {
+  const confirmed = {
+    ...consultation,
+    status: 'CONFIRMED',
+    owner: { name: 'Nimali Perera', phone: '0771234567', email: 'nimali@example.com' },
+    actions: {
+      canConfirm: false,
+      canComplete: true,
+      canCancel: true,
+      canReschedule: true,
+      canViewPatient: true,
+    },
+  };
+
+  it('lets the vet move the appointment to a new date and time', async () => {
+    const newDate = inDays(5);
+    const fetchMock = mockApi({
+      'GET /api/auth/session': vetUser,
+      'GET /api/consultations/con-1': { status: 200, body: { consultation: confirmed } },
+      'PATCH /api/consultations/con-1/schedule': {
+        status: 200,
+        body: { consultation: { ...confirmed, scheduledAt: new Date().toISOString() } },
+      },
+    });
+    renderRoute('/dashboard/consultations/con-1');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Change date or time' }));
+    const form = within(screen.getByRole('form', { name: 'Change date or time' }));
+    const date = form.getByLabelText('New date');
+    await userEvent.clear(date);
+    await userEvent.type(date, newDate);
+    await userEvent.selectOptions(form.getByLabelText('New time'), '15:00');
+    await userEvent.click(form.getByRole('button', { name: 'Save new time' }));
+
+    expect(
+      await screen.findByText(/The owner has been told about the new time/),
+    ).toBeInTheDocument();
+    const call = fetchMock.mock.calls.find(([url]) => url === '/api/consultations/con-1/schedule');
+    expect(JSON.parse(call![1]!.body as string)).toEqual({ date: newDate, time: '15:00' });
+  });
+
+  it('does not offer rescheduling to the owner', async () => {
+    mockApi({
+      'GET /api/auth/session': owner,
+      'GET /api/consultations/con-1': { status: 200, body: { consultation } },
+    });
+    renderRoute('/dashboard/consultations/con-1');
+    await screen.findByRole('button', { name: 'Cancel appointment' });
+    expect(screen.queryByRole('button', { name: 'Change date or time' })).not.toBeInTheDocument();
+  });
+
+  it('shows what WhatsApp reported, without claiming delivery that was not confirmed', async () => {
+    mockApi({
+      'GET /api/auth/session': owner,
+      'GET /api/consultations/con-1': {
+        status: 200,
+        body: {
+          consultation: {
+            ...consultation,
+            whatsapp: [
+              { id: 'w1', kind: 'CONFIRMED', status: 'DELIVERED', detail: null, updatedAt: '' },
+              { id: 'w2', kind: 'RESCHEDULED', status: 'SENT', detail: null, updatedAt: '' },
+              {
+                id: 'w3',
+                kind: 'REMINDER',
+                status: 'FAILED',
+                detail: 'Recipient phone number not in allowed list',
+                updatedAt: '',
+              },
+            ],
+          },
+        },
+      },
+    });
+    renderRoute('/dashboard/consultations/con-1');
+
+    const card = within(
+      await screen.findByRole('region', { name: 'WhatsApp messages to the owner' }),
+    );
+    expect(card.getByText('Delivered')).toBeInTheDocument();
+    expect(card.getByText('Sent to WhatsApp, delivery not confirmed yet')).toBeInTheDocument();
+    expect(card.getByText('Not delivered')).toBeInTheDocument();
+    expect(card.getByText(/Recipient phone number not in allowed list/)).toBeInTheDocument();
+  });
+});
+
 describe('vet dashboard', () => {
   it('shows pending requests and today’s schedule', async () => {
     mockApi({

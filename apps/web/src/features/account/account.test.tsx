@@ -83,6 +83,40 @@ describe('My account page', () => {
     });
   });
 
+  it('lets an owner switch WhatsApp messages on, off by default', async () => {
+    const fetchMock = mockApi({
+      'GET /api/auth/session': me(demoOwner),
+      'PUT /api/auth/me/notifications': me({ ...demoOwner, whatsappNotifications: true }),
+    });
+    renderRoute('/dashboard/account');
+
+    const toggle = await screen.findByRole('checkbox', { name: /Send me WhatsApp messages/ });
+    expect(toggle).not.toBeChecked();
+    expect(screen.getByText(/Messages go to 0771234567/)).toBeInTheDocument();
+    await userEvent.click(toggle);
+
+    expect(await screen.findByText('WhatsApp messages are on.')).toBeInTheDocument();
+    expect(toggle).toBeChecked();
+    expect(sentBody(fetchMock, '/api/auth/me/notifications')).toEqual({
+      whatsappNotifications: true,
+    });
+  });
+
+  it('asks for a mobile number before WhatsApp messages can reach the owner', async () => {
+    mockApi({ 'GET /api/auth/session': me({ ...demoOwner, phone: null }) });
+    renderRoute('/dashboard/account');
+    expect(await screen.findByText(/Add a Sri Lankan mobile number/)).toBeInTheDocument();
+  });
+
+  it('does not offer WhatsApp messages to vets', async () => {
+    mockApi({ 'GET /api/auth/session': me(vetUser) });
+    renderRoute('/dashboard/account');
+    await screen.findByRole('heading', { name: 'Professional profile' });
+    expect(
+      screen.queryByRole('checkbox', { name: /Send me WhatsApp messages/ }),
+    ).not.toBeInTheDocument();
+  });
+
   it('shows a wrong current password next to the field', async () => {
     mockApi({
       'GET /api/auth/session': me(demoOwner),

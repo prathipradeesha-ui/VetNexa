@@ -1,9 +1,12 @@
 import type {
   ConsultationOutcomeData,
   ConsultationRequestData,
+  ConsultationRescheduleData,
   ConsultationStatus,
   ConsultationType,
   Species,
+  WhatsAppMessageKind,
+  WhatsAppStatus,
   WoundAssessmentResult,
 } from '@vetnexa/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -34,10 +37,20 @@ export interface Consultation {
   clinic: { id: string; name: string; slug: string; phone: string; city: string } | null;
   /** Only sent to the vet. */
   owner: { name: string; phone: string | null; email: string } | null;
+  /** WhatsApp messages to the owner about this consultation, oldest first. */
+  whatsapp?: {
+    id: string;
+    kind: WhatsAppMessageKind;
+    status: WhatsAppStatus;
+    /** Why it was not sent or not delivered, when known. */
+    detail: string | null;
+    updatedAt: string;
+  }[];
   actions: {
     canConfirm: boolean;
     canComplete: boolean;
     canCancel: boolean;
+    canReschedule?: boolean;
     canViewPatient: boolean;
   };
   createdAt: string;
@@ -168,5 +181,13 @@ export function useConsultationActions(id: string) {
       }).then((res) => res.consultation),
     onSuccess: refresh,
   });
-  return { setStatus, complete };
+  const reschedule = useMutation({
+    mutationFn: (body: ConsultationRescheduleData) =>
+      api<{ consultation: Consultation }>(`/consultations/${id}/schedule`, {
+        method: 'PATCH',
+        body,
+      }).then((res) => res.consultation),
+    onSuccess: refresh,
+  });
+  return { setStatus, complete, reschedule };
 }
