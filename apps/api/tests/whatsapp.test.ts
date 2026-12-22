@@ -18,6 +18,8 @@ afterAll(() => testPrisma.$disconnect());
 const colomboDay = (offset: number) =>
   isoToColombo(new Date(Date.now() + offset * 86_400_000).toISOString()).date;
 
+type FakeWhatsApp = WhatsAppClient & { sent: WhatsAppTemplateMessage[] };
+
 /**
  * A pretend WhatsApp client for tests only: it records what would be sent and answers like the
  * Cloud API does. The real app never uses it, so no test result stands for a real delivery.
@@ -27,7 +29,7 @@ function fakeWhatsApp(
     messageId: `wamid.test-${Math.random().toString(36).slice(2)}`,
   }),
   configured = true,
-): WhatsAppClient & { sent: WhatsAppTemplateMessage[] } {
+): FakeWhatsApp {
   const sent: WhatsAppTemplateMessage[] = [];
   return {
     configured,
@@ -40,7 +42,11 @@ function fakeWhatsApp(
 }
 
 async function setup(
-  options: { optIn?: boolean; phone?: string | null; whatsapp?: WhatsAppClient } = {},
+  options: {
+    optIn?: boolean;
+    phone?: string | null;
+    whatsapp?: FakeWhatsApp;
+  } = {},
 ) {
   const mailer = memoryMailer();
   const whatsapp = options.whatsapp ?? fakeWhatsApp();
@@ -288,7 +294,7 @@ describe('rescheduling', () => {
 
 describe('sending, retries and failures', () => {
   /** A consultation with one waiting message, written straight to the outbox. */
-  async function queued(client: WhatsAppClient) {
+  async function queued(client: FakeWhatsApp) {
     const ctx = await setup({ whatsapp: client });
     const id = await bookAndConfirm(ctx, false);
     const outbox = whatsAppOutbox(testPrisma, client);
@@ -630,7 +636,7 @@ describe('Cloud API client', () => {
         error: { code: 190, message: `Invalid OAuth access token ${settings.accessToken}` },
       }) as unknown as typeof fetch,
     );
-    const error = await leaky.sendTemplate(message).catch((e: unknown) => e as WhatsAppError);
+    const error = (await leaky.sendTemplate(message).catch((e: unknown) => e)) as WhatsAppError;
     expect(error.message).not.toContain(settings.accessToken);
     expect(error).toMatchObject({ code: '190', retryable: false });
   });
