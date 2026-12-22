@@ -120,15 +120,16 @@ so this test cannot distinguish the two backbones or say anything about real pho
 
 ### 5.2 Triage: overall
 
-The triage figures in 5.2 and 5.3 come from a re-run on the current code (December 2026). They
-include the fix in `e5fba1c`, after which a photo that was not used can no longer make a weak
-result urgent. Only the reliability-weighted figures changed.
+The triage figures in 5.2 come from a re-run on the current code on 21 December 2026 (seed 7,
+1,320 cases per method). They include the fix in `e5fba1c`, after which a photo that was not used
+can no longer make a weak result urgent, and the 18 December rule that a reported open wound
+always leads to a vet visit. The scenario tables in 5.3 come from the earlier December re-run.
 
 | Method                              | Urgent sensitivity | Urgent sent to a vet | Needed a vet, shown routine | Under-triage | Over-triage | Macro-F1  | Accuracy   | Coverage | AURC  |
 | ----------------------------------- | ------------------ | -------------------- | --------------------------- | ------------ | ----------- | --------- | ---------- | -------- | ----- |
-| **Reliability-weighted (proposed)** | **77.1 %**         | 99.2 %               | **2.7 %**                   | **3.3 %**    | 25.9 %      | **0.704** | **70.8 %** | 80.2 %   | 0.361 |
-| Unweighted fusion (ablation)        | 68.3 %             | 93.8 %               | 9.5 %                       | 10.4 %       | 27.6 %      | 0.612     | 62.0 %     | 96.7 %   | 0.395 |
-| Image only (baseline)               | 41.7 %             | 100 %                | 1.2 %                       | 8.0 %        | 30.7 %      | 0.564     | 61.4 %     | 66.7 %   | 0.161 |
+| **Reliability-weighted (proposed)** | **77.1 %**         | 99.2 %               | **2.7 %**                   | **3.3 %**    | 25.7 %      | **0.705** | **71.0 %** | 80.8 %   | 0.321 |
+| Unweighted fusion (ablation)        | 68.3 %             | 93.8 %               | 9.4 %                       | 10.3 %       | 27.6 %      | 0.613     | 62.1 %     | 96.7 %   | 0.354 |
+| Image only (baseline)               | 41.7 %             | 100 %                | 1.2 %                       | 8.0 %        | 30.7 %      | 0.564     | 61.4 %     | 66.7 %   | 0.163 |
 
 ### 5.3 Triage: by scenario
 
@@ -256,7 +257,7 @@ The 900-photo audit, the audited nine-class skin model (internal test 81.5 % acc
 
 **Question 1, safety.** Reliability weighting found the most urgent cases: 77.1 % against
 68.3 % (unweighted) and 41.7 % (image only), and had the lowest under-triage (3.3 %) and the
-highest macro-F1 (0.704). Almost every urgent case (99.2 %) was sent to a veterinarian in some
+highest macro-F1 (0.705). Almost every urgent case (99.2 %) was sent to a veterinarian in some
 form. This supports the poster's central claim on synthetic data.
 
 **Question 2, robustness.** The difference is clearest when the evidence is weak. With a
@@ -273,7 +274,7 @@ wrongly flags 11 % of real test photos. Both photo models are under-confident on
 app never overstates confidence.
 
 **Question 4, cost.** Safety is paid for with abstention and caution. Reliability weighting
-answered 80.2 % of cases; the rest were "unable to assess safely", mostly where there was
+answered 80.8 % of cases; the rest were "unable to assess safely", mostly where there was
 neither a usable photo nor enough answers. Each abstention still tells the owner to see a vet,
 so it is a safe failure, but a frequent one. Over-triage is high for every method (26–31 %),
 because the symptom rules and the always-refer rules for cuts and punctures lean towards a

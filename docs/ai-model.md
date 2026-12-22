@@ -1,11 +1,11 @@
 # VetNexa Wound Assessment – Model Card
 
-|           |                                                                                                                                        |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Model     | `wound-efficientnetb0` – EfficientNet-B0 pre-trained on ImageNet, fine-tuned for 5 classes (ResNet-18 kept as the comparison baseline) |
-| Status    | **Research prototype. Not validated for clinical use.**                                                                                |
-| Developer | Pradeesha Baskaran                                                                                                                     |
-| Code      | `services/ai/vetnexa_ai`                                                                                                               |
+|           |                                                                                                                                                                                                                                           |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Model     | `open-wound-efficientnetb0-20261212-2011` – EfficientNet-B0 pre-trained on ImageNet, fine-tuned on real dog and cat photos for 2 classes (open wound / no open wound). The earlier 5-class drawing-based model is kept only as a fallback |
+| Status    | **Research prototype. Not validated for clinical use.**                                                                                                                                                                                   |
+| Developer | Pradeesha Baskaran                                                                                                                                                                                                                        |
+| Code      | `services/ai/vetnexa_ai`                                                                                                                                                                                                                  |
 
 ## Live photo model (since 14 Dec 2026)
 
@@ -15,16 +15,16 @@ an open wound? The rest of this card describes the earlier five-class wound-type
 was trained on drawn images. It is no longer used, except as a fallback when the open-wound
 model is missing.
 
-|                    |                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Classes            | `open_wound`, `no_open_wound`                                                                                                                                                                                                                                                                                                                                                                   |
-| Training photos    | 168 with an open wound (5 from a clinic, 139 community photos, 24 openly licensed photos) and 533 without one                                                                                                                                                                                                                                                                                   |
-| Results            | Grouped 5-fold cross-validation, fixed 0.5 threshold: 136 of 168 open wounds found (0.81; 95 % interval 0.74–0.86), 469 of 533 other photos cleared (0.88), 19 % of held-out skin conditions called a wound, precision 0.68. By photo source: openly licensed photos 14 of 24 (0.58), community photos 118 of 139 (0.85), clinic photos 4 of 5                                                  |
-| Held-out test      | On the 100 test photos kept out of training (24 with an open wound), at the 0.5 threshold: 19 of 24 open wounds found (0.79; 95 % interval 0.60–0.91), 69 of 76 other photos cleared (0.91; 0.82–0.95), precision 0.73 (19 of 26). Four of the five missed wounds scored between 0.30 and 0.50. Measured on 18 Dec 2026 and rechecked on 19 Dec 2026; the training run did not save this result |
-| Calibration        | None: the temperature is 1.0, so the confidence shown is the model's raw probability                                                                                                                                                                                                                                                                                                            |
-| How triage uses it | A reliable photo showing an open wound, or an open wound the owner reports, always leads to at least a vet consultation. When the photo check does not confirm an open wound, the photo is never used (reliability 0) and the result comes from the answers and the safety rules; scores from 0.30 up to the 0.5 threshold are shown as "could not tell"                                        |
-| Status             | Research prototype (`validated: false`). Most wound photos were checked by eye by the project, not by a veterinarian; there is no external test set                                                                                                                                                                                                                                             |
-| Details            | [Dataset audit](dataset-audit-and-skin-models.md), sections 5b–5g                                                                                                                                                                                                                                                                                                                               |
+|                    |                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Classes            | `open_wound`, `no_open_wound`                                                                                                                                                                                                                                                                                                                                                                            |
+| Training photos    | 168 with an open wound (mostly community photos, with some openly licensed and clinic photos) and 533 without one                                                                                                                                                                                                                                                                                        |
+| Results            | Grouped 5-fold cross-validation, fixed 0.5 threshold: 136 of 168 open wounds found (0.81; 95 % interval 0.74–0.86), 469 of 533 other photos cleared (0.88), 19 % of held-out skin conditions called a wound, precision 0.68. By photo source: openly licensed photos 14 of 24 (0.58), community photos 118 of 139 (0.85); clinic photos are included in the total and not reported separately            |
+| Held-out test      | On the 100 test photos kept out of training (24 with an open wound), at the 0.5 threshold: 19 of 24 open wounds found (0.79; 95 % interval 0.60–0.91), 69 of 76 other photos cleared (0.91; 0.82–0.95), precision 0.73 (19 of 26). Four of the five missed wounds scored between 0.30 and 0.50. Re-run on 21 Dec 2026 with the same result; saved in `services/ai/reports/open-wound/heldout-test-v5.md` |
+| Calibration        | None: the temperature is 1.0, so the confidence shown is the model's raw probability                                                                                                                                                                                                                                                                                                                     |
+| How triage uses it | A reliable photo showing an open wound, or an open wound the owner reports, always leads to at least a vet consultation. When the photo check does not confirm an open wound, the photo is never used (reliability 0) and the result comes from the answers and the safety rules; scores from 0.30 up to the 0.5 threshold are shown as "could not tell"                                                 |
+| Status             | Research prototype (`validated: false`). Most wound photos were checked by eye by the project, not by a veterinarian; there is no external test set                                                                                                                                                                                                                                                      |
+| Details            | [Dataset audit](dataset-audit-and-skin-models.md), sections 5b–5g                                                                                                                                                                                                                                                                                                                                        |
 
 ## Intended use
 
@@ -162,22 +162,24 @@ each class, an emergency notice and the disclaimer. Results from a model trained
 - The split is saved to `models/split.json` and evaluation always uses the same test images.
 
 **Data policy: verified original data only** (decided 21 November 2026). Only images published
-by the people who took them, or supplied directly by a clinic with owner consent, are used.
+by the people who took them, or supplied directly by a clinic
+that permits their use, were to be used. This policy was written for the first wound-type model. The
+later open-wound model also uses community photos whose original source could not be fully verified.
 About 25 public sources were researched; community uploads on Kaggle and Roboflow were inspected
 and rejected because they contain stock-watermarked and website photos, re-licensed copies of
 other datasets and augmented images. The full record, with a manifest and SHA-256 fingerprint
 for every image, is in `services/ai/datasets/`.
 
-| Source                                     | Content                                                                                      | Status                     |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------- | -------------------------- |
-| Mendeley 10.17632/5dbht54kw7.1 (CC BY 4.0) | Clinical skin photos of 62 dogs: 26 healthy, 13 allergic dermatitis, 12 bacterial, 11 fungal | In use                     |
-| PetWound (Animals 2023, 13(6), 956)        | 290 photos of real wounds: 208 dogs, 82 cats                                                 | Requested from the authors |
-| Partner veterinary clinic                  | Wound photos with owner consent                                                              | Requested                  |
+| Source                                     | Content                                                                                         | Status                          |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------- | ------------------------------- |
+| Mendeley 10.17632/5dbht54kw7.1 (CC BY 4.0) | Clinical skin photos of 62 dogs: 26 healthy, 13 allergic dermatitis, 12 bacterial, 11 fungal    | In use                          |
+| PetWound (Animals 2023, 13(6), 956)        | 290 photos of real wounds: 208 dogs, 82 cats                                                    | Requested from the authors      |
+| PetsVcare Animal Hospital (Dr Sumith)      | Clinical photos of dogs and cats, provided by the clinic; no written permission from the owners | Received; some used in training |
 
-**Status of the wound model:** none of the verified data yet contains labelled wound types, so
-the wound classifier has not been trained on real data. The pipeline is complete and tested,
-and training will run as soon as PetWound or clinic images are received and labelled by a
-veterinarian.
+**Status of the wound model:** the live open-wound model (top of this card) is trained on 701
+real dog and cat photos. None of the photos yet has a wound type or urgency confirmed by a
+veterinarian, so a real-photo **wound-type** classifier has not been trained. The pipeline for it
+is complete and tested, and training will run once veterinarian-labelled photos are available.
 
 ## Evaluation
 
@@ -193,9 +195,10 @@ veterinarian.
 
 Triage-level evaluation (baselines, ablation, risk–coverage, OOD, calibration): see
 [evaluation.md](evaluation.md), and the final results in the
-[AI evaluation report](ai-evaluation-report.md). Results on real wounds: _to be completed after
-training on real data._ Results on synthetic test images are reported there only to show that
-the method works as designed; they say nothing about real wounds.
+[AI evaluation report](ai-evaluation-report.md). Results of the live open-wound model on real
+photos are at the top of this card (saved in `services/ai/reports/open-wound/`). Triage results
+on synthetic test images are reported only to show that the method works as designed; they say
+nothing about real wounds.
 
 ## Known limitations and risks
 

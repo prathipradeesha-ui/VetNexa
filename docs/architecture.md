@@ -130,7 +130,7 @@ Two responsibilities:
 - Every result includes the model's **confidence**, a plain-language explanation of uncertainty and a **disclaimer**.
 - Low-confidence or poor-quality images return "Unable to assess reliably" instead of a guess.
 - Any result suggesting moderate or severe injury recommends contacting a veterinarian, with a link to Clinic Discovery.
-- Model performance (accuracy, precision, recall, F1, confusion matrix) is documented in `docs/ai-evaluation.md`, including known limitations and dataset bias.
+- Model performance (accuracy, precision, recall, F1, confusion matrix) is documented in `docs/ai-model.md` and `docs/ai-evaluation-report.md`, including known limitations and dataset bias.
 
 ## 7. Front end (apps/web)
 
