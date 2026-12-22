@@ -48,3 +48,7 @@ Thumbs.db
 
 # Generated Prisma client (re-created with "npm run db:generate")
 apps/api/src/generated/
+
+# Created by scripts/first-run.* on each computer
+DEMO-LOGINS.txt
+.demo-seeded

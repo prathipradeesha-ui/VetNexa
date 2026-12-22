@@ -63,10 +63,27 @@ VetNexa is built mainly for **animal rescuers and animal welfare organisations**
 
 Requirements: Docker Desktop.
 
+**One command (any computer, any folder).** When the trained models are already in
+`services/ai/models` (as in the complete project copy), run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\first-run.ps1    # Windows
+```
+
+```bash
+bash scripts/first-run.sh                                       # Linux or macOS
+```
+
+The first run creates `.env` with new random passwords, builds and starts every service, loads
+the demo data and writes the demo sign-ins to `DEMO-LOGINS.txt` (about 20–40 minutes, most of it downloading). Later runs
+just start VetNexa again; the data is kept.
+
+**Step by step:**
+
 ```bash
 cp .env.example .env                                  # then set JWT_SECRET and the passwords
 scripts/get-models.sh                                 # the trained AI models (about 125 MB)
-docker compose up -d --build                          # build and start all six services
+docker compose up -d --build                          # build and start all the services
 docker compose run --rm migrate npm run db:seed       # optional: demo data (development only)
 ```
 
